@@ -25849,8 +25849,8 @@ function g33Inject(){
 (function(){var o=renderForYou;renderForYou=function(){var r=o.apply(this,arguments);try{g33Inject();}catch(e){}return r;};})();
 (function(){var st=document.createElement('style');st.textContent='.g33-h{display:flex;flex-direction:column;gap:2px;margin:18px 0 -4px;padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(255,77,109,.16),rgba(91,58,140,.12));font-size:.95rem}.g33-h small{opacity:.7;font-size:.72rem}';document.head.appendChild(st);})();
 
-/* ====== V34 · interrupteur de Ciné Clash — depuis V71 il est ALLUMÉ par défaut ; ?clash=0 dans l'adresse pour le cacher, ?clash=1 pour le remettre ====== */
-var CLASH_ON34=(function(){try{var q=/[?&]clash=(1|0)(&|$)/.exec(location.search);if(q)localStorage.setItem('cineClashOn37',q[1]);return localStorage.getItem('cineClashOn37')!=='0';}catch(_){return true;}})(); /* V71 : Ciné Clash est de retour par défaut (?clash=0 pour le recacher) */
+/* ====== V34 · interrupteur de Ciné Clash — retiré depuis V73 ; ?clash=1 dans l'adresse pour le ressortir, ?clash=0 pour le recacher ====== */
+var CLASH_ON34=(function(){try{var q=/[?&]clash=(1|0)(&|$)/.exec(location.search);if(q)localStorage.setItem('cineClashOn37',q[1]);return localStorage.getItem('cineClashOn37')==='1';}catch(_){return false;}})(); /* V73 : Ciné Clash retiré (à ta demande) — ?clash=1 dans l'adresse pour le ressortir */
 if(!CLASH_ON34){
   GAMES=GAMES.filter(function(g){return g.id!=='clash';});
   (function(){var oG=openGame;openGame=function(id,ctx){if(id==='clash'){try{toast('⚔️ Ciné Clash est en pause pour l\'instant');}catch(_){}return;}return oG.apply(this,arguments);};})();
@@ -30896,7 +30896,11 @@ if(LOOK38)(function(){
    +'body.fy-app .nf45-c{flex-basis:clamp(180px,23.5vw,460px)}body.fy-app .nf45-tc{flex-basis:clamp(210px,27vw,470px);height:clamp(150px,19vw,320px)}'
    +'@media(max-width:700px){body.fy-app .nf45-nav{padding:calc(8px + env(safe-area-inset-top,0px)) 3% 8px}body.fy-app .fy-brand{font-size:1.2rem;margin-right:8px}body.fy-app .nf45-hero{min-height:min(84vh,680px)}body.fy-app .nf45-c{flex-basis:46vw}body.fy-app .nf45{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}}'
    +'@media(prefers-reduced-motion:reduce){body.fy-app #view-foryou.fy-open,body.fy-app .nf45-hero>img{animation:none!important}}'
-   +'.dl72{order:-1}';
+   +'.dl72{order:-1}'
+    /* V73 · Collection sur téléphone : les compteurs ne débordent plus (grille 3 × 2 au lieu d'une rangée coupée) */
+   +'@media(max-width:700px){.hero .stats-bar{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;overflow:visible!important;flex-wrap:initial!important;width:100%!important}'
+     +'.hero .stats-bar .stat-pill{min-width:0!important;width:auto!important;padding:9px 4px!important;margin:0!important}'
+     +'.hero .stats-bar .stat-pill .lbl{font-size:.6rem!important;letter-spacing:.04em!important;white-space:normal!important;text-align:center;line-height:1.15;display:block}}';
   document.head.appendChild(st);
 })();
 
