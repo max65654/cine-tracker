@@ -257,8 +257,9 @@ async function netflixTrending() {
 async function netflixDay(weekly, prov) {
   let j = null; try { j = JSON.parse(await readFile('netflix-day.json', 'utf8')); } catch (_) {}
   const at = j && Date.parse(j.at);
+  let man = null;
   if (at && Date.now() - at < 12 * 36e5) {
-    const out = { at: new Date(at).toISOString(), tv: [], films: [] };
+    const out = man = { at: new Date(at).toISOString(), tv: [], films: [] };
     for (const [cat, mt] of [['tv', 'tv'], ['films', 'movie']]) {
       let i = 0;
       for (const t of (j[cat] || []).slice(0, 10)) { i++;
@@ -268,7 +269,8 @@ async function netflixDay(weekly, prov) {
         out[cat].push(r ? { r: i, ...slim(r, mt), t: r.title || r.name || t } : { r: i, id: 0, mt, t, p: '' });
       }
     }
-    console.log(`📝 Netflix du jour (relevé) : ${out.tv.length} séries, ${out.films.length} films`); return out;
+    console.log(`📝 Netflix du jour (relevé) : ${out.tv.length} séries, ${out.films.length} films`);
+    if (out.tv.length && out.films.length) return out;
   }
   const trend = await netflixTrending(), out = { at: new Date().toISOString(), auto: 1, tv: [], films: [] };
   for (const cat of ['tv', 'films']) {
@@ -281,6 +283,8 @@ async function netflixDay(weekly, prov) {
     out[cat] = Object.values(S).sort((a, b) => b.sc - a.sc).slice(0, 10).map((o, i) => ({ r: i + 1, ...o.x, day: 1 }));
   }
   console.log(`🧮 Netflix du jour (calculé) : ${out.tv.length} séries, ${out.films.length} films`);
+  /* relevé à la main incomplet (que les séries, par ex.) : la catégorie manquante vient du calcul */
+  if (man) { for (const cat of ['tv', 'films']) if (!man[cat].length) man[cat] = out[cat]; return man; }
   return (out.tv.length || out.films.length) ? out : null;
 }
 /* 🌍 Dans combien de pays chaque titre est n°1 / dans le top 10, ses vues dans le monde et ses records (données officielles Netflix) */
