@@ -73,11 +73,40 @@ function parseRss(xml, src) {
   }
   return out;
 }
-async function translate(text) {
-  if (!text) return text;
-  const j = await get('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=fr&dt=t&q=' + encodeURIComponent(text.slice(0, 1800)), 'json', 2);
-  if (!j || !Array.isArray(j[0])) return text;
-  return j[0].map(p => p[0]).join('');
+/* Traduction anglais → français, PAR PAQUETS (25 textes par requête au lieu d'une requête par texte : beaucoup moins de blocages).
+   1) Google Traduction (gratuit, sans clé) ; 2) MyMemory en secours, un texte à la fois, les titres d'abord.
+   Un échec n'est JAMAIS mis en mémoire : le robot réessaie au passage suivant, et l'appli traduit de toute façon en direct
+   ce qui serait resté en anglais (article marqué « en: 1 »). */
+async function gBatch(arr) {
+  const q = arr.map(s => s.replace(/\s*\n+\s*/g, ' ')).join('\n');
+  const j = await get('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=fr&dt=t&q=' + encodeURIComponent(q), 'json', 1, 20000);
+  if (!j || !Array.isArray(j[0])) return null;
+  const out = j[0].map(p => (p && p[0]) || '').join('').split('\n').map(s => s.trim());
+  return out.length === arr.length ? out : null;
+}
+async function mmOne(s) {
+  const j = await get('https://api.mymemory.translated.net/get?langpair=en|fr&q=' + encodeURIComponent(s.slice(0, 480)), 'json', 1, 20000);
+  const t = j && j.responseData && j.responseData.translatedText;
+  return t && !/MYMEMORY WARNING|INVALID|QUERY LENGTH|LIMIT/i.test(t) ? decode(t) : null;
+}
+async function translateAll(texts) { // → Map(texte anglais → texte français), seulement les réussites
+  const out = new Map(), todo = [...new Set(texts.filter(Boolean))];
+  let i = 0, gOk = true;
+  while (i < todo.length && gOk) {
+    const batch = []; let len = 0;
+    while (i < todo.length && batch.length < 25 && (len + todo[i].length < 1600 || !batch.length)) { batch.push(todo[i]); len += todo[i].length + 1; i++; }
+    const r = await gBatch(batch);
+    if (r) batch.forEach((s, k) => { if (r[k] && r[k] !== s) out.set(s, r[k]); });
+    else if (batch.length > 1) { // paquet refusé ou mal découpé : on retente ces textes un par un
+      let ok = 0;
+      for (const s of batch) { const r1 = await gBatch([s]); if (r1 && r1[0] && r1[0] !== s) { out.set(s, r1[0]); ok++; } await sleep(300); if (!ok && batch.indexOf(s) >= 2) break; }
+      if (!ok) { gOk = false; i -= batch.length; }
+    } else { gOk = false; i -= batch.length; }
+    await sleep(400);
+  }
+  let miss = 0, n = 0; // secours MyMemory (quota gratuit limité : on s'arrête dès qu'il refuse plusieurs fois de suite)
+  for (; i < todo.length && n < 80 && miss < 4; i++) { const s = todo[i]; if (out.has(s)) continue; const t = await mmOne(s); n++; if (t && t !== s) { out.set(s, t); miss = 0; } else miss++; await sleep(250); }
+  return out;
 }
 const RX = {
   rumeur: /\b(rumeurs?|selon (nos|des|plusieurs) (informations|sources)|d'apr[èe]s (nos|des|plusieurs) sources|serait en (pourparlers|discussions?|n[ée]gociations?)|pourrait (revenir|rejoindre|jouer|incarner|[êe]tre annul[ée]e?)|en pourparlers|en n[ée]gociations?|insider|leak(ed)?|fuites?|reportedly|rumou?red|in (early )?talks|being eyed|is eyeing|could return|may return)\b/i,
@@ -99,16 +128,24 @@ async function buildNews() {
   const seen = new Set(), weekAgo = Date.now() - 3 * 864e5;
   const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2).slice(0, 7).join(' ');
   all = all.filter(x => x.ts > weekAgo && x.ts < Date.now() + 36e5).sort((a, b) => b.ts - a.ts).filter(x => { const k = norm(x.t); if (!k || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 300);
-  // traduction des articles anglais (titre + résumé), avec mémoire pour ne pas retraduire
+  // traduction des articles anglais (titre + résumé), avec mémoire pour ne pas retraduire.
+  // On ne réutilise que les VRAIES traductions (les anciens échecs, où le « français » était resté identique à l'anglais, sont retentés).
   let cache = {}; try { cache = JSON.parse(await readFile('news.json', 'utf8')).tr || {}; } catch (_) {}
-  const tr = {};
+  const tr = {}, need = [];
   for (const x of all) {
     if (x.l !== 'en') continue;
-    const key = x.u || x.t;
-    if (cache[key]) { Object.assign(x, cache[key]); tr[key] = cache[key]; continue; }
-    const t = await translate(x.t); await sleep(120); const d = x.d ? await translate(x.d) : ''; await sleep(120);
-    x.o = x.t; x.t = t; x.d = d; tr[key] = { t, d, o: x.o };
+    const key = x.u || x.t, c = cache[key];
+    if (c && c.t && c.o && c.t !== c.o) { x.o = x.t; x.t = c.t; x.d = c.d || x.d; tr[key] = c; continue; }
+    need.push(x);
   }
+  // les titres passent en premier (si le quota s'épuise, ce sont eux qui comptent le plus)
+  const done = await translateAll([...need.map(x => x.t), ...need.map(x => x.d).filter(Boolean)]);
+  for (const x of need) {
+    const key = x.u || x.t, t = done.get(x.t);
+    if (t) { const d = x.d ? (done.get(x.d) || x.d) : ''; x.o = x.t; x.t = t; x.d = d; tr[key] = { t, d, o: x.o }; }
+    else x.en = 1; // pas traduit cette fois : l'appli le traduira en direct, et le robot réessaiera au prochain passage
+  }
+  console.log(`🌍 traduction : ${need.length - need.filter(x => x.en).length}/${need.length} nouveaux articles anglais traduits (${done.size} textes)`);
   for (const x of all) {
     const txt = (x.o || '') + ' ' + x.t + ' ' + x.d, k = [];
     if (RX.officiel.test(txt)) k.push('officiel'); else if (RX.rumeur.test(txt)) k.push('rumeur');
