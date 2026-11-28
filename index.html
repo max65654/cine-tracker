@@ -2246,7 +2246,9 @@ body.dark .subr-details summary{color:#C9A8FF;}
     });
     /* ce qui est déjà affiché change tout de suite, sans recharger la page */
     try{var tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null),nd,todo=[];
-      while((nd=tw.nextNode())){var v=nd.nodeValue;if(!v||v.length<10)continue;var t=v.trim();if(map[t])todo.push([nd,v.replace(t,map[t])]);}
+      var keys=Object.keys(map).filter(function(k){return k.length>=20;}).sort(function(a,b){return b.length-a.length;});
+      while((nd=tw.nextNode())){var v=nd.nodeValue;if(!v||v.length<10)continue;var t=v.trim();if(map[t]){todo.push([nd,v.replace(t,map[t])]);continue;}
+        if(v.length>=20){var nv=v;for(var ki=0;ki<keys.length;ki++){if(nv.indexOf(keys[ki])>=0)nv=nv.split(keys[ki]).join(map[keys[ki]]);}if(nv!==v)todo.push([nd,nv]);}}
       todo.forEach(function(a){a[0].nodeValue=a[1];var el=a[0].parentNode&&a[0].parentNode.closest&&a[0].parentNode.closest('.nw41');if(el&&!el.querySelector('.fr70')){var s=el.querySelector('.nw41-s');if(s&&s.textContent.indexOf('traduit')<0){var i=document.createElement('span');i.className='fr70';i.textContent=' · traduit de l\'anglais';s.appendChild(i);}}});
     }catch(_){}
   }
@@ -30900,7 +30902,17 @@ if(LOOK38)(function(){
     /* V73 · Collection sur téléphone : les compteurs ne débordent plus (grille 3 × 2 au lieu d'une rangée coupée) */
    +'@media(max-width:700px){.hero .stats-bar{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;overflow:visible!important;flex-wrap:initial!important;width:100%!important}'
      +'.hero .stats-bar .stat-pill{min-width:0!important;width:auto!important;padding:9px 4px!important;margin:0!important}'
-     +'.hero .stats-bar .stat-pill .lbl{font-size:.6rem!important;letter-spacing:.04em!important;white-space:normal!important;text-align:center;line-height:1.15;display:block}}';
+     +'.hero .stats-bar .stat-pill .lbl{font-size:.6rem!important;letter-spacing:.04em!important;white-space:normal!important;text-align:center;line-height:1.15;display:block}'
+    /* V73 · le bandeau « Série premium du mois » ne mange plus le haut de chaque page : une ligne fine (sauf sur la Collection) */
+     +'main>[id^="view-"]:not(#view-library) .v31-sbn{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:10px!important;padding:8px 38px 8px 10px!important;min-height:0!important;height:auto!important;margin:4px 0 12px!important;grid-template-columns:none!important}'
+     +'main>[id^="view-"]:not(#view-library) .v31-sbn .v31-sbn-p{width:32px!important;height:46px!important;flex:none!important;position:static!important;margin:0!important;transform:none!important;border-radius:6px!important}'
+     +'main>[id^="view-"]:not(#view-library) .v31-sbn .v31-sbn-t{flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:0!important;text-align:left!important}'
+     +'main>[id^="view-"]:not(#view-library) .v31-sbn .v31-sbn-t em{display:none!important}'
+     +'main>[id^="view-"]:not(#view-library) .v31-sbn .v31-sbn-t small{font-size:.56rem!important;margin:0!important;display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}'
+     +'main>[id^="view-"]:not(#view-library) .v31-sbn .v31-sbn-t b{font-size:1rem!important;line-height:1.1!important;display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;margin:2px 0 0!important}'
+     +'main>[id^="view-"]:not(#view-library) .v31-sbn .v31-sbn-b{display:flex!important;gap:6px!important;flex:none!important;margin:0!important;position:static!important;width:auto!important;grid-template-columns:none!important}'
+     +'main>[id^="view-"]:not(#view-library) .v31-sbn .v31-sbn-b{flex-wrap:nowrap!important;flex-basis:auto!important;order:0!important}main>[id^="view-"]:not(#view-library) .v31-sbn .v31-sbn-b button{flex:none!important;padding:7px 9px!important;font-size:.72rem!important;width:auto!important;min-width:0!important;white-space:nowrap!important}'
+     +'main>[id^="view-"]:not(#view-library) .v31-sbn .v29-sbn-x{top:50%!important;transform:translateY(-50%)!important;right:8px!important}}';
   document.head.appendChild(st);
 })();
 
