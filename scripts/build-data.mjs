@@ -228,21 +228,60 @@ async function findTmdb(title, kind) { // kind : 'movie' | 'tv'
 const slim = (r, mt) => ({ id: r.id, mt, t: r.title || r.name, p: r.poster_path || '', b: r.backdrop_path || '' });
 
 let NFTSV = '';
-/* Top 10 Netflix France DU JOUR relevé à la main (netflix-day.json) : le robot retrouve les fiches TMDB */
-async function netflixDay() {
-  let j = null; try { j = JSON.parse(await readFile('netflix-day.json', 'utf8')); } catch (_) { return null; }
-  const at = Date.parse(j.at); if (!at || Date.now() - at > 40 * 36e5) return null;
-  const out = { at: new Date(at).toISOString(), tv: [], films: [] };
-  for (const [cat, mt] of [['tv', 'tv'], ['films', 'movie']]) {
-    let i = 0;
-    for (const t of (j[cat] || []).slice(0, 10)) { i++;
-      const d = await tmdb(`/search/${mt}`, '&region=FR&query=' + encodeURIComponent(t)); await sleep(60);
-      const R = ((d && d.results) || []).slice(0, 8), n = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
-      const r = R.find(x => n(x.title || x.name) === n(t) || n(x.original_title || x.original_name) === n(t)) || R.slice(0, 5).sort((a, b) => (b.popularity || 0) - (a.popularity || 0))[0];
-      out[cat].push(r ? { r: i, ...slim(r, mt), t: r.title || r.name || t } : { r: i, id: 0, mt, t, p: '' });
+/* Tendances du jour sur la page publique de Netflix France (liste officielle « Tendances actuelles », mise à jour par Netflix) */
+async function netflixTrending() {
+  /* Netflix sert deux versions de la page au hasard : on réessaie jusqu'à tomber sur la liste, et on sait lire les deux */
+  const H = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', 'Accept': 'text/html', 'Accept-Language': 'fr-FR,fr;q=0.9' };
+  const dec = x => x.replace(/\\x([0-9A-Fa-f]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\u([0-9A-Fa-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\(.)/g, '$1');
+  for (let k = 0; k < 6; k++) {
+    let html = '';
+    try { const r = await fetch('https://www.netflix.com/fr/', { headers: H, signal: AbortSignal.timeout(60000) }); if (r.ok) html = await r.text(); } catch (_) {}
+    if (!html) { await sleep(1500); continue; }
+    let i = html.indexOf('"trending":{"__typename":"GrowthVideoCollections"'); if (i < 0) i = html.indexOf('TRENDING_NOW');
+    if (i < 0) { await sleep(1500); continue; }
+    const seg = html.slice(i, i + 40000), order = [], seen = {};
+    for (const m of seg.matchAll(/(Show|Movie)[^0-9]{0,40}?videoId[^0-9]{1,12}(\d+)/g)) { if (seen[m[2]]) continue; seen[m[2]] = 1; order.push([m[1], m[2]]); if (order.length >= 10) break; }
+    const out = [];
+    for (const [ty, id] of order) {
+      const m = html.match(new RegExp('"videoId":' + id + ',"title":"((?:[^"\\\\]|\\\\.)*)"'));
+      if (m) out.push({ cat: ty === 'Show' ? 'tv' : 'films', t: dec(m[1]) });
     }
+    if (out.length) { console.log(`📈 Netflix tendances du jour : ${out.length} titres`); return out; }
+    await sleep(1500);
   }
-  console.log(`📝 Netflix du jour (relevé) : ${out.tv.length} séries, ${out.films.length} films`); return out;
+  console.log('📈 Netflix tendances : liste introuvable'); return [];
+}
+/* Top 10 Netflix France DU JOUR :
+   1) relevé à la main (netflix-day.json) s'il a moins de 12 h — le top change environ toutes les 10 h ;
+   2) sinon calculé tout seul à chaque passage du robot : tendances du jour Netflix + classement du jour JustWatch + top 10 officiel de la semaine */
+async function netflixDay(weekly, prov) {
+  let j = null; try { j = JSON.parse(await readFile('netflix-day.json', 'utf8')); } catch (_) {}
+  const at = j && Date.parse(j.at);
+  if (at && Date.now() - at < 12 * 36e5) {
+    const out = { at: new Date(at).toISOString(), tv: [], films: [] };
+    for (const [cat, mt] of [['tv', 'tv'], ['films', 'movie']]) {
+      let i = 0;
+      for (const t of (j[cat] || []).slice(0, 10)) { i++;
+        const d = await tmdb(`/search/${mt}`, '&region=FR&query=' + encodeURIComponent(t)); await sleep(60);
+        const R = ((d && d.results) || []).slice(0, 8), n = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+        const r = R.find(x => n(x.title || x.name) === n(t) || n(x.original_title || x.original_name) === n(t)) || R.slice(0, 5).sort((a, b) => (b.popularity || 0) - (a.popularity || 0))[0];
+        out[cat].push(r ? { r: i, ...slim(r, mt), t: r.title || r.name || t } : { r: i, id: 0, mt, t, p: '' });
+      }
+    }
+    console.log(`📝 Netflix du jour (relevé) : ${out.tv.length} séries, ${out.films.length} films`); return out;
+  }
+  const trend = await netflixTrending(), out = { at: new Date().toISOString(), auto: 1, tv: [], films: [] };
+  for (const cat of ['tv', 'films']) {
+    const mt = cat === 'tv' ? 'tv' : 'movie', S = {};
+    const add = (x, pts, why) => { if (!x || !x.id) return; const k = x.id; if (!S[k]) S[k] = { x: { id: x.id, mt, t: x.t, p: x.p || '', b: x.b || '' }, sc: 0, why: [] }; S[k].sc += pts; S[k].why.push(why); };
+    let pos = 0;
+    for (const x of trend.filter(y => y.cat === cat)) { pos++; const m = await findTmdb(x.t, mt); if (m && m.mt === mt) add({ ...m, t: m.t || x.t }, 40 - 3 * pos, 'tr'); }
+    for (const x of ((prov && prov.netflix && prov.netflix[cat]) || [])) if (x.jw && x.jw <= 60) add(x, 30 - x.jw / 2, 'jw');
+    for (const x of ((weekly && weekly[cat]) || [])) add(x, 20 - 1.5 * (x.r || 10), 'wk');
+    out[cat] = Object.values(S).sort((a, b) => b.sc - a.sc).slice(0, 10).map((o, i) => ({ r: i + 1, ...o.x, day: 1 }));
+  }
+  console.log(`🧮 Netflix du jour (calculé) : ${out.tv.length} séries, ${out.films.length} films`);
+  return (out.tv.length || out.films.length) ? out : null;
 }
 /* 🌍 Dans combien de pays chaque titre est n°1 / dans le top 10, ses vues dans le monde et ses records (données officielles Netflix) */
 async function netflixWorld() {
@@ -473,7 +512,7 @@ if (!only || only === 'tops') {
   let hist = {}; try { hist = JSON.parse(await readFile('tops-history.json', 'utf8')); } catch (_) {}
   const prov = await providers(), chartAt = prov._at; delete prov._at;
   const tops = { updated: new Date().toISOString(), chartAt, netflix: await netflix(), prov, bo: await boxOffice(), stremio: await stremio() };
-  tops.world = await netflixWorld(); tops.nfday = await netflixDay();
+  tops.world = await netflixWorld(); tops.nfday = await netflixDay(tops.netflix, prov);
   let prevTops = {}; try { prevTops = JSON.parse(await readFile('tops.json', 'utf8')); } catch (_) {}
   if (!tops.netflix) tops.netflix = prevTops.netflix || null;
   tops.tvs = await tvStats(prevTops.tvs); tops.fr = await frReleases(prevTops.fr);

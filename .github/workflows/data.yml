@@ -2,7 +2,7 @@ name: Données Ciné Tracker (actus + tops)
 
 on:
   schedule:
-    - cron: '*/30 * * * *'   # toutes les 30 minutes (GitHub saute parfois des passages)
+    - cron: '13,43 * * * *'   # toutes les 30 min, hors des heures pile (GitHub saute beaucoup de passages à :00 et :30)
   workflow_dispatch:          # bouton « Run workflow » pour le lancer à la main
 
 permissions:
