@@ -355,6 +355,76 @@ function withHistory(tops, hist) {
   return hist;
 }
 
+/* ======================= 📈 TELEVISION STATS (score d'attention : ce dont tout le monde parle en ligne) =======================
+   televisionstats.com est un site Next.js : chaque page contient ses données en JSON (__NEXT_DATA__).
+   Le classement change une fois par jour → on ne le relit qu'au plus toutes les 4 h (3 pages), pour ne pas charger leur site. */
+async function tvsPage(path) {
+  const h = await get('https://televisionstats.com' + path); if (!h) return null;
+  const m = h.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/); if (!m) { console.warn('⚠️ Television Stats : pas de données dans', path); return null; }
+  try { const pp = JSON.parse(m[1]).props.pageProps; return pp.o || pp; } catch (_) { return null; }
+}
+async function tvStats(prev) {
+  if (prev && prev.at && Date.now() - Date.parse(prev.at) < 4 * 36e5 && prev.shows && prev.shows.length) return prev;
+  const top = await tvsPage('/top'), mov = await tvsPage('/topmovies'), up = await tvsPage('/coming-soon/tv');
+  if (!top && !mov) return prev || null;
+  const cache = (prev && prev.ids) || {}, ids = {};
+  // fiche TMDB (titre français, affiche, image) retrouvée par le nom anglais + l'affiche identique
+  async function conv(x, mt) {
+    const key = mt + ':' + (x.slug || x.name); let m = cache[key];
+    if (!m) {
+      const s = await get(`https://api.themoviedb.org/3/search/${mt}?api_key=${TMDB}&language=en-US&query=${encodeURIComponent(x.name)}`, 'json');
+      const l = (s && s.results) || [], hit = l.find(r => r.poster_path && r.poster_path === x.poster) || l[0];
+      if (hit) { const fr = await tmdb(`/${mt}/${hit.id}`); m = { id: hit.id, t: (fr && (fr.title || fr.name)) || x.name, p: (fr && fr.poster_path) || hit.poster_path || x.poster || '', b: (fr && fr.backdrop_path) || hit.backdrop_path || '' }; }
+      await sleep(60);
+    }
+    if (m) ids[key] = m;
+    return { r: x.rank || 0, p0: x.prevRank || 0, v: Math.round((x.value || 0) * 10) / 10, o: x.name, mt, ...(m || { id: 0, t: x.name, p: x.poster || '', b: '' }), net: (x.network && x.network.name) || x.logoName || '', why: x.why || x.sub || '' };
+  }
+  const shows = [], movies = [], soon = [];
+  for (const x of ((top && top.rows) || []).slice(0, 30)) shows.push(await conv(x, 'tv'));
+  for (const x of ((mov && mov.rows) || []).slice(0, 30)) movies.push(await conv(x, 'movie'));
+  for (const x of ((up && up.items) || []).filter(i => i.isPremiere || /E1$/.test(i.detail || '')).slice(0, 20)) {
+    const c = await conv({ name: x.name, slug: x.slug, poster: x.poster, value: x.value }, 'tv');
+    soon.push({ ...c, d: x.eventDate || '', det: x.detail || '', net: (x.network && x.network.name) || c.net });
+  }
+  console.log(`📈 Television Stats : ${shows.length} séries, ${movies.length} films, ${soon.length} premières à venir`);
+  return { at: new Date().toISOString(), day: (top && top.dateString) || (mov && mov.dateString) || '', shows, movies, soon, ids };
+}
+
+/* ======================= 📅 ANNONCES DE SORTIE EN FRANCE (nouvelles saisons, nouvelles séries, films au cinéma / en streaming) ======================= */
+const frDate = d => { try { return new Date(d).toISOString().slice(0, 10); } catch (_) { return ''; } };
+async function frReleases(prev) {
+  if (prev && prev.at && Date.now() - Date.parse(prev.at) < 3 * 36e5 && prev.items && prev.items.length) return prev;
+  const end = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10), prov = PROVIDERS.map(p => p.id).join('|'), out = [], seen = new Set();
+  const provName = (wp) => { const fr = ((wp || {}).results || {}).FR; const f = fr && fr.flatrate && fr.flatrate[0]; return f ? f.provider_name : ''; };
+  // séries : la saison qui arrive (épisode 1) sur une plateforme française
+  for (let pg = 1; pg <= 3; pg++) {
+    const d = await tmdb('/discover/tv', `&watch_region=FR&with_watch_providers=${prov}&with_watch_monetization_types=flatrate&air_date.gte=${today}&air_date.lte=${end}&sort_by=popularity.desc&page=${pg}`);
+    for (const r of (d && d.results) || []) {
+      if (seen.has('tv' + r.id)) continue; seen.add('tv' + r.id);
+      const s = await tmdb(`/tv/${r.id}`, '&append_to_response=watch/providers'); await sleep(50);
+      const nx = s && s.next_episode_to_air;
+      if (!nx || nx.episode_number !== 1 || !nx.air_date || nx.air_date < today || nx.air_date > end) continue;
+      out.push({ mt: 'tv', id: r.id, t: s.name, s: nx.season_number, d: nx.air_date, w: provName(s['watch/providers']) || ((s.networks || [])[0] || {}).name || '', k: nx.season_number > 1 ? 'saison' : 'serie', pop: Math.round(r.popularity || 0), p: s.poster_path || '', b: s.backdrop_path || '', ov: (s.overview || '').slice(0, 240) });
+    }
+  }
+  // films : sortie au cinéma en France (date française) et films qui arrivent directement en streaming
+  for (const [rt, k] of [['2|3', 'cine'], ['4', 'stream']]) {
+    const d = await tmdb('/discover/movie', `&region=FR&with_release_type=${rt}&release_date.gte=${today}&release_date.lte=${end}&sort_by=popularity.desc${k === 'stream' ? '&watch_region=FR&with_watch_providers=' + prov : ''}`);
+    for (const r of ((d && d.results) || []).slice(0, 20)) {
+      if (seen.has('movie' + r.id)) continue; seen.add('movie' + r.id);
+      const m = await tmdb(`/movie/${r.id}`, '&append_to_response=release_dates,watch/providers'); await sleep(50); if (!m) continue;
+      if (m.release_date && m.release_date < new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10)) continue; // vieux film qui ressort : pas une nouveauté
+      const fr = ((m.release_dates || {}).results || []).find(x => x.iso_3166_1 === 'FR'), rel = ((fr && fr.release_dates) || []).filter(x => (k === 'cine' ? (x.type === 3 || x.type === 2) : x.type === 4)).map(x => frDate(x.release_date)).filter(Boolean).sort()[0];
+      const day = rel || (k === 'stream' ? m.release_date : ''); if (!day || day < today || day > end) continue;
+      out.push({ mt: 'movie', id: r.id, t: m.title, d: day, w: k === 'cine' ? 'au cinéma' : (provName(m['watch/providers']) || 'en streaming'), k, pop: Math.round(r.popularity || 0), p: m.poster_path || '', b: m.backdrop_path || '', ov: (m.overview || '').slice(0, 240) });
+    }
+  }
+  const items = out.filter(x => x.b || x.p).sort((a, b) => a.d.localeCompare(b.d) || b.pop - a.pop).slice(0, 60);
+  console.log(`📅 Sorties en France : ${items.filter(x => x.mt === 'tv').length} séries, ${items.filter(x => x.mt === 'movie').length} films`);
+  return { at: new Date().toISOString(), items };
+}
+
 /* ======================= MAIN ======================= */
 const only = process.argv[2];
 if (!only || only === 'news') {
@@ -367,9 +437,18 @@ if (!only || only === 'tops') {
   const prov = await providers(), chartAt = prov._at; delete prov._at;
   const tops = { updated: new Date().toISOString(), chartAt, netflix: await netflix(), prov, bo: await boxOffice(), stremio: await stremio() };
   tops.world = await netflixWorld(); tops.nfday = await netflixDay();
-  if (!tops.netflix) { try { tops.netflix = JSON.parse(await readFile('tops.json', 'utf8')).netflix || null; } catch (_) {} }
+  let prevTops = {}; try { prevTops = JSON.parse(await readFile('tops.json', 'utf8')); } catch (_) {}
+  if (!tops.netflix) tops.netflix = prevTops.netflix || null;
+  tops.tvs = await tvStats(prevTops.tvs); tops.fr = await frReleases(prevTops.fr);
   hist = withHistory(tops, hist);
   await writeFile('tops.json', JSON.stringify(tops));
   await writeFile('tops-history.json', JSON.stringify(hist));
   console.log('✅ tops.json');
+}
+// node scripts/build-data.mjs extra → seulement Television Stats + sorties en France (dans le tops.json existant)
+if (only === 'extra') {
+  const tops = JSON.parse(await readFile('tops.json', 'utf8'));
+  tops.tvs = await tvStats(null); tops.fr = await frReleases(null);
+  await writeFile('tops.json', JSON.stringify(tops));
+  console.log('✅ tops.json (Television Stats + sorties en France)');
 }
