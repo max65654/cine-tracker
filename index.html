@@ -30074,8 +30074,9 @@ if(LOOK38)(function(){
   function card(r){if(!r)return '';var img=r.backdrop_path?IMG+'w780'+r.backdrop_path:(r.poster_path?IMG+'w500'+r.poster_path:'');if(!img)return '';var L=labelOf(r),tp=NF.top[r._k];
     return '<button type="button" class="nf45-c'+(L?' lab':'')+'" data-k="'+r._k+'" title="'+E(titleOf(r))+'"><img loading="lazy" decoding="async" alt="" src="'+img+'"><span class="nf45-tt">'+E(titleOf(r))+'</span>'
       +(tp&&!tp.o?t10():'')+(isOwned(r._k)?'<span class="nf45-own" title="Dans ta collection">✓</span>':'')+(L?'<span class="nf45-lab '+L[1]+'">'+E(L[0])+'</span>':'')+'</button>';}
-  function topCard(r,i){var img=r.poster_path?IMG+'w342'+r.poster_path:(r.backdrop_path?IMG+'w500'+r.backdrop_path:'');
-    return '<button type="button" class="nf45-tc" data-k="'+r._k+'" title="'+E(titleOf(r))+'"><span class="nf45-num">'+(i+1)+'</span><img loading="lazy" decoding="async" alt="'+E(titleOf(r))+'" src="'+img+'">'+(isOwned(r._k)?'<span class="nf45-own">✓</span>':'')+'</button>';}
+  function topCard(r,i){var img=r.poster_path?IMG+'w342'+r.poster_path:(r.backdrop_path?IMG+'w500'+r.backdrop_path:''),L=labelOf(r);
+    return '<button type="button" class="nf45-tc'+(i>=9?' ten':'')+'" data-k="'+r._k+'" title="'+E(titleOf(r))+'"><span class="nf45-num" aria-hidden="true">'+(i+1)+'</span>'
+      +'<span class="nf45-tp"><img loading="lazy" decoding="async" alt="'+E(titleOf(r))+'" src="'+img+'">'+(L?'<span class="nf45-lab '+L[1]+'">'+E(L[0])+'</span>':'')+(isOwned(r._k)?'<span class="nf45-own">✓</span>':'')+'</span></button>';}
   function row(title,list,sub,top){var h=(list||[]).map(function(r,i){return top?topCard(r,i):card(r);}).join('');if(!h||(list.length<3&&!top))return '';
     return '<section class="nf45-row"><h3 class="nf45-rh">'+title+(sub?' <small>'+sub+'</small>':'')+'</h3><button type="button" class="nf45-ar l" data-ar="-1" aria-label="Précédent">‹</button><div class="nf45-trk">'+h+'</div><button type="button" class="nf45-ar r" data-ar="1" aria-label="Suivant">›</button></section>';}
   function contRow(mt){var l=items.filter(function(i){return i.status==='en_cours'&&!i.locked&&(!mt||(mt==='tv')===(i.tmdbType==='tv'||i.type==='serie'));})
@@ -30843,7 +30844,9 @@ if(LOOK38)(function(){
     var m2=$('.fy-menu');if(m2&&!m2.contains(t))m2.remove();},true);
   new MutationObserver(function(){if(document.body.classList.contains('fy-app'))decorate();}).observe(document.getElementById('foryou-body')||document.body,{childList:true,subtree:false});
   /* barre transparente sur l'affiche, opaque dès qu'on descend */
-  var sk=0;window.addEventListener('scroll',function(){if(sk)return;sk=requestAnimationFrame(function(){sk=0;document.body.classList.toggle('fy-scrolled',document.body.classList.contains('fy-app')&&window.scrollY>40);});},{passive:true});
+  var sk=0;function onScr(){if(sk)return;sk=requestAnimationFrame(function(){sk=0;var y=Math.max(window.scrollY||0,document.documentElement.scrollTop||0,document.body.scrollTop||0),nav=$('#foryou-body .nf45-nav'),top=nav?nav.getBoundingClientRect().top:1,hero=$('#foryou-body .nf45-hero');
+    var over=hero?hero.getBoundingClientRect().bottom<90:y>40;document.body.classList.toggle('fy-scrolled',document.body.classList.contains('fy-app')&&(y>40||over||top<=0&&!hero));});}
+  window.addEventListener('scroll',onScr,{passive:true});document.addEventListener('scroll',onScr,{passive:true,capture:true});setInterval(function(){if(document.body.classList.contains('fy-app'))onScr();},700);
 
   /* ---------- Mur : télécharger la meilleure version ---------- */
   function best(u){u=String(u||'');
@@ -30884,7 +30887,7 @@ if(LOOK38)(function(){
    +'body.fy-app #view-foryou.fy-open{animation:fyOpen .42s cubic-bezier(.2,.8,.2,1) both}@keyframes fyOpen{from{opacity:0;transform:scale(.94);border-radius:28px}to{opacity:1;transform:none;border-radius:0}}'
     /* barre du haut */
    +'body.fy-app .nf45-nav{position:sticky;top:0;z-index:30;padding:calc(10px + env(safe-area-inset-top,0px)) 4% 10px;background:linear-gradient(180deg,rgba(0,0,0,.8),rgba(0,0,0,0));transition:background .3s}'
-   +'body.fy-app.fy-scrolled .nf45-nav{background:rgba(20,20,20,.97);box-shadow:0 2px 12px rgba(0,0,0,.4)}'
+   +'body.fy-app.fy-scrolled .nf45-nav{background:#141414;box-shadow:0 2px 12px rgba(0,0,0,.4)}'
    +'.fy-brand{display:none}body.fy-app .fy-brand{display:inline-flex;align-items:baseline;flex:none;border:0;background:none;cursor:pointer;margin-right:18px;font-family:Anton,Impact,"Arial Narrow",sans-serif;font-size:1.55rem;letter-spacing:.02em;color:#e50914;line-height:1;padding:4px 0}'
    +'body.fy-app .fy-brand span{color:#fff;margin-right:.18em}'
    +'.fy-burger{display:none}body.fy-app .fy-burger{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:1.25rem;cursor:pointer;margin-left:6px}'
@@ -30895,10 +30898,24 @@ if(LOOK38)(function(){
    +'body.fy-app .nf45-hero>img{animation:fyKb 22s ease-out both}@keyframes fyKb{from{transform:scale(1.08)}to{transform:scale(1)}}'
    +'body.fy-app .nf45-hc{max-width:760px;padding-bottom:84px}body.fy-app .nf45-ht{font-size:clamp(2.4rem,6.4vw,5.4rem)}body.fy-app .nf45-ov{font-size:1.12rem}'
    +'body.fy-app .nf45-rh{font-size:clamp(1.15rem,1.6vw,1.5rem)}'
-   +'body.fy-app .nf45-c{flex-basis:clamp(180px,23.5vw,460px)}body.fy-app .nf45-tc{flex-basis:clamp(210px,27vw,470px);height:clamp(150px,19vw,320px)}'
+   +'body.fy-app .nf45-c{flex-basis:clamp(180px,23.5vw,460px)}body.fy-app .nf45{--tch:clamp(150px,15.5vw,300px)}'
    +'@media(max-width:700px){body.fy-app .nf45-nav{padding:calc(8px + env(safe-area-inset-top,0px)) 3% 8px}body.fy-app .fy-brand{font-size:1.2rem;margin-right:8px}body.fy-app .nf45-hero{min-height:min(84vh,680px)}body.fy-app .nf45-c{flex-basis:46vw}body.fy-app .nf45{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}}'
    +'@media(prefers-reduced-motion:reduce){body.fy-app #view-foryou.fy-open,body.fy-app .nf45-hero>img{animation:none!important}}'
    +'.dl72{order:-1}'
+    /* V74 · TOP 10 comme Netflix : chiffre géant en contour, affiche collée qui le recouvre un peu, étiquette rouge en bas de l'affiche */
+   +'.nf45{--tch:clamp(150px,14vw,250px)}'
+   +'.nf45-trk:has(.nf45-tc){gap:0;padding-top:16px;padding-bottom:20px}'
+   +'.nf45 .nf45-tc{flex:0 0 auto!important;height:var(--tch)!important;width:calc(var(--tch) * 1.16)!important;display:block!important;position:relative;margin:0 6px 0 0;background:none}'
+   +'.nf45 .nf45-tc.ten{width:calc(var(--tch) * 1.42)!important}'
+   +'.nf45 .nf45-tc .nf45-num{position:absolute;left:0;bottom:calc(var(--tch) * -.035);font-family:Inter,"Arial Black",system-ui,sans-serif;font-weight:900;font-size:calc(var(--tch) * 1.2);line-height:.8;letter-spacing:-.06em;color:#141414;-webkit-text-stroke:calc(var(--tch) * .016) #595959;paint-order:stroke fill;z-index:0;user-select:none}'
+   +'.nf45 .nf45-tc.ten .nf45-num{letter-spacing:-.13em}'
+   +'.nf45 .nf45-tc .nf45-tp{position:absolute;right:0;bottom:0;z-index:1;height:100%;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:#2a2a2a;box-shadow:-6px 0 14px rgba(0,0,0,.55)}'
+   +'@supports not (aspect-ratio:1){.nf45 .nf45-tc .nf45-tp{width:calc(var(--tch) * .667)}}'
+   +'.nf45 .nf45-tc .nf45-tp>img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0;box-shadow:none;aspect-ratio:auto}'
+   +'.nf45 .nf45-tc .nf45-tp .nf45-lab{left:50%;right:auto;bottom:7%;transform:translateX(-50%);width:auto;max-width:92%;border-radius:2px;padding:4px 7px;font-size:clamp(.6rem,.75vw,.8rem);overflow:hidden;text-overflow:ellipsis}'
+   +'.nf45 .nf45-tc .nf45-tp .nf45-own{left:auto;right:6px;top:6px}'
+   +'@media(hover:hover){.nf45 .nf45-tc:hover{transform:scale(1.06)}}'
+   +'@media(max-width:700px){.nf45{--tch:clamp(124px,36vw,180px)}body.fy-app .nf45{--tch:clamp(124px,36vw,180px)}.nf45 .nf45-rh{flex-wrap:wrap;row-gap:2px}.nf45 .nf45-rh small{flex-basis:100%}}'
     /* V73 · Collection sur téléphone : les compteurs ne débordent plus (grille 3 × 2 au lieu d'une rangée coupée) */
    +'@media(max-width:700px){.hero .stats-bar{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;overflow:visible!important;flex-wrap:initial!important;width:100%!important}'
      +'.hero .stats-bar .stat-pill{min-width:0!important;width:auto!important;padding:9px 4px!important;margin:0!important}'
