@@ -4308,7 +4308,13 @@ function renderLibrary(){
   else if(sort==='watched')list.sort(function(a,b){return new Date(b.watchedDate||0)-new Date(a.watchedDate||0);});
   else if(sort==='runtime')list.sort(function(a,b){return itemMinutes(b)-itemMinutes(a);});
   else list.sort(function(a,b){return(b.addedAt||0)-(a.addedAt||0);});
-  if(!list.length){grid.innerHTML='<div class="empty-state" style="grid-column:1/-1"><span class="emoji">🎬</span><h3>Rien ici !</h3><p>Ajoute ton premier titre.</p></div>';return;}
+  if(!list.length){
+    /* collection pas vide mais tout est caché par un filtre / une recherche : on le dit, avec un bouton pour tout réafficher */
+    var hidden=items.some(function(i){return !i.locked;});
+    grid.innerHTML=hidden?'<div class="empty-state" style="grid-column:1/-1"><span class="emoji">🔎</span><h3>Aucun titre ne correspond</h3><p>Le filtre ou la recherche cache toute ta collection.</p><button type="button" class="btn" data-libreset="1" style="margin-top:10px">Tout réafficher</button></div>'
+      :'<div class="empty-state" style="grid-column:1/-1"><span class="emoji">🎬</span><h3>Rien ici !</h3><p>Ajoute ton premier titre.</p></div>';
+    var rb=grid.querySelector('[data-libreset]');if(rb)rb.addEventListener('click',function(){var a=document.querySelector('.filter-chip[data-filter="all"]');document.getElementById('status-filter').value='all';document.getElementById('search-col').value='';if(a)a.click();else{currentFilter='all';renderLibrary();}});
+    return;}
   grid.innerHTML=list.map(function(item,idx){
     var staleWarn=isStale(item)?'<span class="stale-dot" title="En pause depuis +1 mois"></span>':'';
     var prog='';
