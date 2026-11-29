@@ -14623,7 +14623,10 @@ var CC_REG={skin:[0,8,2,4],dark:[2,12,2,4],gray:[4,12,2,4],white:[8,12,2,4],red:
 function ccgScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
 (function(){var o=ccLoadThree,pr=null;ccLoadThree=function(){if(window.THREE)return Promise.resolve(window.THREE);if(!pr)pr=o().catch(function(e){pr=null;throw e;});return pr;};})();
 function ccgLoad(T){if(CCG._p)return CCG._p;T=window.THREE||T;
-  CCG._p=(T.GLTFLoader?Promise.resolve():ccgScript(CCG.base+'GLTFLoader.js')).then(function(){return T.SkeletonUtils?null:ccgScript(CCG.base+'SkeletonUtils.js');}).then(function(){
+  /* le décodeur meshopt passe en premier : certains modèles (animations des persos, renard) sont compressés ; tous les chargeurs savent ensuite les lire */
+  CCG._p=(window.MeshoptDecoder?Promise.resolve():ccgScript(CCG.base+'meshopt_decoder.js').catch(function(){})).then(function(){return T.GLTFLoader?null:ccgScript(CCG.base+'GLTFLoader.js');}).then(function(){
+    if(T.GLTFLoader&&!T.GLTFLoader._mo){var oLd=T.GLTFLoader.prototype.load;T.GLTFLoader.prototype.load=function(){try{if(window.MeshoptDecoder&&!this.meshoptDecoder)this.setMeshoptDecoder(window.MeshoptDecoder);}catch(_){}return oLd.apply(this,arguments);};T.GLTFLoader._mo=1;}
+    return T.SkeletonUtils?null:ccgScript(CCG.base+'SkeletonUtils.js');}).then(function(){
     var L=new T.GLTFLoader(),names=['soldier','robot','weapon-sword','tree','column','banner','statue','border-straight','trophy'];
     var img=new Promise(function(res){var i=new Image();i.onload=function(){res(i);};i.onerror=function(){res(null);};i.src=CCG.base+'Textures/colormap.png';});
     return Promise.all(names.map(function(n){return new Promise(function(res){L.load(CCG.base+n+'.glb',function(g){res(g);},undefined,function(){res(null);});});}).concat([img])).then(function(r){
@@ -18929,7 +18932,7 @@ function cc7RareQueue(){if(!CC.rq||!CC.rq.length||document.querySelector('.cc7-c
  +'.ccp-v .ccp-col::before{content:"";position:absolute;left:50%!important;right:auto!important;top:0!important;bottom:0;height:auto!important;margin:0!important;width:10px;transform:translateX(-50%);background:#0b1030;z-index:0}.ccp-v .ccp-col.on::before{background:linear-gradient(180deg,#ffd23f,#ff9f1c)}.ccp-v .ccp-num{position:relative;z-index:1;margin:0 auto!important}.ccp-v .ccp-rw{width:100%!important;height:auto!important;min-height:80px;margin:0!important;position:relative;z-index:1}.ccp-v .ccp-col.next{background:rgba(255,210,63,.12);border-radius:14px}.ccp-v .ccp-bankt{grid-column:1/-1;text-align:center}';document.head.appendChild(st);})();
 /* ====== 🧑‍🎤 CINÉ CLASH v8 : les persos de Max en vrais modèles 3D façon jeu de cartes (base KayKit Adventurers, CC0) recolorés et accessoirisés ====== */
 var KK={g:{},anims:null,p:null,n:0,files:{knight:'kk_knight',mage:'kk_mage',barb:'kk_barb',rogue:'kk_rogue',rogueh:'kk_rogueh'}};
-function kkLoad(T){if(KK.p)return KK.p;T=window.THREE||T;var L=new T.GLTFLoader();var ld=function(n){return new Promise(function(res){L.load(CCG.base+'kk/'+n+'.glb',function(g){res(g);},undefined,function(){res(null);});});};
+function kkLoad(T){if(KK.p)return KK.p;T=window.THREE||T;var L=new T.GLTFLoader();var ld=function(n){return new Promise(function(res){L.load(CCG.base+'kk/'+n+'.glb?v=12',function(g){res(g);},undefined,function(){res(null);});});};
   KK.p=Promise.all(Object.keys(KK.files).map(function(k){return ld(KK.files[k]).then(function(g){if(g)KK.g[k]=g;});}).concat([ld('kk_anim').then(function(g){KK.anims=g?g.animations:[];})])).then(function(){return KK;});return KK.p;}
 /* recolore les cases de la palette (chaque case = un dégradé) en gardant l'ombrage */
 var _kkTex={};
@@ -20323,7 +20326,7 @@ function kk11Spec(id,o){var M=CC9_CMAP[o.base],sp={id:id,base:o.base,h:o.h||1.95
   (o.acc||[]).forEach(function(a){sp.acc.push(a);});if(o.item)sp.acc.push(['hold',{item:o.item,off:o.off}]);
   if(o.show)sp.show=o.show;if(o.eq)sp.eq=o.eq;if(o.em)sp.eqEm=o.em;if(o.shield)sp.shield=o.shield;if(o.walkTS)sp.walkTS=o.walkTS;if(o.ghostly)sp.ghostly=1;
   sp.anim=Object.assign({attack:{chop:'1H_Melee_Attack_Chop',stab:'1H_Melee_Attack_Stab',punch:'Unarmed_Melee_Attack_Punch_A',kick:'Unarmed_Melee_Attack_Kick',spin:'2H_Melee_Attack_Spin'}[o.atk||'chop'],shoot:{throw:'Throw',shoot:'1H_Ranged_Shoot',cast:'Spellcast_Shoot'}[o.sht||'throw']},o.anim||{});return sp;}
-(function(){if(typeof KK==='undefined')return;var oL=kkLoad;kkLoad=function(T){if(KK.p)return KK.p;T=window.THREE||T;var L=new T.GLTFLoader();var ld=function(n){return new Promise(function(res){L.load(CCG.base+'kk/'+n+'.glb?v=11',function(g){res(g);},undefined,function(){res(null);});});};
+(function(){if(typeof KK==='undefined')return;var oL=kkLoad;kkLoad=function(T){if(KK.p)return KK.p;T=window.THREE||T;var L=new T.GLTFLoader();var ld=function(n){return new Promise(function(res){L.load(CCG.base+'kk/'+n+'.glb?v=12',function(g){res(g);},undefined,function(){res(null);});});};
   KK.p=Promise.all(Object.keys(KK.files).map(function(k){return ld(KK.files[k]).then(function(g){if(g)KK.g[k]=g;});}).concat([ld('kk_anim').then(function(g){KK.anims=g?g.animations:[];})])).then(function(){return KK;});return KK.p;};})();
 var _kk11X=typeof kkAccX==='function'?kkAccX:null;
 kkAccX=function(T,k,o,C){var g=new T.Group(),W=C.W,H=C.H,D=C.D,hc=C.hc,hb=C.hb,M=function(c,e){return kkMat(T,c,e?{emissive:e}:null);};
@@ -25183,9 +25186,9 @@ var K2_LOOP={idle:1,walk:1,sprint:1,hold:1,win:1};
 var K2_KEEP={die:1,win:1};
 /* charge le pack d'animations (en plus de l'ancien : il sert de secours) */
 (function(){var oL=kkLoad;kkLoad=function(T){var p=oL(T);if(KK2.p)return KK2.p;T=window.THREE||T;
-  KK2.p=p.then(function(){return new Promise(function(res){try{var L=new T.GLTFLoader();L.load(CCG.base+'kk/kk_a2.glb?v=32',function(g){(g.animations||[]).forEach(function(c){KK2.clips[c.name]=c;});res(KK);},undefined,function(){res(KK);});}catch(e){res(KK);}});});return KK2.p;};})();
+  KK2.p=p.then(function(){return new Promise(function(res){try{var L=new T.GLTFLoader();L.load(CCG.base+'kk/kk_a2.glb?v=33',function(g){(g.animations||[]).forEach(function(c){KK2.clips[c.name]=c;});res(KK);},undefined,function(){res(KK);});}catch(e){res(KK);}});});return KK2.p;};})();
 /* clips « décor » (outils, assis, pêche…) : chargés à la demande, pour les mascottes */
-function k2LoadX(T){if(KK2.px)return KK2.px;T=window.THREE||T;KK2.px=new Promise(function(res){try{var L=new T.GLTFLoader();L.load(CCG.base+'kk/kk_ax.glb?v=32',function(g){(g.animations||[]).forEach(function(c){KK2.clips[c.name]=c;});res(true);},undefined,function(){res(false);});}catch(e){res(false);}});return KK2.px;}
+function k2LoadX(T){if(KK2.px)return KK2.px;T=window.THREE||T;KK2.px=new Promise(function(res){try{var L=new T.GLTFLoader();L.load(CCG.base+'kk/kk_ax.glb?v=33',function(g){(g.animations||[]).forEach(function(c){KK2.clips[c.name]=c;});res(true);},undefined,function(){res(false);});}catch(e){res(false);}});return KK2.px;}
 /* fondu sans saut pour TOUS les persos animés (soldat, robot, renard…) : le fondu part du poids
    réel de l'action au lieu de 1 → plus de pose « T » entre deux transitions rapprochées */
 function k2PatchFade(T){if(!T||!T.AnimationAction||T.AnimationAction.prototype._k2)return;var P=T.AnimationAction.prototype;P._k2=1;
