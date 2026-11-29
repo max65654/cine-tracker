@@ -17,7 +17,7 @@ async function get(url, type = 'text', tries = 2, ms = 30000) {
       const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8' }, signal: AbortSignal.timeout(ms) });
       if (!r.ok) throw new Error(r.status + ' ' + url);
       return type === 'json' ? await r.json() : await r.text();
-    } catch (e) { if (i === tries - 1) { console.warn('⚠️', String(e.message || e).slice(0, 160)); return null; } await sleep(1500); }
+    } catch (e) { if (i === tries - 1) { let h = ''; try { h = new URL(url).host; } catch (_) {} console.warn('⚠️', h, String(e.message || e).slice(0, 160), e.cause && e.cause.code ? '(' + e.cause.code + ')' : ''); return null; } await sleep(1500); }
   }
 }
 const tmdb = (path, q = '') => get(`https://api.themoviedb.org/3${path}?api_key=${TMDB}&language=fr-FR${q}`, 'json');
@@ -67,10 +67,16 @@ function parseRss(xml, src) {
     let s = src.n;
     if (src.gn) { const mm = t.match(/^(.*) - ([^-]{2,60})$/); if (mm) { t = mm[1]; s = mm[2]; } }
     const raw = decode(tag(x, 'description') || tag(x, 'content:encoded'));
-    let img = (x.match(/<media:(?:content|thumbnail)[^>]+url="([^"]+)"/i) || [])[1] || (x.match(/<enclosure[^>]+url="([^"]+\.(?:jpe?g|png|webp)[^"]*)"/i) || [])[1] || (raw.match(/<img[^>]+src="([^"]+)"/i) || [])[1] || '';
+    /* image de l'article : on écarte les photos d'auteur / avatars, et on remet une adresse complète (certains flux donnent « www.site.com/… » ou « /wp-content/… ») */
+    const AVA = /headshot|avatar|gravatar|author|profile[-_]?pic|logo/i;
+    const cands = [...x.matchAll(/<media:(?:content|thumbnail)[^>]+url="([^"]+)"/gi)].map(m => m[1])
+      .concat((x.match(/<enclosure[^>]+url="([^"]+\.(?:jpe?g|png|webp)[^"]*)"/i) || [])[1] || [], [...(raw + ' ' + decode(tag(x, 'content:encoded'))).matchAll(/<img[^>]+src="([^"]+)"/gi)].map(m => m[1]));
+    const absU = u => { u = String(u || '').replace(/&amp;/g, '&').trim(); if (!u || u.startsWith('data:')) return ''; if (u.startsWith('//')) return 'https:' + u; if (/^https?:\/\//i.test(u)) return u;
+      try { return new URL(u.startsWith('/') ? u : (/^[\w-]+(\.[\w-]+)+\//.test(u) ? 'https://' + u : u), link || undefined).href; } catch (_) { return ''; } };
+    let img = cands.map(absU).filter(Boolean).find(u => !AVA.test(u)) || '';
     const d = Date.parse(strip(tag(x, 'pubDate')) || strip(tag(x, 'dc:date'))) || Date.now();
     let desc = strip(raw); if (src.gn || desc.startsWith(t.slice(0, 30))) desc = '';
-    if (t) out.push({ t, d: desc.slice(0, 420), u: link, i: img.replace(/&amp;/g, '&'), s, ts: d, l: src.l, hor: src.hor ? 1 : 0 });
+    if (t) out.push({ t, d: desc.slice(0, 420), u: link, i: img, s, ts: d, l: src.l, hor: src.hor ? 1 : 0 });
   }
   return out;
 }

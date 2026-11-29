@@ -2170,6 +2170,9 @@ body.dark .subr-details summary{color:#C9A8FF;}
       else if(r.ok)fails[host]=0;
       return r;},function(e){if(!e||e.name!=='AbortError')hostFail(host);throw e;});};
 })();</script>
+<script>/* ====== Images cassées (site qui bloque, lien mort) : plus d'icône d'image brisée, la place reste mais l'image disparaît ======
+   seulement pour les images qui n'ont pas déjà leur propre solution de secours */
+document.addEventListener('error',function(e){var t=e.target;if(!t||t.tagName!=='IMG'||t.onerror||t.hasAttribute('data-keep'))return;t.style.visibility='hidden';t.setAttribute('data-broken','1');},true);</script>
 <script>/* ====== V44 — fluide sur tous les appareils ======
    1) Les ~50 petites tâches répétées de l'appli (vérifs, comptes à rebours, décos…) attendent la fin du défilement
       au lieu de couper le scroll en plein milieu ; les tics manqués sont rejoués juste après (rien n'est perdu).
