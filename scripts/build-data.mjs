@@ -233,7 +233,8 @@ async function netflixTrending() {
   /* Netflix sert deux versions de la page au hasard : on réessaie jusqu'à tomber sur la liste, et on sait lire les deux */
   const H = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', 'Accept': 'text/html', 'Accept-Language': 'fr-FR,fr;q=0.9' };
   const dec = x => x.replace(/\\x([0-9A-Fa-f]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\u([0-9A-Fa-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\(.)/g, '$1');
-  for (let k = 0; k < 6; k++) {
+  const got = [];
+  for (let k = 0; k < 8; k++) {
     let html = '';
     try { const r = await fetch('https://www.netflix.com/fr/', { headers: H, signal: AbortSignal.timeout(60000) }); if (r.ok) html = await r.text(); } catch (_) {}
     if (!html) { await sleep(1500); continue; }
@@ -246,10 +247,15 @@ async function netflixTrending() {
       const m = html.match(new RegExp('"videoId":' + id + ',"title":"((?:[^"\\\\]|\\\\.)*)"'));
       if (m) out.push({ cat: ty === 'Show' ? 'tv' : 'films', t: dec(m[1]) });
     }
-    if (out.length) { console.log(`📈 Netflix tendances du jour : ${out.length} titres`); return out; }
+    if (out.length) { got.push(out); if (got.length >= 3) break; }
     await sleep(1500);
   }
-  console.log('📈 Netflix tendances : liste introuvable'); return [];
+  if (!got.length) { console.log('📈 Netflix tendances : liste introuvable'); return []; }
+  /* la liste change d'un chargement à l'autre : on additionne les places de chaque lecture pour un ordre stable */
+  const S = {};
+  got.forEach(L => L.forEach((x, i) => { const k = x.cat + '|' + x.t.toLowerCase(); if (!S[k]) S[k] = { ...x, sc: 0 }; S[k].sc += 11 - i; }));
+  const merged = Object.values(S).sort((a, b) => b.sc - a.sc).map(({ sc, ...x }) => x);
+  console.log(`📈 Netflix tendances du jour : ${merged.length} titres (${got.length} lectures)`); return merged;
 }
 /* Top 10 Netflix France DU JOUR :
    1) relevé à la main (netflix-day.json) s'il a moins de 12 h — le top change environ toutes les 10 h ;
@@ -421,6 +427,7 @@ function withHistory(tops, hist) {
   for (const [pk, v] of Object.entries(tops.prov || {})) { if (!v || !v.films) continue; lists['prov.' + pk + '.films'] = v.films; lists['prov.' + pk + '.tv'] = v.tv; }
   if (tops.stremio) { lists['stremio.films'] = tops.stremio.films; lists['stremio.tv'] = tops.stremio.tv; }
   if (tops.bo) lists['bo'] = tops.bo;
+  if (tops.nfday) { lists['nfday.films'] = tops.nfday.films || []; lists['nfday.tv'] = tops.nfday.tv || []; } // top Netflix du jour : places de la veille et jours dans le top
   for (const [key, list] of Object.entries(lists)) {
     const h = hist[key] = hist[key] || {};
     h[today] = list.map(x => x.mt + '_' + x.id);

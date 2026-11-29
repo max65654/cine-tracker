@@ -27516,7 +27516,7 @@ if(LOOK38)(function(){
   /* ---------- évolution d'une place ---------- */
   function move(x,pl){
     var r=x.r,p=x.p0;
-    var sub=pl==='netflix'?(x.w>1?x.w+' sem. dans le top 10':'1re semaine'):x.jw?(x.d10>1?x.d10+' j. dans le top 10':x.tr==='UP'?'📈 en hausse':'🆕 entre dans le top'):(x.dd>1?x.dd+' j. dans le top':(x.day?'🔥 tendance du jour':''));
+    var sub=pl==='netflix'&&!x.w&&x.dd?(x.dd>1?x.dd+' j. dans le top 10':'🆕 entre dans le top aujourd’hui'):pl==='netflix'?(x.w>1?x.w+' sem. dans le top 10':'1re semaine'):x.jw?(x.d10>1?x.d10+' j. dans le top 10':x.tr==='UP'?'📈 en hausse':'🆕 entre dans le top'):(x.dd>1?x.dd+' j. dans le top':(x.day?'🔥 tendance du jour':''));
     if(x.jw&&!p){return {chip:x.tr==='UP'?'<em class="mv41 up">▲</em>':x.tr==='DOWN'?'<em class="mv41 dn">▼</em>':x.d10<=1?'<em class="mv41 nw">NOUVEAU</em>':'<em class="mv41 eq">=</em>',sub:sub};}
     var chip=!p?'<em class="mv41 nw">NOUVEAU</em>':p>r?'<em class="mv41 up">▲ '+(p-r)+'</em>':p<r?'<em class="mv41 dn">▼ '+(r-p)+'</em>':'<em class="mv41 eq">=</em>';
     return {chip:chip,sub:sub};}
