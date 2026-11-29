@@ -28,6 +28,7 @@ const SOURCES = [
   { n: 'AlloCiné Séries', u: 'https://www.allocine.fr/rss/news-series.xml', l: 'fr' },
   { n: 'Écran Large', u: 'https://www.ecranlarge.com/rss', l: 'fr' },
   { n: 'CinéSérie', u: 'https://www.cineserie.com/feed/', l: 'fr' },
+  { n: 'Première', u: 'https://www.premiere.fr/rss.xml', l: 'fr' },
   { n: 'Serieously', u: 'https://www.serieously.com/feed/', l: 'fr' },
   { n: 'CinéChronicle', u: 'https://www.cinechronicle.com/feed/', l: 'fr' },
   { n: 'Deadline', u: 'https://deadline.com/feed/', l: 'en' },

@@ -12746,7 +12746,7 @@ var NEWS_FEEDS=[
   {n:'AlloCiné',a:'🎬',c:'linear-gradient(135deg,#ffcc00,#f08c00)',u:'https://www.allocine.fr/rss/news.xml',col:2},
   {n:'AlloCiné Séries',a:'📺',c:'linear-gradient(135deg,#ffcc00,#e8590c)',u:'https://www.allocine.fr/rss/news-series.xml',col:2},
   {n:'Écran Large',a:'🎞️',c:'linear-gradient(135deg,#e03131,#862e9c)',u:'https://www.ecranlarge.com/rss',col:2},
-  {n:'Première',a:'⭐',c:'linear-gradient(135deg,#c2255c,#5f3dc4)',u:'https://www.premiere.fr/rss/actu-live',col:2},
+  {n:'Première',a:'⭐',c:'linear-gradient(135deg,#c2255c,#5f3dc4)',u:'https://www.premiere.fr/rss.xml',col:2},
   {n:'CinéSérie',a:'🍿',c:'linear-gradient(135deg,#1098ad,#5c940d)',u:'https://www.cineserie.com/feed/',col:2},
   {n:'Deadline',a:'📰',c:'linear-gradient(135deg,#212529,#495057)',u:'https://deadline.com/feed/',col:3},
   {n:'Variety',a:'🗞️',c:'linear-gradient(135deg,#1c7ed6,#1864ab)',u:'https://variety.com/feed/',col:3}
@@ -13367,7 +13367,7 @@ function renderDuoTier(){
 /* ====== 📺 Chaînes YouTube de Max (préréglées) + proxies de secours ====== */
 var YT_PRESET=[{h:'FilmsActu',id:'UC_i8X3p8oZNaik8X513Zn1Q',n:'FilmsActu'},{h:'matteosapin',n:'Matteo Sapin',info:1},{h:'landri_',id:'UCoUwu6fnB6xYt4f1rPwHHQw',n:'landri.'},{h:'marvelfr',n:'Marvel France'},{h:'Regelegorila',id:'UCouHAi3jWpC8lAqsoeM_zOA',n:'Regelegorila'}];
 function proxyText(url){
-  var P=[function(u){return 'https://api.allorigins.win/raw?url='+encodeURIComponent(u);},function(u){return 'https://corsproxy.io/?url='+encodeURIComponent(u);},function(u){return 'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u);}];
+  var P=[function(u){return 'https://api.allorigins.win/raw?url='+encodeURIComponent(u);},function(u){return 'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u);}];
   var i=0;function next(){if(i>=P.length)return Promise.resolve(null);var p=P[i++](url);return fTimeout(fetch(p).then(function(r){return r.ok?r.text():null;}).catch(function(){return null;}),9000).then(function(t){return t&&t.length>200?t:next();});}
   return next();
 }
@@ -13378,8 +13378,18 @@ ytResolve=function(input){
   return proxyText('https://www.youtube.com/@'+h).then(function(x){if(!x)return null;var id=(x.match(/"externalId":"(UC[\w-]{22})"/)||x.match(/<meta itemprop="identifier" content="(UC[\w-]{22})"/)||x.match(/channel_id=(UC[\w-]{22})/)||x.match(/"browseId":"(UC[\w-]{22})"/)||[])[1];if(!id)return null;var t=((x.match(/<title>([^<]*)<\/title>/)||[])[1]||'@'+h).replace(/\s*-\s*YouTube\s*$/,'');return {id:id,n:t,h:h};});
 };
 var _origRss=rssItems;
-rssItems=function(url){return _origRss(url).then(function(l){if(l&&l.length)return l;return proxyText(url).then(function(x){if(!x)return [];var doc;try{doc=new DOMParser().parseFromString(x,'text/xml');}catch(_){return [];}var q=function(n,s){var e=n.getElementsByTagName(s)[0];return e?e.textContent:'';};
+rssItems=function(url){if(!url)return Promise.resolve([]);return _origRss(url).then(function(l){if(l&&l.length)return l;return proxyText(url).then(function(x){if(!x)return [];var doc;try{doc=new DOMParser().parseFromString(x,'text/xml');}catch(_){return [];}var q=function(n,s){var e=n.getElementsByTagName(s)[0];return e?e.textContent:'';};
   return [].slice.call(doc.querySelectorAll('item,entry')).slice(0,15).map(function(n){var ln=n.getElementsByTagName('link')[0];var mt=n.getElementsByTagName('media:thumbnail')[0]||n.getElementsByTagName('enclosure')[0];return {title:q(n,'title'),link:ln?(ln.getAttribute('href')||ln.textContent):'',pubDate:q(n,'pubDate')||q(n,'published'),description:q(n,'description')||q(n,'media:description'),thumbnail:mt?(mt.getAttribute('url')||''):'',guid:q(n,'yt:videoId')||q(n,'guid')};});});});};
+/* les actus des sites (AlloCiné, Écran Large, Première…) viennent d'abord de news.json, rempli par le robot :
+   plus rapide et fiable que les relais en ligne (souvent en panne ou payants), qui ne servent plus qu'en secours */
+var _robotNewsP=null;
+function robotNews(){if(!_robotNewsP)_robotNewsP=fetch('news.json?r='+Math.floor(Date.now()/9e5),{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).catch(function(){_robotNewsP=null;return null;});return _robotNewsP;}
+var _rssLive=rssItems;
+rssItems=function(url){if(!url)return Promise.resolve([]);
+  var f=(typeof NEWS_FEEDS!=='undefined'?NEWS_FEEDS:[]).filter(function(x){return x.u===url;})[0];if(!f||!f.n)return _rssLive(url);
+  var nz=function(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');};
+  return robotNews().then(function(N){var L=((N&&N.items)||[]).filter(function(x){return nz(x.s)===nz(f.n);}).slice(0,15).map(function(x){var ts=+x.ts||Date.now();return {title:x.t||'',link:x.u||'',pubDate:new Date(ts).toISOString(),description:x.d||'',content:x.d||'',thumbnail:x.i||'',enclosure:{link:x.i||''}};});
+    return L.length?L:_rssLive(url);});};
 function ytCleanDesc(d){return String(d||'').replace(/<[^>]+>/g,' ').split(/\n/).filter(function(l){return l.trim()&&!/https?:\/\/|#\w|abonne|instagram|tiktok|twitter|discord|sponsor|code promo|merci à|patreon|tipeee|➜|►/i.test(l);}).join(' ').replace(/\s+/g,' ').trim();}
 ytFetchAll=function(){
   var ch=ytChannels();if(!ch.length)return Promise.resolve([]);
@@ -21245,7 +21255,7 @@ function ba14Yt(){var T=ba14Tracked(),all=ba14ChannelIds(),d=ba14Load(),k=0,foun
 /* --- 2b) recherche YouTube pour les séries attendues (toutes les 3 h par série) : l'heure exacte vient de la page de la vidéo --- */
 function ba14YtParse(html){var out=[],re=/"videoRenderer":\{"videoId":"([\w-]{11})"[\s\S]{0,1500}?"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/g,m;while((m=re.exec(html))&&out.length<20){var t=m[2];try{t=JSON.parse('"'+t+'"');}catch(_){}out.push({k:m[1],t:t});}return out;}
 function ba14PubOf(k){return proxyText('https://www.youtube.com/watch?v='+k+'&hl=fr').then(function(h){if(!h)return null;var m=h.match(/"publishDate":"([^"]+)"/)||h.match(/"uploadDate":"([^"]+)"/)||h.match(/itemprop="(?:datePublished|uploadDate)" content="([^"]+)"/);var ch=(h.match(/"ownerChannelName":"((?:[^"\\]|\\.)*)"/)||[])[1]||'';try{ch=JSON.parse('"'+ch+'"');}catch(_){}if(!m)return null;var iso=m[1];if(/^\d{4}-\d{2}-\d{2}$/.test(iso))iso+='T12:00:00Z';return {pub:new Date(iso).toISOString(),ch:ch};}).catch(function(){return null;});}
-function ba14Search(S,sn){var q=(S.t||S.ot)+(sn?' saison '+sn:'')+' bande annonce';return proxyText('https://www.youtube.com/results?search_query='+encodeURIComponent(q)+'&sp=CAI%253D&hl=fr').then(function(h){if(!h)return [];return ba14YtParse(h).filter(function(v){return ba14Match(v.t,[S])&&(!sn||!ba14Season(v.t)||ba14Season(v.t)===sn);});}).catch(function(){return [];});}
+function ba14Search(S,sn){if(!S||!String(S.t||S.ot||'').trim())return Promise.resolve([]);var q=(S.t||S.ot)+(sn?' saison '+sn:'')+' bande annonce';return proxyText('https://www.youtube.com/results?search_query='+encodeURIComponent(q)+'&sp=CAI%253D&hl=fr').then(function(h){if(!h)return [];return ba14YtParse(h).filter(function(v){return ba14Match(v.t,[S])&&(!sn||!ba14Season(v.t)||ba14Season(v.t)===sn);});}).catch(function(){return [];});}
 function ba14SearchTick(){if(BA14.busy.srch||document.hidden)return;var d=ba14Load(),now=Date.now();d.sat=d.sat||{};var T=ba14Tracked().filter(function(S){return S.pr===0&&now-(d.sat[S.id]||0)>3*36e5;}).slice(0,2);if(!T.length)return;BA14.busy.srch=1;var k=0,n=0;
   (function next(){var S=T[k++];if(!S){BA14.busy.srch=0;ba14Save();if(n)ba14Render();return;}d.sat[S.id]=Date.now();var sn=+(Object.keys(S.seasons)[0]||0)||null;
     ba14Search(S,sn).then(function(l){l=l.filter(function(v){return !d.seen[v.k];}).slice(0,2);return Promise.all(l.map(function(v){return ba14PubOf(v.k).then(function(p){if(!p)return;var x={k:v.k,id:S.id,t:S.t,poster:S.poster,pub:p.pub,kind:ba14Kind({name:v.t}),vf:/\bvf\b|version fran/i.test(v.t),s:ba14Season(v.t)||sn,name:v.t,ch:p.ch,src:'yts',mine:1};if(ba14Add(x))n++;});}));}).catch(function(){}).then(function(){setTimeout(next,4000);});})();}
