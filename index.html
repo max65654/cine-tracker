@@ -30968,6 +30968,13 @@ if(LOOK38)(function(){
   document.head.appendChild(st);
 })();
 
+/* ====== Démarrage plus rapide : la 3D (≈3 Mo de modèles) attend que la page soit affichée et que le téléphone souffle
+   (1re période calme après le chargement, 2,5 s maximum) au lieu de se battre avec l'affichage, les affiches et les données ====== */
+(function(){var o=ccLoadThree,gate=null;
+  function ready(){if(gate)return gate;gate=new Promise(function(r){var t0=Date.now();function go(){var left=Math.max(0,2500-(Date.now()-t0));if(window.requestIdleCallback)requestIdleCallback(function(){r();},{timeout:Math.max(200,left)});else setTimeout(r,300);}
+    if(document.readyState!=='loading')setTimeout(go,0);else document.addEventListener('DOMContentLoaded',go,{once:true});});return gate;}
+  ccLoadThree=function(){var a=arguments,self=this;if(window.THREE)return o.apply(self,a);return ready().then(function(){return o.apply(self,a);});};})();
+
 })();
 </script>
 <script>
