@@ -2149,6 +2149,27 @@ body.dark .subr-details summary{color:#C9A8FF;}
 .plan-days{margin:10px 0 14px;background:var(--card-bg);border-radius:14px;padding:10px 12px;box-shadow:0 3px 0 var(--shadow)}.pdy-h{font-weight:700;font-size:.86rem;margin-bottom:8px}.pdy-h small{font-weight:400;color:var(--muted)}.pdy-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.pdy{flex:0 0 58px;border:2px solid var(--border);background:var(--input-bg);color:inherit;border-radius:12px;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;font-family:inherit;transition:transform .1s}.pdy:hover{transform:translateY(-2px)}.pdy span{font-size:.62rem;text-transform:uppercase;opacity:.75}.pdy b{font-size:1.05rem}.pdy small{font-size:.6rem;opacity:.8}.pdy.today{border-color:var(--raspberry)}.pdy.off{background:rgba(255,77,109,.18);border-color:rgba(255,77,109,.6);text-decoration:line-through}.pdy.rest{opacity:.55}.pdy.vac{box-shadow:inset 0 -3px 0 #ffd23f}
 .pa-det summary{cursor:pointer;list-style:none}.pa-det summary::-webkit-details-marker{display:none}.pa-det summary small{font-weight:400;color:var(--muted);margin-left:6px}.pa-det[open] summary{margin-bottom:8px}
 </style>
+<script>/* ====== Relais en ligne (allorigins, codetabs, rss2json) : quand l'un est en panne, on ne le rappelle plus en boucle ======
+   un relais qui échoue (bloqué, payant, saturé) est mis de côté 3 h ; un flux précis refusé (422/404/408) n'est plus redemandé pendant 2 h.
+   Plus d'erreurs rouges à répétition dans la console, et l'appli ne perd plus de temps à attendre des relais morts. */
+(function(){var F=window.fetch;if(!F)return;var H=/^https:\/\/(api\.allorigins\.win|api\.codetabs\.com|api\.rss2json\.com)\//,K='cineProxyDead',D={};
+  try{D=JSON.parse(localStorage.getItem(K)||'{}')||{};}catch(_){D={};}
+  var now=Date.now();Object.keys(D).forEach(function(k){if(!(D[k]>now))delete D[k];});var ks=Object.keys(D);if(ks.length>300)ks.slice(0,ks.length-300).forEach(function(k){delete D[k];});
+  function save(){try{localStorage.setItem(K,JSON.stringify(D));}catch(_){}}
+  function dead(k){return D[k]>Date.now();}
+  function hk(x){var h=5381;for(var i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))|0;return 'u:'+(h>>>0).toString(36)+':'+x.length;}
+  var fails={};function hostFail(host){if(navigator.onLine===false)return;fails[host]=(fails[host]||0)+1;if(fails[host]>=2){D[host]=Date.now()+3*36e5;save();}}
+  window.fetch=function(u){var s=typeof u==='string'?u:(u&&u.url)||'',m=s.match(H);if(!m)return F.apply(this,arguments);
+    var host=m[1],uk=hk(s);
+    if(dead(host)||dead(uk))return Promise.reject(new TypeError('relais indisponible pour le moment'));
+    return F.apply(this,arguments).then(function(r){
+      /* un flux ou une page refusé : seulement cette adresse, 2 h (souvent juste un site momentanément en panne) */
+      if(r.status===422||r.status===404||r.status===408){D[uk]=Date.now()+2*36e5;save();}
+      /* le relais lui-même bloque (payant, saturé, en panne) : mis de côté 3 h après 2 échecs d'affilée */
+      else if(r.status===401||r.status===403||r.status===429||r.status>=500)hostFail(host);
+      else if(r.ok)fails[host]=0;
+      return r;},function(e){if(!e||e.name!=='AbortError')hostFail(host);throw e;});};
+})();</script>
 <script>/* ====== V44 — fluide sur tous les appareils ======
    1) Les ~50 petites tâches répétées de l'appli (vérifs, comptes à rebours, décos…) attendent la fin du défilement
       au lieu de couper le scroll en plein milieu ; les tics manqués sont rejoués juste après (rien n'est perdu).
