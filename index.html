@@ -6060,7 +6060,10 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&trailerOv.c
 var showcasePool=[],showcaseIdx=0,showcaseTimer=null,showcaseBackdrops={};
 /* ====== MOTEUR YOUTUBE (lecture en fond, façon Netflix) ====== */
 var ytApiReady=false,ytApiQueue=[];
-function loadYTApi(){if(window.YT&&window.YT.Player){ytApiReady=true;return;}if(document.getElementById('yt-iframe-api'))return;var t=document.createElement('script');t.id='yt-iframe-api';t.src='https://www.youtube.com/iframe_api';document.head.appendChild(t);}
+function loadYTApi(){if(window.YT&&window.YT.Player){ytApiReady=true;return;}if(document.getElementById('yt-iframe-api'))return;
+  /* au démarrage, l'outil YouTube (lourd) attend que la page soit affichée (≈2,5 s après l'ouverture) ; ensuite il se charge tout de suite */
+  var wait=2500-(window.performance&&performance.now?performance.now():3000);if(wait>0&&!loadYTApi._w){loadYTApi._w=1;setTimeout(function(){loadYTApi._w=0;if(window.requestIdleCallback)requestIdleCallback(loadYTApi,{timeout:1500});else loadYTApi();},wait);return;}if(loadYTApi._w)return;
+  var t=document.createElement('script');t.id='yt-iframe-api';t.src='https://www.youtube.com/iframe_api';document.head.appendChild(t);}
 window.onYouTubeIframeAPIReady=function(){ytApiReady=true;ytApiQueue.forEach(function(cb){cb();});ytApiQueue=[];};
 function whenYTReady(cb){if(ytApiReady&&window.YT&&window.YT.Player)cb();else{ytApiQueue.push(cb);loadYTApi();}}
 function isHosted(){return location.protocol==='http:'||location.protocol==='https:';}
@@ -6069,7 +6072,7 @@ var scPlayer=null,modalPlayer=null,tpPlayer=null,scMuted=true,modalMuted=false; 
 // Lecteur en fond. soundOn=true → son activé. mute:1 dans playerVars garantit la lecture auto.
 var ENABLE_TRAILERS=(function(){try{return localStorage.getItem('cineBgVideo')!=='0';}catch(e){return true;}})(); // bouton 🎞️ pour couper/remettre · false = pas de bandes-annonces auto (les bannières montrent juste les affiches). Mettre true pour réactiver les vidéos.
 function makeBgPlayer(elId,key,wrapEl,soundOn){
-  if(!ENABLE_TRAILERS)return null;
+  if(!ENABLE_TRAILERS||!ciVidsOk())return null; // pas de vidéo en fond en économie de données / connexion lente / animations réduites
   return new YT.Player(elId,{videoId:key,host:'https://www.youtube.com',
     playerVars:{autoplay:bgvSees(wrapEl)?1:0,mute:1,controls:0,start:5,loop:1,playlist:key,modestbranding:1,playsinline:1,rel:0,iv_load_policy:3,disablekb:1,fs:0,origin:location.origin},
     events:{
@@ -18207,9 +18210,13 @@ function ciTrailerKeys(){if(_ciKeys)return _ciKeys;var c=null;try{c=JSON.parse(s
   return _ciKeys=fTimeout(ivJson('https://api.themoviedb.org/3/trending/movie/week?api_key='+TMDB+'&language=fr-FR').then(function(d){var l=((d&&d.results)||[]).slice(0,8);
     return Promise.all(l.map(function(r){return ivJson('https://api.themoviedb.org/3/movie/'+r.id+'/videos?api_key='+TMDB+'&language=fr-FR').then(function(v){var x=((v&&v.results)||[]).find(function(y){return y.site==='YouTube'&&y.type==='Trailer';});return x?x.key:ivJson('https://api.themoviedb.org/3/movie/'+r.id+'/videos?api_key='+TMDB).then(function(v2){var y=((v2&&v2.results)||[]).find(function(z){return z.site==='YouTube'&&/Trailer|Teaser/.test(z.type);});return y?y.key:null;});});}));}).then(function(k){k=(k||[]).filter(Boolean);try{sessionStorage.setItem('ciKeys',JSON.stringify(k));}catch(_){}return k;}),6000).then(function(k){return k||[];});}
 function ciColsHtml(nc,per){var h='<div class="ci-cols">';for(var c=0;c<nc;c++){var t='';for(var i=0;i<per;i++)t+='<i></i>';h+='<div class="ci-col '+(c%2?'down':'up')+'" style="--d:'+(46+((c*17)%30))+'s"><div class="ci-strip">'+t+t+'</div></div>';}return h+'</div>';}
+/* bandes-annonces du mur d'affiches : chaque lecteur YouTube pèse lourd → elles arrivent une fois la page affichée (≈3 s, moment calme),
+   et pas du tout en économie de données, sur connexion lente ou si le téléphone demande moins d'animations (les affiches restent) */
+function ciVidsOk(){try{var c=navigator.connection;if(c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||'')))return false;if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return false;}catch(_){}return true;}
+var _ciLater=null;function ciVidsLater(){if(_ciLater)return _ciLater;_ciLater=new Promise(function(r){setTimeout(function(){if(window.requestIdleCallback)requestIdleCallback(function(){r();},{timeout:2000});else r();},3000);});return _ciLater;}
 function ciColsFill(root,opts){opts=opts||{};var tiles=[].slice.call(root.querySelectorAll('.ci-strip i'));
   ciPosters().then(function(P){P=P||[];if(!P.length)return;root.querySelectorAll('.ci-strip').forEach(function(s,ci){var tt=[].slice.call(s.children),half=tt.length/2;for(var i=0;i<half;i++){var u='url('+P[(ci*7+i*3)%P.length]+')';tt[i].style.backgroundImage=u;tt[i+half].style.backgroundImage=u;}});});
-  if(opts.vids)ciTrailerKeys().then(function(K){if(!K.length||!document.body.contains(root))return;var cols=root.querySelectorAll('.ci-col'),n=Math.min(opts.vids,K.length,window.innerWidth<760?2:opts.vids);
+  if(opts.vids&&ciVidsOk())ciVidsLater().then(function(){return ciTrailerKeys();}).then(function(K){if(!K.length||!document.body.contains(root))return;var cols=root.querySelectorAll('.ci-col'),n=Math.min(opts.vids,K.length,window.innerWidth<760?2:opts.vids);
     for(var v=0;v<n;v++){var col=cols[(v*2+1)%cols.length];if(!col)break;var s=col.querySelector('.ci-strip'),tt=s.children,half=tt.length/2,idx=1+(v%Math.max(1,half-1));
       [tt[idx],tt[idx+half]].forEach(function(t,j){if(!t)return;t.classList.add('vid');if(j===0)t.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+K[v]+'?autoplay=1&mute=1&controls=0&loop=1&playlist='+K[v]+'&modestbranding=1&playsinline=1&rel=0&iv_load_policy=3&start=15" allow="autoplay; encrypted-media" tabindex="-1" title="bande-annonce"></iframe>';else t.style.backgroundImage=tt[idx].style.backgroundImage;});}});}
 /* le décor de l'accueil utilise les colonnes */
