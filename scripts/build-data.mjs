@@ -182,13 +182,22 @@ async function ytExtras() {
                 ['itw', 'cast interview', /\b(interview|entretien|talks?|junket|q&a|conversation|discuss|reveal|parle|rencontre)\b/i],
                 ['bts', 'behind the scenes making of', /\b(behind the scenes|making of|bts|coulisses|tournage|featurette|vfx|set visit)\b/i]];
   const n = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  const out = [], seen = new Set();
+  const out = [], seen = new Set(); let ytFails = 0;
+  /* recherches YouTube : un navigateur ordinaire, au calme (1,2 s entre deux), 3 essais espacés ; avant, 42 recherches à 0,4 s d'écart finissaient en « fetch failed » */
+  const ytGet = async url => { for (let i = 0; i < 3; i++) { await sleep(1200 + i * 2500);
+      try { const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', 'Accept-Language': 'fr-FR,fr;q=0.9' }, signal: AbortSignal.timeout(25000) }); if (r.ok) return await r.text(); } catch (_) {} }
+    console.warn('⚠️ YouTube recherche indisponible'); return null; };
   for (const name of [...names].slice(0, 14)) {
     const key = n(name).split(' ').filter(w => w.length > 2).slice(0, 3).join(' ') || n(name); if (!key) continue;
     for (const [kind, q, rx] of KIND) {
-      const html = await get('https://www.youtube.com/results?hl=fr&gl=FR&search_query=' + encodeURIComponent('"' + name + '" ' + q) + '&sp=EgIQAQ%253D%253D'); await sleep(400);
+      if (ytFails >= 4) break; // YouTube nous freine : on s'arrête là pour ce passage plutôt que d'enchaîner les échecs
+      const html = await ytGet('https://www.youtube.com/results?hl=fr&gl=FR&search_query=' + encodeURIComponent('"' + name + '" ' + q) + '&sp=EgIQAQ%253D%253D');
+      if (!html) { ytFails++; continue; } ytFails = 0;
       const full = n(name), CTX = /(cast|casting|netflix|series|serie|série|season|saison|episode|épisode|actors?|actrices?|acteurs?|showrunner|tudum)/i, OFF = /(netflix|prime video|disney|hbo|max|canal|apple tv|paramount|allocin|konbini|vanity fair|wired|buzzfeed|glamour|gq|vogue|variety|hollywood reporter|entertainment weekly|collider|ign)/i;
-      const L = ytSearchParse(html).filter(v => (' ' + n(v.t) + ' ').includes(' ' + full + ' ') && (CTX.test(v.t) || OFF.test(v.ch)) && rx.test(v.t) && !/(full episode|episode complet|streaming|gratuit|free|reaction|réaction|review|recap|résumé|explained|expliqu)/i.test(v.t)).slice(0, 4);
+      /* titre court ou mot courant (FROM, You, Lupin…) : il faut « cast of FROM », « FROM saison 2 », ou le titre en tête sur une chaîne officielle */
+      const shortT = full.length <= 5 || full.split(' ').length === 1 && /^(from|you|dark|house|lost|the|ted|monk|scrubs|heroes|friends|smash|bones|castle)$/.test(full);
+      const strongT = v => { const t = ' ' + n(v.t) + ' '; return new RegExp('(cast of|casting de|stars? of|acteurs de) ' + full + ' ').test(t) || new RegExp(' ' + full + ' (season|saison|series|serie|s\d)').test(t) || (OFF.test(v.ch) && t.startsWith(' ' + full + ' ')); };
+      const L = ytSearchParse(html).filter(v => (' ' + n(v.t) + ' ').includes(' ' + full + ' ') && (!shortT || strongT(v)) && (CTX.test(v.t) || OFF.test(v.ch)) && rx.test(v.t) && !/(full episode|episode complet|streaming|gratuit|free|reaction|réaction|review|recap|résumé|explained|expliqu)/i.test(v.t)).slice(0, 4);
       for (const v of L) { if (seen.has(v.vid)) continue; seen.add(v.vid); out.push({ q: name, kind, ...v }); }
     }
   }
