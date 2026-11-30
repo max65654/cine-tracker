@@ -31030,6 +31030,150 @@ if(LOOK38)(function(){
   function ready(){if(gate)return gate;gate=new Promise(function(r){var t0=Date.now();function go(){var left=Math.max(0,2500-(Date.now()-t0));if(window.requestIdleCallback)requestIdleCallback(function(){r();},{timeout:Math.max(200,left)});else setTimeout(r,300);}
     if(document.readyState!=='loading')setTimeout(go,0);else document.addEventListener('DOMContentLoaded',go,{once:true});});return gate;}
   ccLoadThree=function(){var a=arguments,self=this;if(window.THREE)return o.apply(self,a);return ready().then(function(){return o.apply(self,a);});};})();
+/* ====== 🎵 GÉNÉRIQUES : noter les génériques (début / fin), faire son top, et les regarder en direct ======
+   Sauvegardé dans cineGeneriques (synchronisé avec le compte comme le reste).
+   La vidéo est trouvée toute seule : TMDB (vidéos « Opening Credits »), sinon recherche YouTube, sinon lien collé à la main. */
+(function(){
+  var GK='cineGeneriques';
+  function list(){var l=ld(GK,[]);return Array.isArray(l)?l:[];}
+  function save(l){safeSet(GK,l);}
+  function ytId(s){s=String(s||'').trim();var m=s.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);if(m)return m[1];return /^[\w-]{11}$/.test(s)?s:'';}
+  function nz(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();}
+  var KIND={op:'🎬 Début',ed:'🌙 Fin'};
+  var GEN=/(opening|op\b|intro|title sequence|main title|theme|g[ée]n[ée]rique|credits|ending|outro)/i;
+  /* vidéo du générique : TMDB d'abord, puis YouTube (relais), sinon rien */
+  function findVideo(g){
+    var tries=[];
+    if(g.tmdbId){tries.push(ivJson('https://api.themoviedb.org/3/'+(g.tmdbType==='tv'?'tv':'movie')+'/'+g.tmdbId+'/videos?api_key='+TMDB+'&include_video_language=fr,en,ja,null').then(function(d){
+      var V=((d&&d.results)||[]).filter(function(v){return v.site==='YouTube'&&v.key;});
+      var want=g.kind==='ed'?/ending|outro|end credits|g[ée]n[ée]rique de fin/i:/opening|intro|title sequence|main title|g[ée]n[ée]rique(?! de fin)/i;
+      var hit=V.find(function(v){return v.type==='Opening Credits'&&(g.kind!=='ed'||/end/i.test(v.name));})||V.find(function(v){return want.test(v.name||'');});
+      return hit?hit.key:'';}).catch(function(){return '';}));}
+    return (tries[0]||Promise.resolve('')).then(function(k){if(k)return k;
+      if(typeof proxyText!=='function'||typeof ba14YtParse!=='function')return '';
+      var q=g.title+(g.kind==='ed'?' ending générique de fin':' opening générique');
+      return proxyText('https://www.youtube.com/results?hl=fr&search_query='+encodeURIComponent(q)).then(function(h){if(!h)return '';
+        var t=nz(g.title),L=ba14YtParse(h).filter(function(v){var n=' '+nz(v.t)+' ';return n.indexOf(' '+t.split(' ')[0])>=0&&GEN.test(v.t)&&!/reaction|r[ée]action|review|cover|remix|tuto|piano|guitar/i.test(v.t);});
+        return L[0]?L[0].k:'';}).catch(function(){return '';});});
+  }
+  function add(g){var l=list();if(l.some(function(x){return x.k===g.k&&x.kind===g.kind;})){toast('🎵 Ce générique est déjà dans ta liste');return null;}
+    g.id='g'+Date.now().toString(36);g.rank=l.reduce(function(m,x){return Math.max(m,x.rank==null?-1:x.rank);},-1)+1;/* un nouveau générique arrive en bas du top */g.rating=g.rating||0;g.note=g.note||'';g.at=Date.now();g.vid=g.vid||'';g.look=g.vid?0:1;l.push(g);save(l);
+    if(!g.vid)findVideo(g).then(function(k){var L=list(),x=L.find(function(y){return y.id===g.id;});if(!x)return;x.look=0;if(k)x.vid=k;save(L);rerender();if(k)toast('🎵 Générique trouvé : '+g.title);});
+    try{sfx.success();}catch(_){}return g;}
+  function upd(id,f){var l=list(),x=l.find(function(y){return y.id===id;});if(!x)return;f(x,l);save(l);}
+  function ranked(){var l=list();return l.slice().sort(function(a,b){return (a.rank==null?1e9:a.rank)-(b.rank==null?1e9:b.rank)||(b.rating||0)-(a.rating||0)||b.at-a.at;});}
+  function setOrder(arr){var l=list();arr.forEach(function(id,i){var x=l.find(function(y){return y.id===id;});if(x)x.rank=i;});save(l);}
+
+  /* ---------- lecteur en direct ---------- */
+  var PL=null;
+  function play(queue,i){queue=queue.filter(function(g){return g.vid;});if(!queue.length){toast('Aucun générique avec une vidéo pour l\'instant');return;}i=Math.max(0,Math.min(i||0,queue.length-1));
+    if(!PL){PL=document.createElement('div');PL.className='gn70-pl';document.body.appendChild(PL);
+      PL.addEventListener('click',function(e){if(e.target===PL||e.target.closest('[data-px]')){PL.remove();PL=null;rerender();return;}
+        var nx=e.target.closest('[data-pn]');if(nx){play(PL._q,PL._i+(+nx.dataset.pn));return;}
+        /* noter pendant la lecture : on met juste les boutons à jour (avant, ça relançait la vidéo depuis le début) */
+        var r=e.target.closest('[data-pr]');if(r){var g=PL._q[PL._i],v=+r.dataset.pr;upd(g.id,function(x){x.rating=v;});g.rating=v;PL.querySelectorAll('[data-pr]').forEach(function(b){b.classList.toggle('on',v>=+b.dataset.pr);});try{sfx.click();}catch(_){}}});
+      document.addEventListener('keydown',function k(e){if(!PL){document.removeEventListener('keydown',k);return;}if(e.key==='Escape'){PL.remove();PL=null;rerender();}});
+      /* l'appli suit le lecteur YouTube : fin de vidéo → générique suivant ; vidéo bloquée hors YouTube → lien + passage au suivant */
+      window.addEventListener('message',function(e){if(!PL||!/youtube(-nocookie)?\.com$/.test(String(e.origin).replace(/^https?:\/\/(www\.)?/,'')))return;var d=null;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data;}catch(_){return;}if(!d)return;
+        var ended=(d.event==='onStateChange'&&d.info===0)||(d.event==='infoDelivery'&&d.info&&d.info.playerState===0);
+        if(ended&&!PL._done){PL._done=1;if(PL._i<PL._q.length-1)setTimeout(function(){if(PL)play(PL._q,PL._i+1);},600);return;}
+        if(d.event==='onError'&&!PL._done){PL._done=1;var g=PL._q[PL._i],fr=PL.querySelector('.gn70-fr');
+          if(fr)fr.innerHTML='<div class="gn70-blk"><p>🔒 Ce générique ne peut être lu que sur YouTube.</p><a href="https://www.youtube.com/watch?v='+g.vid+'" target="_blank" rel="noopener">▶ Le regarder sur YouTube</a>'+(PL._i<PL._q.length-1?'<small>Générique suivant dans 4 s…</small>':'')+'</div>';
+          if(PL._i<PL._q.length-1)setTimeout(function(){if(PL&&PL._q[PL._i]===g)play(PL._q,PL._i+1);},4000);}});}
+    PL._q=queue;PL._i=i;PL._done=0;var g=queue[i];
+    var src='https://www.youtube-nocookie.com/embed/'+g.vid+'?autoplay=1&rel=0&playsinline=1&modestbranding=1&hl=fr&enablejsapi=1&origin='+encodeURIComponent(location.origin)+(g.start?'&start='+g.start:'');
+    PL.innerHTML='<div class="gn70-pb"><div class="gn70-pt"><b>'+(queue.length>1?'<em>'+(i+1)+' / '+queue.length+'</em> ':'')+esc(g.title)+' · '+KIND[g.kind||'op']+'</b><button type="button" data-px="1" aria-label="Fermer">✕</button></div>'
+      +'<div class="gn70-fr"><iframe src="'+src+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Générique"></iframe></div>'
+      +'<div class="gn70-pf"><div class="gn70-rt">'+rateHtml(g.rating,'data-pr')+'</div><div class="gn70-nv">'+(i>0?'<button type="button" data-pn="-1">⏮ Précédent</button>':'')+(i<queue.length-1?'<button type="button" data-pn="1">Suivant ⏭</button>':'')+'</div></div></div>';
+    /* on s'abonne aux événements du lecteur (protocole standard des lecteurs YouTube intégrés) */
+    var ifr=PL.querySelector('iframe');ifr.addEventListener('load',function(){var tries=0;(function hi(){if(!PL||!document.body.contains(ifr))return;try{ifr.contentWindow.postMessage(JSON.stringify({event:'listening',id:'gn70',channel:'widget'}),'*');ifr.contentWindow.postMessage(JSON.stringify({event:'command',func:'addEventListener',args:['onStateChange'],id:'gn70',channel:'widget'}),'*');ifr.contentWindow.postMessage(JSON.stringify({event:'command',func:'addEventListener',args:['onError'],id:'gn70',channel:'widget'}),'*');}catch(_){}if(++tries<4)setTimeout(hi,700);})();});
+  }
+  function rateHtml(v,attr){var h='';for(var n=1;n<=10;n++)h+='<button type="button" '+attr+'="'+n+'" class="'+(v>=n?'on':'')+'" aria-label="'+n+' sur 10">'+n+'</button>';return h;}
+
+  /* ---------- page ---------- */
+  var VIEW=null,TAB='top';
+  function rerender(){if(VIEW&&VIEW.style.display!=='none')render(VIEW);}
+  function sources(){var S=[];(items||[]).forEach(function(i){if(i.locked)return;S.push({t:i.title,tmdbId:i.tmdbId,tmdbType:i.tmdbType||(i.type==='serie'?'tv':'movie'),poster:i.poster||'',k:i.tmdbId?((i.tmdbType==='tv'||i.type==='serie')?'tv_':'movie_')+i.tmdbId:'t_'+nz(i.title)});});
+    (wishlist||[]).forEach(function(w){if(!w.title||S.some(function(s){return s.t===w.title;}))return;S.push({t:w.title,tmdbId:w.tmdbId,tmdbType:w.tmdbType,poster:w.poster||'',k:w.tmdbId?(w.tmdbType==='tv'?'tv_':'movie_')+w.tmdbId:'t_'+nz(w.title)});});return S;}
+  function card(g,i,ranked){var st=g.look?'<span class="gn70-st">🔎 Je cherche la vidéo…</span>':!g.vid?'<span class="gn70-st no">Vidéo introuvable : colle un lien YouTube ⤵</span>':'';
+    return '<div class="gn70-c" data-id="'+g.id+'">'+(ranked?'<div class="gn70-rk'+(i<3?' t'+(i+1):'')+'">'+(i<3?['🥇','🥈','🥉'][i]:i+1)+'</div>':'')
+      +'<button type="button" class="gn70-th" data-play="'+g.id+'" '+(g.vid?'':'disabled')+' style="'+(g.vid?'background-image:url(https://i.ytimg.com/vi/'+g.vid+'/mqdefault.jpg)':(g.poster?'background-image:url('+esc(g.poster)+')':''))+'"><i>'+(g.vid?'▶':'🎵')+'</i></button>'
+      +'<div class="gn70-b"><div class="gn70-tt"><b>'+esc(g.title)+'</b><small>'+KIND[g.kind||'op']+'</small></div>'
+      +'<div class="gn70-rt">'+rateHtml(g.rating||0,'data-r')+'</div>'+st
+      +(!g.vid&&!g.look?'<div class="gn70-lk"><input type="url" placeholder="Lien YouTube du générique" data-link="'+g.id+'"><button type="button" data-linkok="'+g.id+'">OK</button><a href="https://www.youtube.com/results?search_query='+encodeURIComponent(g.title+(g.kind==='ed'?' générique de fin':' générique'))+'" target="_blank" rel="noopener">🔎 YouTube</a></div>':'')
+      +'<textarea class="gn70-nt" data-note="'+g.id+'" rows="1" placeholder="Ton avis sur ce générique (musique, images, frissons…)">'+esc(g.note||'')+'</textarea></div>'
+      +'<div class="gn70-ac">'+(ranked?'<button type="button" data-up="'+g.id+'" title="Monter" '+(i===0?'disabled':'')+'>▲</button><button type="button" data-dn="'+g.id+'" title="Descendre">▼</button>':'')+'<button type="button" data-del="'+g.id+'" title="Retirer">🗑</button></div></div>';}
+  function render(v){VIEW=v;var L=ranked(),n=L.length,withV=L.filter(function(g){return g.vid;}).length,avg=n?(L.reduce(function(s,g){return s+(g.rating||0);},0)/Math.max(1,L.filter(function(g){return g.rating;}).length)):0;
+    var S=sources();
+    v.innerHTML='<div class="gn70"><div class="gn70-hero"><div class="gn70-ic">🎵</div><div><h2>Mes génériques</h2><p>Note les génériques de début et de fin, fais ton top, et regarde-les en direct.</p>'
+      +'<div class="gn70-stats"><span><b>'+n+'</b> générique'+(n>1?'s':'')+'</span><span><b>'+withV+'</b> à regarder</span>'+(avg?'<span><b>'+avg.toFixed(1)+'</b>/10 en moyenne</span>':'')+'</div></div>'
+      +'<button type="button" class="gn70-go" data-all="1" '+(withV?'':'disabled')+'>▶ Regarder mon top en direct</button></div>'
+      +'<div class="gn70-add"><input list="gn70-src" id="gn70-q" placeholder="Une série, un film, un anime… (de ta collection ou n\'importe lequel)" autocomplete="off"><datalist id="gn70-src">'+S.slice(0,400).map(function(s){return '<option value="'+esc(s.t)+'">';}).join('')+'</datalist>'
+      +'<select id="gn70-kind"><option value="op">🎬 Générique de début</option><option value="ed">🌙 Générique de fin</option></select><input id="gn70-link" placeholder="Lien YouTube (facultatif)"><button type="button" id="gn70-addb">＋ Ajouter</button></div>'
+      +'<div class="gn70-tabs"><button type="button" data-tab="top" class="'+(TAB==='top'?'on':'')+'">🏆 Mon top</button><button type="button" data-tab="new" class="'+(TAB==='new'?'on':'')+'">🕓 Derniers ajoutés</button><button type="button" data-sort="1">⭐ Ranger par note</button></div>'
+      +(n?'<div class="gn70-l">'+(TAB==='top'?L:list().slice().sort(function(a,b){return b.at-a.at;})).map(function(g,i){return card(g,i,TAB==='top');}).join('')+'</div>'
+        :'<p class="gn70-e">Aucun générique pour l\'instant. Ajoute ton préféré au-dessus 👆 (ou depuis la fiche d\'une série avec 🎵).</p>')+'</div>';
+    var q=v.querySelector('#gn70-q');
+    function doAdd(){var t=(q.value||'').trim();if(!t){q.focus();return;}var s=S.find(function(x){return nz(x.t)===nz(t);})||{t:t,k:'t_'+nz(t)};
+      var kind=v.querySelector('#gn70-kind').value,vid=ytId(v.querySelector('#gn70-link').value);
+      var g={title:s.t,k:s.k,tmdbId:s.tmdbId||null,tmdbType:s.tmdbType||'',poster:s.poster||'',kind:kind,vid:vid};
+      if(!s.tmdbId&&!vid){/* titre hors collection : on cherche sa fiche TMDB pour l'affiche et les vidéos */
+        ivJson('https://api.themoviedb.org/3/search/multi?api_key='+TMDB+'&language=fr-FR&query='+encodeURIComponent(t)).then(function(d){var r=((d&&d.results)||[]).find(function(x){return x.media_type==='tv'||x.media_type==='movie';});
+          if(r){g.tmdbId=r.id;g.tmdbType=r.media_type;g.k=r.media_type+'_'+r.id;g.title=r.name||r.title||t;g.poster=r.poster_path?'https://image.tmdb.org/t/p/w342'+r.poster_path:'';}if(add(g))rerender();});
+      }else if(add(g))rerender();q.value='';}
+    v.querySelector('#gn70-addb').addEventListener('click',doAdd);q.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();doAdd();}});
+    v.onclick=function(e){var t=e.target;
+      var tb=t.closest('[data-tab]');if(tb){TAB=tb.dataset.tab;render(v);return;}
+      if(t.closest('[data-sort]')){var R=list().slice().sort(function(a,b){return (b.rating||0)-(a.rating||0)||b.at-a.at;});setOrder(R.map(function(g){return g.id;}));TAB='top';render(v);toast('⭐ Top rangé par note');return;}
+      if(t.closest('[data-all]')){play(ranked(),0);return;}
+      var p=t.closest('[data-play]');if(p){var Q=TAB==='top'?ranked():list().slice().sort(function(a,b){return b.at-a.at;});Q=Q.filter(function(g){return g.vid;});play(Q,Q.findIndex(function(g){return g.id===p.dataset.play;}));return;}
+      var r=t.closest('[data-r]');if(r){var id=r.closest('.gn70-c').dataset.id;upd(id,function(x){x.rating=x.rating===+r.dataset.r?0:+r.dataset.r;});try{sfx.click();}catch(_){}render(v);return;}
+      var up=t.closest('[data-up]'),dn=t.closest('[data-dn]');if(up||dn){var ids=ranked().map(function(g){return g.id;}),id2=(up||dn).dataset[up?'up':'dn'],k=ids.indexOf(id2),j=k+(up?-1:1);if(j<0||j>=ids.length)return;ids.splice(k,1);ids.splice(j,0,id2);setOrder(ids);render(v);return;}
+      var d=t.closest('[data-del]');if(d){var l=list().filter(function(g){return g.id!==d.dataset.del;});save(l);render(v);toast('Générique retiré');return;}
+      var ok=t.closest('[data-linkok]');if(ok){var inp=v.querySelector('[data-link="'+ok.dataset.linkok+'"]'),k2=ytId(inp&&inp.value);if(!k2){toast('Lien YouTube non reconnu');return;}upd(ok.dataset.linkok,function(x){x.vid=k2;x.look=0;});render(v);toast('🎵 Vidéo ajoutée');return;}};
+    v.querySelectorAll('[data-note]').forEach(function(ta){ta.addEventListener('change',function(){upd(ta.dataset.note,function(x){x.note=ta.value.slice(0,600);});});});
+    /* une recherche de vidéo restée en plan (appli fermée pendant la recherche) : on la relance */
+    list().filter(function(g){return g.look;}).forEach(function(g){findVideo(g).then(function(k){upd(g.id,function(x){x.look=0;if(k)x.vid=k;});rerender();});});
+  }
+  try{cinePage('generiques','🎵 Génériques','badges',render);}catch(e){console.warn('gen70',e);}
+
+  /* ---------- bouton 🎵 dans la fiche d'un titre ---------- */
+  try{var oOM=openModal;openModal=function(id){var r=oOM.apply(this,arguments);setTimeout(function(){try{var it=(items||[]).find(function(x){return x.id===id;});var mc=document.getElementById('modal-content');if(!it||!mc||mc.querySelector('.gn70-mb'))return;
+    var ref=mc.querySelector('.modal-synopsis');if(!ref)return;var k=it.tmdbId?((it.tmdbType==='tv'||it.type==='serie')?'tv_':'movie_')+it.tmdbId:'t_'+nz(it.title);
+    var have=list().filter(function(g){return g.k===k;});
+    var b=document.createElement('div');b.className='gn70-mb';
+    b.innerHTML=(have.length?have.map(function(g){return '<button type="button" data-gp="'+g.id+'">'+(g.vid?'▶ ':'')+KIND[g.kind||'op']+(g.rating?' · '+g.rating+'/10':'')+'</button>';}).join(''):'')
+      +(have.some(function(g){return g.kind==='op';})?'':'<button type="button" data-ga="op">🎵 Noter le générique</button>')+(have.some(function(g){return g.kind==='ed';})?'':'<button type="button" data-ga="ed">🌙 Générique de fin</button>');
+    ref.insertAdjacentElement('afterend',b);
+    b.addEventListener('click',function(e){var a=e.target.closest('[data-ga]');if(a){var g=add({title:it.title,k:k,tmdbId:it.tmdbId||null,tmdbType:it.tmdbType||(it.type==='serie'?'tv':'movie'),poster:it.poster||'',kind:a.dataset.ga});if(g){a.outerHTML='<button type="button" data-gp="'+g.id+'">🔎 '+KIND[g.kind]+' ajouté · je cherche la vidéo…</button>';toast('🎵 Ajouté à tes génériques');}return;}
+      var p=e.target.closest('[data-gp]');if(p){var g2=list().find(function(x){return x.id===p.dataset.gp;});if(g2&&g2.vid)play([g2],0);else{var nb=document.querySelector('.nav-btn[data-view="generiques"]');try{closeModal();}catch(_){}if(nb)nb.click();}}});
+  }catch(_){}},300);return r;};}catch(e){console.warn('gen70 modal',e);}
+
+  var C=''
+  +'.gn70{display:grid;gap:14px}.gn70-hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:18px;border-radius:22px;background:linear-gradient(135deg,#3b1d6e,#b5179e 60%,#f72585);color:#fff;box-shadow:0 14px 30px -16px #b5179e}'
+  +'.gn70-ic{font-size:2.6rem;width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:rgba(255,255,255,.15)}.gn70-hero h2{margin:0;font:800 1.5rem Fredoka,sans-serif}.gn70-hero p{margin:2px 0 6px;opacity:.9;font-size:.88rem}'
+  +'.gn70-stats{display:flex;gap:8px;flex-wrap:wrap}.gn70-stats span{background:rgba(255,255,255,.16);border-radius:99px;padding:4px 10px;font-size:.78rem}.gn70-hero>div:nth-child(2){flex:1;min-width:200px}'
+  +'.gn70-go{border:0;border-radius:14px;padding:12px 16px;font:800 .95rem Fredoka,sans-serif;background:#fff;color:#7209b7;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.2)}.gn70-go:disabled{opacity:.5;cursor:default}'
+  +'.gn70-add{display:grid;grid-template-columns:1fr auto 1fr auto;gap:8px}.gn70-add input,.gn70-add select{min-width:0;padding:10px 12px;border-radius:12px;border:2px solid var(--border);background:var(--input-bg);color:var(--ink);font:inherit}'
+  +'.gn70-add button{border:0;border-radius:12px;padding:10px 16px;font-weight:800;background:var(--raspberry,#f72585);color:#fff;cursor:pointer}@media(max-width:760px){.gn70-add{grid-template-columns:1fr 1fr}.gn70-add #gn70-q{grid-column:1/-1}}'
+  +'.gn70-tabs{display:flex;gap:6px;flex-wrap:wrap}.gn70-tabs button{border:2px solid var(--border);background:var(--card-bg);color:var(--ink);border-radius:99px;padding:6px 12px;font-weight:700;cursor:pointer}.gn70-tabs button.on{background:var(--ink);color:var(--card-bg);border-color:var(--ink)}'
+  +'.gn70-l{display:grid;gap:10px}.gn70-c{display:grid;grid-template-columns:auto 150px 1fr auto;gap:12px;align-items:center;padding:10px;border-radius:18px;background:var(--card-bg);box-shadow:0 3px 0 var(--shadow)}'
+  +'.gn70-rk{font:800 1.3rem Fredoka,sans-serif;min-width:34px;text-align:center;color:var(--muted)}.gn70-th{position:relative;width:150px;aspect-ratio:16/9;border:0;border-radius:12px;background:#222 center/cover;cursor:pointer;overflow:hidden}.gn70-th i{position:absolute;inset:0;margin:auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-style:normal;color:#fff;background:rgba(0,0,0,.55)}.gn70-th:disabled{cursor:default}'
+  +'.gn70-b{min-width:0;display:grid;gap:6px}.gn70-tt b{font:700 1rem Fredoka,sans-serif;margin-right:8px}.gn70-tt small{color:var(--muted);font-size:.75rem}'
+  +'.gn70-rt{display:flex;gap:3px;flex-wrap:wrap}.gn70-rt button{width:26px;height:26px;border-radius:8px;border:0;background:var(--input-bg);color:var(--muted);font-weight:800;font-size:.72rem;cursor:pointer}.gn70-rt button.on{background:linear-gradient(180deg,#ffd166,#f59f00);color:#3b2300}'
+  +'.gn70-st{font-size:.75rem;color:var(--muted)}.gn70-st.no{color:#e8590c}.gn70-lk{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.gn70-lk input{flex:1;min-width:140px;padding:6px 10px;border-radius:10px;border:2px solid var(--border);background:var(--input-bg);color:var(--ink)}.gn70-lk button{border:0;border-radius:10px;padding:6px 12px;font-weight:700;cursor:pointer}.gn70-lk a{font-size:.78rem}'
+  +'.gn70-nt{width:100%;resize:vertical;padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:var(--input-bg);color:var(--ink);font:inherit;font-size:.82rem}'
+  +'.gn70-ac{display:flex;flex-direction:column;gap:4px}.gn70-ac button{border:0;border-radius:10px;width:34px;height:30px;background:var(--input-bg);color:var(--ink);cursor:pointer}.gn70-ac button:disabled{opacity:.35}'
+  +'@media(max-width:700px){.gn70-c{grid-template-columns:auto 1fr auto}.gn70-th{grid-column:1/-1;width:100%}.gn70-rk{grid-row:2}}'
+  +'.gn70-e{color:var(--muted);text-align:center;padding:24px}'
+  +'.gn70-pl{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:14px;background:rgba(5,3,10,.86)}.gn70-pb{width:min(960px,100%);background:#120b1f;border-radius:18px;overflow:hidden;color:#fff;box-shadow:0 20px 60px #000}'
+  +'.gn70-pt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px}.gn70-pt em{font-style:normal;opacity:.7;margin-right:6px}.gn70-pt button{border:0;border-radius:10px;width:34px;height:34px;background:#2c2340;color:#fff;cursor:pointer}'
+  +'.gn70-fr{aspect-ratio:16/9;background:#000}.gn70-fr iframe{width:100%;height:100%;border:0;display:block}.gn70-pf{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px}.gn70-pf .gn70-rt button{background:#2c2340;color:#bbb}.gn70-pf .gn70-rt button.on{background:linear-gradient(180deg,#ffd166,#f59f00);color:#3b2300}'
+  +'.gn70-blk{height:100%;display:grid;place-content:center;gap:10px;text-align:center;padding:16px}.gn70-blk p{margin:0;font-weight:700}.gn70-blk a{justify-self:center;padding:10px 16px;border-radius:12px;background:#ff0033;color:#fff;font-weight:800;text-decoration:none}.gn70-blk small{opacity:.7}'
+  +'.gn70-nv{display:flex;gap:6px}.gn70-nv button{border:0;border-radius:10px;padding:8px 12px;background:#2c2340;color:#fff;font-weight:700;cursor:pointer}'
+  +'.gn70-mb{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.gn70-mb button{border:0;border-radius:99px;padding:7px 12px;font-weight:700;font-size:.82rem;background:linear-gradient(135deg,#7209b7,#f72585);color:#fff;cursor:pointer}';
+  var st=document.createElement('style');st.textContent=C;document.head.appendChild(st);
+})();
 
 })();
 </script>
