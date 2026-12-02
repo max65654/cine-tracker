@@ -31158,6 +31158,90 @@ if(LOOK38)(function(){
   function ready(){if(gate)return gate;gate=new Promise(function(r){var t0=Date.now();function go(){var left=Math.max(0,2500-(Date.now()-t0));if(window.requestIdleCallback)requestIdleCallback(function(){r();},{timeout:Math.max(200,left)});else setTimeout(r,300);}
     if(document.readyState!=='loading')setTimeout(go,0);else document.addEventListener('DOMContentLoaded',go,{once:true});});return gate;}
   ccLoadThree=function(){var a=arguments,self=this;if(window.THREE)return o.apply(self,a);return ready().then(function(){return o.apply(self,a);});};})();
+/* ====== V74 · RÉCOMPENSES EN VRAIE 3D (Three.js) ======
+   Chaque révélation plein écran (.pbig : récompenses du Pass, avatars, emotes, effets…) affiche un vrai objet 3D :
+   carte épaisse à tranche dorée (affiche ou icône sur la face, dos « Ciné Tracker »), éclairée à la couleur de la rareté,
+   étincelles en orbite et halo au sol. Elle arrive du fond en tournoyant, se tient au doigt / à la souris, et s'envole vers toi.
+   Sans WebGL ou avec « moins d'animations » : la révélation d'avant reste telle quelle. */
+(function(){
+  var RM=false;try{RM=matchMedia('(prefers-reduced-motion:reduce)').matches;}catch(_){}
+  if(RM)return;
+  var RC={rare:'#4dabf7',epic:'#c77dff',epique:'#c77dff',legend:'#ffc531',premium:'#ffc531',commun:'#69db7c',common:'#69db7c'};
+  var st=document.createElement('style');st.textContent=''
+    +'.pbig.gl74 .pbig-card,.pbig.gl74 .pbig-ico{visibility:hidden!important}'
+    +'.gl74-cv{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}.pbig.gl74 .pbig-in{position:relative;z-index:2}'
+    +'.pbig.gl74 .pbig-rays{opacity:.55}';
+  document.head.appendChild(st);
+
+  function tex2d(w,h,draw){var c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return c;}
+  function rr(x,c,w,h,r){x.beginPath();x.moveTo(r,0);x.arcTo(w,0,w,h,r);x.arcTo(w,h,0,h,r);x.arcTo(0,h,0,0,r);x.arcTo(0,0,w,0,r);x.closePath();}
+  function frontIcon(ico,title,col){return tex2d(512,740,function(x,w,h){var g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#1d1233');g.addColorStop(1,'#07040d');x.fillStyle=g;x.fillRect(0,0,w,h);
+      var rg=x.createRadialGradient(w/2,h*.42,10,w/2,h*.42,w*.7);rg.addColorStop(0,col+'cc');rg.addColorStop(1,'transparent');x.fillStyle=rg;x.fillRect(0,0,w,h);
+      x.strokeStyle=col;x.lineWidth=14;rr(x,0,w,h,36);x.stroke();x.textAlign='center';x.textBaseline='middle';x.font='260px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';x.fillText(ico||'🎁',w/2,h*.47);});} /* le titre est déjà écrit sous la carte */
+  function backTex(col){return tex2d(512,740,function(x,w,h){x.fillStyle='#120a22';x.fillRect(0,0,w,h);x.globalAlpha=.18;x.fillStyle=col;for(var i=0;i<14;i++)for(var j=0;j<20;j++)if((i+j)%2===0){x.font='34px sans-serif';x.fillText('🎬',i*40+4,j*40+30);}
+      x.globalAlpha=1;x.strokeStyle=col;x.lineWidth=14;rr(x,0,w,h,36);x.stroke();x.fillStyle='#fff';x.textAlign='center';x.font='800 56px Fredoka, Inter, sans-serif';x.fillText('CINÉ',w/2,h/2-20);x.fillText('TRACKER',w/2,h/2+46);});}
+  function glowTex(col){return tex2d(256,256,function(x,w,h){var g=x.createRadialGradient(w/2,h/2,4,w/2,h/2,w/2);g.addColorStop(0,col);g.addColorStop(.35,col+'66');g.addColorStop(1,'transparent');x.fillStyle=g;x.fillRect(0,0,w,h);});}
+  function sparkTex(){return tex2d(64,64,function(x,w,h){var g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.3,'rgba(255,255,255,.8)');g.addColorStop(1,'transparent');x.fillStyle=g;x.fillRect(0,0,w,h);});}
+
+  function start(o){if(o._gl74)return;o._gl74=1;
+    var card=o.querySelector('.pbig-card'),icoEl=o.querySelector('.pbig-ico');if(!card&&!icoEl)return;
+    var m=/url\(["']?([^"')]+)["']?\)/.exec(card?(card.style.backgroundImage||getComputedStyle(card).backgroundImage):'');var img=m?m[1]:'';
+    var ico=icoEl?icoEl.textContent.trim():'';var title=(o.querySelector('.pbig-n')||{}).textContent||'';
+    var rk=(/\br-([a-zé]+)/.exec(o.className)||[])[1]||'rare';rk=rk.normalize('NFD').replace(/[̀-ͯ]/g,'');var col=RC[rk]||'#4dabf7';
+    ccLoadThree().then(function(T){if(!document.body.contains(o))return;
+      var cv=document.createElement('canvas');cv.className='gl74-cv';var R;
+      try{R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});}catch(e){return;}
+      o.insertBefore(cv,o.firstChild);o.classList.add('gl74');
+      R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));try{R.outputEncoding=T.sRGBEncoding;}catch(_){}
+      var S=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.1,100);cam.position.set(0,0,9);
+      S.add(new T.AmbientLight(0xffffff,.55));var key=new T.DirectionalLight(0xffffff,.9);key.position.set(3,4,6);S.add(key);
+      var rim=new T.PointLight(new T.Color(col),2.2,30);rim.position.set(-3,1,-2);S.add(rim);var rim2=new T.PointLight(new T.Color(col),1.4,30);rim2.position.set(3,-2,3);S.add(rim2);
+      /* la carte : une boîte fine, tranche dorée, face + dos */
+      var W=2,H=2.9,D=.07,gold=new T.MeshStandardMaterial({color:0xffc94d,metalness:.9,roughness:.25,emissive:new T.Color(col),emissiveIntensity:.15});
+      var backM=new T.MeshStandardMaterial({map:new T.CanvasTexture(backTex(col)),roughness:.5,metalness:.1});
+      var frontM=new T.MeshStandardMaterial({map:new T.CanvasTexture(frontIcon(ico,title,col)),roughness:.35,metalness:.05});
+      var mats=[gold,gold,gold,gold,frontM,backM];
+      var mesh=new T.Mesh(new T.BoxGeometry(W,H,D,1,1,1),mats);var grp=new T.Group();grp.add(mesh);S.add(grp);
+      if(img){var ld=new T.TextureLoader();ld.setCrossOrigin('anonymous');ld.load(img,function(tx){try{tx.encoding=T.sRGBEncoding;}catch(_){}frontM.map=tx;frontM.needsUpdate=true;},undefined,function(){});}
+      /* halo au sol + étincelles en orbite */
+      var floor=new T.Mesh(new T.PlaneGeometry(6,6),new T.MeshBasicMaterial({map:new T.CanvasTexture(glowTex(col)),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.1;S.add(floor);
+      var N=window.innerWidth<700?140:260,pos=new Float32Array(N*3),sp=[];for(var i=0;i<N;i++){var a=Math.random()*Math.PI*2,r=1.8+Math.random()*2.6,y=(Math.random()-.5)*4.4;sp.push({a:a,r:r,y:y,s:.2+Math.random()*.6});pos[i*3]=Math.cos(a)*r;pos[i*3+1]=y;pos[i*3+2]=Math.sin(a)*r;}
+      var pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos,3));
+      var pts=new T.Points(pg,new T.PointsMaterial({map:new T.CanvasTexture(sparkTex()),color:new T.Color(col).lerp(new T.Color(0xffffff),.45),size:.16,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));S.add(pts);
+      /* placer la carte là où était l'image / l'icône à l'écran */
+      var targetY=0,scale=1;
+      function layout(){var w=o.clientWidth,h=o.clientHeight;R.setSize(w,h,false);cam.aspect=w/Math.max(1,h);cam.updateProjectionMatrix();
+        /* la vraie place dans la mise en page (pas pendant l'animation d'arrivée, qui déplace l'élément) */var el=card||icoEl,inn=o.querySelector('.pbig-in'),ir=inn.getBoundingClientRect(),orc=o.getBoundingClientRect(),eh=el.offsetHeight||200,r={top:ir.top+el.offsetTop,height:eh};var cy=(r.top+r.height/2-orc.top)/h;
+        var visH=2*Math.tan(cam.fov*Math.PI/360)*cam.position.z;targetY=(.5-cy)*visH;var want=Math.max(r.height,card?0:r.height*1.6,150)/h*visH*1.05;scale=Math.max(.55,Math.min(1.25,want/H));/* carte plus haute que l'icône remplacée : on la remonte pour ne pas couvrir le titre */var cardPx=H*scale/visH*h;if(cardPx>eh)targetY+=((cardPx-eh)/2+6)/h*visH;floor.position.y=targetY-H*scale/2-.25;}
+      layout();var ro=null;try{ro=new ResizeObserver(layout);ro.observe(o);}catch(_){}
+      /* tenir la carte au doigt / à la souris */
+      var tx=0,ty=0;function mv(e){var p=e.touches?e.touches[0]:e;if(!p)return;tx=(p.clientX/innerWidth-.5);ty=(p.clientY/innerHeight-.5);}
+      o.addEventListener('pointermove',mv,{passive:true});o.addEventListener('touchmove',mv,{passive:true});
+      var t0=performance.now(),out=0,alive=true,raf=0;
+      var ease=function(k){return 1-Math.pow(1-k,3);};
+      function loop(now){if(!alive)return;raf=requestAnimationFrame(loop);if(document.hidden)return;var t=(now-t0)/1000;
+        var k=Math.min(1,t/1.2),e=ease(k);
+        /* arrivée : du fond en tournoyant */
+        var spin=(1-e)*Math.PI*5,z=-26*(1-e);
+        var idleY=Math.sin(t*1.4)*.08,sway=Math.sin(t*.9)*.18;
+        grp.position.set(0,targetY+idleY,z+(out?out*7:0));
+        grp.rotation.y=spin+sway+tx*.9;grp.rotation.x=(1-e)*.6+ty*.6+Math.sin(t*1.1)*.05;grp.rotation.z=(1-e)*-.3;
+        grp.scale.setScalar(scale*(.4+.6*e)*(out?1+out*.4:1));
+        if(out){gold.opacity=frontM.opacity=backM.opacity=Math.max(0,1-out);gold.transparent=frontM.transparent=backM.transparent=true;}
+        var P=pg.attributes.position.array;for(var i=0;i<N;i++){var q=sp[i];q.a+=q.s*.012;P[i*3]=Math.cos(q.a)*q.r;P[i*3+1]=targetY+q.y+Math.sin(t*q.s+q.a)*.15;P[i*3+2]=Math.sin(q.a)*q.r;}pg.attributes.position.needsUpdate=true;
+        pts.material.opacity=Math.min(1,t*1.5)*(out?1-out:1);floor.material.opacity=(.6+Math.sin(t*2)*.15)*e*(out?1-out:1);
+        rim.position.x=Math.cos(t*.8)*3.2;rim.position.z=Math.sin(t*.8)*3.2;
+        R.render(S,cam);}
+      raf=requestAnimationFrame(loop);
+      /* « Récupérer » : la carte s'envole vers toi, puis tout est libéré */
+      var btn=o.querySelector('button');if(btn)btn.addEventListener('click',function(){var a=performance.now();(function fly(n){out=Math.min(1,(n-a)/380);if(out<1&&alive)requestAnimationFrame(fly);})(a);},true);
+      function stop(){if(!alive)return;alive=false;cancelAnimationFrame(raf);try{ro&&ro.disconnect();}catch(_){}
+        try{S.traverse(function(x){if(x.geometry)x.geometry.dispose();var M=x.material;(Array.isArray(M)?M:M?[M]:[]).forEach(function(mm){if(mm.map)mm.map.dispose();mm.dispose();});});R.dispose();R.forceContextLoss&&R.forceContextLoss();}catch(_){}}
+      var mo=new MutationObserver(function(){if(!document.body.contains(o)){mo.disconnect();stop();}});mo.observe(document.body,{childList:true});
+    }).catch(function(){});
+  }
+  try{new MutationObserver(function(rs){rs.forEach(function(r){r.addedNodes.forEach(function(n){if(n.nodeType===1&&n.classList&&n.classList.contains('pbig'))setTimeout(function(){start(n);},0);});});}).observe(document.body,{childList:true});}catch(_){}
+})();
 /* ====== V73 · 3D quand ça s'ouvre : récompenses, notifications, fenêtres ======
    - révélation d'une récompense : elle arrive du fond en tournoyant, sur des rayons couchés comme un sol de scène,
      puis flotte et suit le doigt / la souris (comme une carte qu'on tient), reflet qui passe ; elle s'envole vers toi quand on la récupère
