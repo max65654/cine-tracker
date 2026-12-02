@@ -27776,8 +27776,54 @@ if(LOOK38)(function(){
   var PFK='cineNewsWatch',PF={open:false,extra:{},busy:{},sug:[],sq:''};
   function pfList(){var l=ld(PFK,[]);return Array.isArray(l)?l:[];}
   function pfSave(l){safeSet(PFK,l);}
-  var PFKIND={film:'🎬 Film',serie:'📺 Série',real:'🎬 Réalisateur·rice',acteur:'🎭 Acteur·rice'};
-  function pfKeys(){var o={};pfList().forEach(function(w){[w.name].concat(w.aka||[]).forEach(function(n){var k=norm(n).trim();if(k.length>=3)o[k]=w.name;});});return o;}
+  var PFKIND={saga:'🌌 Saga / franchise',film:'🎬 Film',serie:'📺 Série',real:'🎬 Réalisateur·rice',acteur:'🎭 Acteur·rice'};
+  /* grosses franchises dont certains titres ne portent pas le nom de la saga */
+  var SAGA_X={'star wars':['The Mandalorian','Andor','Ahsoka','Obi-Wan Kenobi','Le Livre de Boba Fett','The Acolyte','Skeleton Crew','Rogue One','The Bad Batch','Clone Wars','Lucasfilm','Jedi','Grogu'],
+    'marvel':['MCU','Avengers','Spider-Man','Iron Man','Thor','Captain America','Black Panther','Les Gardiens de la Galaxie','Deadpool','X-Men','Fantastic Four','Les 4 Fantastiques','Daredevil','Loki','WandaVision','Agatha','Ironheart','Wonder Man','Blade','Doctor Strange','Shang-Chi','Venom','Thunderbolts','Marvel Studios'],
+    'mcu':['Marvel Studios','Avengers','Spider-Man','Deadpool','Loki','Thunderbolts','Fantastic Four','Les 4 Fantastiques','Blade','Daredevil','Ironheart','Wonder Man'],
+    'dc':['DCU','DC Studios','Superman','Batman','The Batman','Supergirl','Wonder Woman','Aquaman','The Flash','Peacemaker','Lanterns','Clayface','Le Pingouin','The Penguin','Joker','James Gunn'],
+    'harry potter':['Les Animaux fantastiques','Animaux fantastiques','Poudlard','Hogwarts','Wizarding World','Monde des sorciers','J.K. Rowling'],
+    'le seigneur des anneaux':['Lord of the Rings','Les Anneaux de pouvoir','Rings of Power','Le Hobbit','The Hobbit','La Guerre des Rohirrim','Gollum','Tolkien','Terre du Milieu'],
+    'seigneur des anneaux':['Lord of the Rings','Les Anneaux de pouvoir','Rings of Power','Le Hobbit','The Hobbit','La Guerre des Rohirrim','Gollum','Tolkien'],
+    'game of thrones':['House of the Dragon','A Knight of the Seven Kingdoms','Le Chevalier des Sept Royaumes','Westeros','George R.R. Martin'],
+    'alien':['Prometheus','Alien: Romulus','Alien : Romulus','Alien: Earth','Alien : Earth','Xénomorphe','Xenomorph'],
+    'godzilla':['Monarch','MonsterVerse','Kong','Toho'],
+    'john wick':['Ballerina','The Continental'],
+    'conjuring':['Annabelle','La Nonne','The Nun','La Malédiction de la Dame blanche'],
+    'fast and furious':['Fast & Furious','Fast X','Hobbs & Shaw','Dominic Toretto'],
+    'fast furious':['Fast & Furious','Fast X','Hobbs & Shaw'],
+    'transformers':['Bumblebee','Optimus Prime'],
+    'jurassic park':['Jurassic World','Jurassic'],
+    'jurassic world':['Jurassic Park','Jurassic'],
+    'pirates des caraibes':['Pirates of the Caribbean','Jack Sparrow'],
+    'stranger things':['Tales from 85','Hawkins'],
+    'the walking dead':['Fear the Walking Dead','Daryl Dixon','Dead City','The Ones Who Live','Walking Dead'],
+    'power rangers':['Mighty Morphin','Super Sentai','Rita Repulsa','Hasbro Power Rangers'],
+    'super sentai':['Power Rangers','Sentai'],
+    'kamen rider':['Kamen Rider'],
+    'ultraman':['Ultraman','Tsuburaya'],
+    'one piece':['Luffy','Eiichiro Oda'],
+    'dragon ball':['Dragon Ball Daima','Dragon Ball Super','Akira Toriyama','Goku'],
+    'pokemon':['Pokémon','Pikachu'],
+    'ninjago':['LEGO Ninjago','Ninjago'],
+    'mission impossible':['Mission : Impossible','Ethan Hunt'],
+    'indiana jones':['Indiana Jones'],
+    'james bond':['007','Bond 26'],
+    'spider-man':['Spider-Verse','Spiderman','Peter Parker','Miles Morales','Venom','Kraven'],
+    'batman':['The Batman','Le Pingouin','The Penguin','Gotham','Joker','Bruce Wayne'],
+    'dune':['Dune : Prophecy','Dune: Prophecy','Arrakis','Denis Villeneuve'],
+    'avatar':['Avatar : De feu et de cendres','James Cameron'],
+    'toy story':['Pixar','Buzz l\'Éclair'],
+    'shrek':['Le Chat Potté','Puss in Boots']};
+  /* une saga = son nom + les films de sa collection TMDB + toutes les séries qui portent son nom + la liste ci-dessus */
+  function pfSagaExpand(name){var q=norm(name).trim(),out=[name].concat(SAGA_X[q]||[]),add=function(t){if(t&&String(t).length>=3&&!/^[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(t))out.push(t);};
+    var qs=encodeURIComponent(name);
+    var coll=ivJson('https://api.themoviedb.org/3/search/collection?api_key='+TMDB+'&language=fr-FR&query='+qs).then(function(d){var C=((d&&d.results)||[]).filter(function(c){return norm(c.name).indexOf(q)>=0;}).slice(0,3);
+      return Promise.all(C.map(function(c){return ivJson('https://api.themoviedb.org/3/collection/'+c.id+'?api_key='+TMDB+'&language=fr-FR').then(function(x){((x&&x.parts)||[]).forEach(function(pp){add(pp.title);add(pp.original_title);});});}));}).catch(function(){});
+    var tv=Promise.all([1,2].map(function(pg){return ivJson('https://api.themoviedb.org/3/search/tv?api_key='+TMDB+'&language=fr-FR&page='+pg+'&query='+qs);})).then(function(a){a.forEach(function(d){((d&&d.results)||[]).forEach(function(r){if(norm(r.name+' '+r.original_name).indexOf(q)>=0){add(r.name);add(r.original_name);}});});}).catch(function(){});
+    var mv=ivJson('https://api.themoviedb.org/3/search/movie?api_key='+TMDB+'&language=fr-FR&query='+qs).then(function(d){((d&&d.results)||[]).forEach(function(r){if(norm(r.title+' '+r.original_title).indexOf(q)>=0){add(r.title);add(r.original_title);}});}).catch(function(){});
+    return Promise.all([coll,tv,mv]).then(function(){var seen={},L=[];out.forEach(function(t){var k=norm(t).trim();if(k.length<3||seen[k])return;seen[k]=1;L.push(t);});return L.slice(0,90);});}
+  function pfKeys(){var o={};pfList().forEach(function(w){[w.name].concat(w.aka||[]).forEach(function(n){var k=norm(n).trim();if(k.length>=3&&!o[k])o[k]=w.kind==='saga'?w.name+' (saga)':w.name;});});return o;}
   function pfExtra(){var out=[],seen={};pfList().forEach(function(w){(PF.extra[w.id]||[]).forEach(function(x){var k=(x.u||x.t);if(seen[k])return;seen[k]=1;out.push(x);});});return out;}
   function pfFetch(box){var lim=Date.now()-10*864e5;pfList().forEach(function(w){if(PF.extra[w.id]||PF.busy[w.id]||typeof gn12!=='function')return;PF.busy[w.id]=1;
       var q=(w.kind==='real'||w.kind==='acteur')?'"'+w.name+'"':'"'+w.name+'" '+(w.kind==='serie'?'série':'film');
@@ -27785,24 +27831,27 @@ if(LOOK38)(function(){
         .map(function(x){return {t:x.t,d:x.d||'',u:x.l||'',i:x.img||'',s:x.src||'Google Actus',ts:x.ts||Date.now(),k:[],_x:1};});PF.extra[w.id]=L;PF.busy[w.id]=0;if(box&&L.length){box._rk='';renderMag(box);}}).catch(function(){PF.busy[w.id]=0;PF.extra[w.id]=[];});});}
   function pfPanel(){var L=pfList();
     return '<div class="pf72-p"><div class="pf72-h"><b>⭐ Mes suivis prioritaires</b><small>Toutes leurs infos passent en premier dans les actus.</small><button type="button" data-pfx="1" aria-label="Refermer">⌃</button></div>'
-      +'<div class="pf72-f"><input id="pf72-q" placeholder="Un film, une série, un réalisateur, un acteur…" autocomplete="off" value="'+esc(PF.sq)+'"><select id="pf72-k"><option value="">Type auto</option><option value="film">🎬 Film</option><option value="serie">📺 Série</option><option value="real">🎬 Réalisateur·rice</option><option value="acteur">🎭 Acteur·rice</option></select><button type="button" data-pfadd="1">＋</button></div>'
-      +(PF.sug.length?'<div class="pf72-s">'+PF.sug.map(function(r,i){return '<button type="button" data-pfs="'+i+'">'+(r.img?'<img src="'+r.img+'" alt="">':'<i>'+(r.kind==='serie'?'📺':r.kind==='film'?'🎬':'🎭')+'</i>')+'<span><b>'+esc(r.name)+'</b><small>'+PFKIND[r.kind]+(r.y?' · '+r.y:'')+'</small></span></button>';}).join('')+'</div>':'')
-      +(L.length?'<div class="pf72-l">'+L.map(function(w){var n=(PF.extra[w.id]||[]).length;return '<span class="pf72-c">'+(w.img?'<img src="'+w.img+'" alt="">':'')+'<b>'+esc(w.name)+'</b><small>'+PFKIND[w.kind]+(n?' · '+n+' info'+(n>1?'s':''):'')+'</small><button type="button" data-pfdel="'+w.id+'" aria-label="Retirer">✕</button></span>';}).join('')+'</div>'
+      +'<div class="pf72-f"><input id="pf72-q" placeholder="Un film, une série, un réalisateur, un acteur…" autocomplete="off" value="'+esc(PF.sq)+'"><select id="pf72-k"><option value="">Type auto</option><option value="saga">🌌 Saga / franchise</option><option value="film">🎬 Film</option><option value="serie">📺 Série</option><option value="real">🎬 Réalisateur·rice</option><option value="acteur">🎭 Acteur·rice</option></select><button type="button" data-pfadd="1">＋</button></div>'
+      +(PF.sug.length?'<div class="pf72-s">'+PF.sug.map(function(r,i){return '<button type="button" data-pfs="'+i+'">'+(r.img?'<img src="'+r.img+'" alt="">':'<i>'+(r.kind==='saga'?'🌌':r.kind==='serie'?'📺':r.kind==='film'?'🎬':'🎭')+'</i>')+'<span><b>'+(r.saga?'Toute la saga « '+esc(r.name)+' »':esc(r.name))+'</b><small>'+(r.saga?'films, séries, spin-off… toutes leurs infos':PFKIND[r.kind]+(r.y?' · '+r.y:''))+'</small></span></button>';}).join('')+'</div>':'')
+      +(L.length?'<div class="pf72-l">'+L.map(function(w){var n=(PF.extra[w.id]||[]).length;return '<span class="pf72-c">'+(w.img?'<img src="'+w.img+'" alt="">':'')+(w.kind==='saga'&&!w.img?'<i class="pf72-sg">🌌</i>':'')+'<b>'+esc(w.name)+'</b><small>'+(w.kind==='saga'?'Saga · '+((w.aka||[]).length+1)+' titres':PFKIND[w.kind])+(n?' · '+n+' info'+(n>1?'s':''):'')+'</small><button type="button" data-pfdel="'+w.id+'" aria-label="Retirer">✕</button></span>';}).join('')+'</div>'
         :'<p class="pf72-e">Rien encore. Ajoute ce que tu veux suivre de près 👆</p>')+'</div>';}
   function pfSearch(box,q){PF.sq=q;if(q.trim().length<2){PF.sug=[];return;}var tag=PF._t=Date.now();
     ivJson('https://api.themoviedb.org/3/search/multi?api_key='+TMDB+'&language=fr-FR&query='+encodeURIComponent(q.trim())).then(function(d){if(PF._t!==tag)return;
       PF.sug=((d&&d.results)||[]).filter(function(r){return r.media_type==='movie'||r.media_type==='tv'||r.media_type==='person';}).slice(0,6).map(function(r){var pp=r.poster_path||r.profile_path;
         return {tmdbId:r.id,mt:r.media_type,name:r.title||r.name,aka:[r.original_title||r.original_name].filter(function(x){return x&&x!==(r.title||r.name);}),img:pp?'https://image.tmdb.org/t/p/w92'+pp:'',y:(r.release_date||r.first_air_date||'').slice(0,4),
           kind:r.media_type==='movie'?'film':r.media_type==='tv'?'serie':(r.known_for_department==='Directing'?'real':'acteur')};});
+      if(q.trim().length>=3)PF.sug.unshift({kind:'saga',name:q.trim().replace(/^./,function(c){return c.toUpperCase();}),aka:[],img:'',y:'',saga:1});
       var keep=document.activeElement&&document.activeElement.id==='pf72-q';box._rk='';renderMag(box);if(keep){var i=box.querySelector('#pf72-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}}});}
   function pfAdd(box,w){var L=pfList();if(L.some(function(x){return norm(x.name)===norm(w.name)&&x.kind===w.kind;})){toast('⭐ Déjà dans tes suivis');return;}
-    w.id='w'+Date.now().toString(36);L.push(w);pfSave(L);PF.sug=[];PF.sq='';toast('⭐ '+w.name+' : ses infos passent en premier');box._rk='';renderMag(box);pfFetch(box);}
+    w.id='w'+Date.now().toString(36);L.push(w);pfSave(L);PF.sug=[];PF.sq='';box._rk='';renderMag(box);pfFetch(box);
+    if(w.kind==='saga'){toast('🌌 Je rassemble toute la saga « '+w.name+' »…');pfSagaExpand(w.name).then(function(A){var L2=pfList(),x=L2.find(function(y){return y.id===w.id;});if(!x)return;x.aka=A.filter(function(t){return norm(t)!==norm(x.name);});pfSave(L2);box._rk='';renderMag(box);toast('🌌 Saga « '+x.name+' » : '+(x.aka.length+1)+' titres suivis');});}
+    else toast('⭐ '+w.name+' : ses infos passent en premier');}
   function pfBind(box){if(box._pf72)return;box._pf72=1;
     box.addEventListener('click',function(e){var t=e.target;
       if(t.closest('[data-pf72]')){PF.open=!PF.open;box._rk='';renderMag(box);if(PF.open)setTimeout(function(){var i=box.querySelector('#pf72-q');if(i)i.focus();},50);return;}
       if(t.closest('[data-pfx]')){PF.open=false;box._rk='';renderMag(box);return;}
       var sg=t.closest('[data-pfs]');if(sg){var r=PF.sug[+sg.dataset.pfs];if(r){var k=(box.querySelector('#pf72-k')||{}).value;pfAdd(box,{name:r.name,aka:r.aka,kind:k||r.kind,tmdbId:r.tmdbId,mt:r.mt,img:r.img});}return;}
-      if(t.closest('[data-pfadd]')){var q=((box.querySelector('#pf72-q')||{}).value||'').trim();if(!q)return;if(PF.sug[0]&&norm(PF.sug[0].name)===norm(q)){var r0=PF.sug[0];pfAdd(box,{name:r0.name,aka:r0.aka,kind:(box.querySelector('#pf72-k')||{}).value||r0.kind,tmdbId:r0.tmdbId,mt:r0.mt,img:r0.img});}else pfAdd(box,{name:q,aka:[],kind:(box.querySelector('#pf72-k')||{}).value||'film',img:''});return;}
+      if(t.closest('[data-pfadd]')){var q=((box.querySelector('#pf72-q')||{}).value||'').trim();if(!q)return;if(PF.sug[0]&&norm(PF.sug[0].name)===norm(q)){var r0=PF.sug[0];pfAdd(box,{name:r0.name,aka:r0.aka,kind:(box.querySelector('#pf72-k')||{}).value||r0.kind,tmdbId:r0.tmdbId,mt:r0.mt,img:r0.img});}else pfAdd(box,{name:q,aka:[],kind:(box.querySelector('#pf72-k')||{}).value||'saga',img:''});return;}
       var dl=t.closest('[data-pfdel]');if(dl){pfSave(pfList().filter(function(x){return x.id!==dl.dataset.pfdel;}));delete PF.extra[dl.dataset.pfdel];box._rk='';renderMag(box);return;}},true);
     var tm=0;box.addEventListener('input',function(e){if(e.target.id!=='pf72-q')return;clearTimeout(tm);var v=e.target.value;tm=setTimeout(function(){pfSearch(box,v);},350);});
     box.addEventListener('keydown',function(e){if(e.target.id==='pf72-q'&&e.key==='Enter'){e.preventDefault();var b=box.querySelector('[data-pfadd]');if(b)b.click();}});}
@@ -27839,7 +27888,7 @@ if(LOOK38)(function(){
     +'.pf72-f{display:grid;grid-template-columns:1fr auto auto;gap:6px}.pf72-f input,.pf72-f select{min-width:0;padding:8px 10px;border-radius:10px;border:2px solid var(--border);background:var(--input-bg);color:var(--ink);font:inherit;font-size:.85rem}.pf72-f button{border:0;border-radius:10px;padding:0 14px;font-weight:800;background:#ffd166;color:#3b2300;cursor:pointer}'
     +'.pf72-s{display:grid;gap:4px}.pf72-s button{display:flex;gap:10px;align-items:center;border:0;border-radius:10px;padding:6px;background:var(--input-bg);color:var(--ink);text-align:left;cursor:pointer}.pf72-s img,.pf72-s i{width:30px;height:44px;border-radius:6px;object-fit:cover;flex:none;display:grid;place-items:center;font-style:normal;background:#0002}.pf72-s span{display:flex;flex-direction:column}.pf72-s small{color:var(--muted);font-size:.72rem}'
     +'.pf72-l{display:flex;flex-wrap:wrap;gap:6px}.pf72-c{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 4px;border-radius:99px;background:var(--input-bg);font-size:.8rem}.pf72-c img{width:24px;height:24px;border-radius:50%;object-fit:cover}.pf72-c small{color:var(--muted);font-size:.7rem}.pf72-c button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:.8rem}'
-    +'.pf72-e{margin:0;color:var(--muted);font-size:.8rem}.tg41.pf72{background:linear-gradient(135deg,#ffd166,#f59f00);color:#3b2300}';document.head.appendChild(c);})();
+    +'.pf72-sg{font-style:normal}.pf72-e{margin:0;color:var(--muted);font-size:.8rem}.tg41.pf72{background:linear-gradient(135deg,#ffd166,#f59f00);color:#3b2300}';document.head.appendChild(c);})();
   function mountMag(){
     var fb=document.getElementById('feed-body');if(!fb)return;var box=document.getElementById('mag41');
     if(!box){box=document.createElement('section');box.id='mag41';box.className='mg41';fb.parentNode.insertBefore(box,fb);
