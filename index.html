@@ -3492,6 +3492,8 @@ function wishDefaultTimeStr(w){
   return String(target.getHours()).padStart(2,'0')+':'+String(target.getMinutes()).padStart(2,'0');
 }
 function updateWishCountdowns(){
+  document.querySelectorAll('[data-wcvo]').forEach(function(el){var w=wishlist.find(function(x){return x.id===parseInt(el.dataset.wcvo,10);});if(!w||!w.voDate)return;
+    var c=fmtCountdown(Object.assign({},w,{releaseDate:w.voDate,weekly:false}));el.className='wish-release wish-countdown '+c.cls;el.innerHTML=c.html;});
   document.querySelectorAll('[data-wcid]').forEach(function(el){
     var w=wishlist.find(function(x){return x.id===parseInt(el.dataset.wcid,10);});
     if(!w||!w.releaseDate)return;
@@ -3630,8 +3632,11 @@ function stableDateChange(obj,newDate){
   obj._pendDate=newDate;obj._pendDay=today;return false;
 }
 // Date de sortie FRANÇAISE d'un film (cinéma, sinon streaming/VOD) — pas la date US de TMDB.
-function fetchFrMovieDate(id){
+function fetchFrMovieDate(id){if(!fetchFrMovieDate.all)fetchFrMovieDate.all={};
   return fetch('https://api.themoviedb.org/3/movie/'+id+'/release_dates?api_key='+TMDB).then(function(r){return r.json();}).then(function(d){
+    /* on garde aussi la date de sortie de chaque pays (cinéma, sinon numérique) : sert à la date « VO » d'Attentes */
+    var all={};((d&&d.results)||[]).forEach(function(r){var R=r.release_dates||[],pick=function(T){return R.filter(function(x){return T.indexOf(x.type)>=0&&x.release_date;}).map(function(x){return x.release_date.slice(0,10);}).sort()[0];};var v=pick([3,2])||pick([4]);if(v)all[r.iso_3166_1]=v;});
+    fetchFrMovieDate.all[id]=all;
     var fr=((d&&d.results)||[]).find(function(x){return x.iso_3166_1==='FR';});
     if(!fr||!fr.release_dates)return null;
     function first(types){var l=fr.release_dates.filter(function(x){return types.indexOf(x.type)>=0&&x.release_date;}).map(function(x){return x.release_date.slice(0,10);}).sort();return l[0]||null;}
@@ -7160,6 +7165,9 @@ function scanWishlistUpdates(){
         return fetchFrMovieDate(w.tmdbId).then(function(frDate){
           var cand=frDate||(w.dateSource==='FR'?null:d.release_date)||null;
           if(frDate)w.dateSource='FR';
+          /* date d'origine gardée à part : si elle diffère de la date française, le film apparaît aussi en « VO » dans Attentes */
+          var allD=(fetchFrMovieDate.all||{})[w.tmdbId]||{},oc=((d.origin_country||[])[0])||((d.production_countries||[])[0]||{}).iso_3166_1||'US',vo=oc==='FR'?'':(allD[oc]||allD.US||'');
+          w.voDate=(frDate&&vo&&vo!==frDate)?vo:'';
           if(!w._dateManual&&cand&&cand!==w.releaseDate){
             var movieHadNothing=!w.releaseDate;
             var switchingToFr=frDate&&w.dateSource==='FR'&&!w._frOnce;
@@ -7211,6 +7219,7 @@ function scanWishlistUpdates(){
                 }
               } else if(nextEp.air_date===w.releaseDate){delete w._pendDate;delete w._pendDay;}
               w.epIsFinale=epFlags.isFinale;w.epIsPenultimate=epFlags.isPenultimate;w.epDropCount=epFlags.dropCount;
+              w.voDate=(nextEp.vo_air_date&&nextEp.vo_air_date!==nextEp.air_date)?nextEp.vo_air_date:'';
               // Un épisode qu'on suivait au compte-gouttes vient de sortir (sa date était déjà
               // passée) : notif dédiée + décompte relancé tout de suite sur le NOUVEL épisode.
               if(wasWeekly&&prevReleaseDate&&releasedNow(wctx,prevReleaseDate)&&prevReleaseDate!==nextEp.air_date){
@@ -7220,7 +7229,7 @@ function scanWishlistUpdates(){
               var hadNothing2=!w.releaseDate;
               var changed2=!hadNothing2&&sd.air_date!==w.releaseDate;
               if(!changed2||stableDateChange(w,sd.air_date)){
-                w.releaseDate=sd.air_date;w.weekly=false;w.epLabel='';w.releaseYearOnly=false;
+                w.releaseDate=sd.air_date;w.weekly=false;w.epLabel='';w.releaseYearOnly=false;w.voDate=(sd.vo_air_date&&sd.vo_air_date!==sd.air_date)?sd.vo_air_date:'';
                 if(hadNothing2)kinds.push('season');
                 else if(changed2)kinds.push('date_changed');
               }
@@ -7229,7 +7238,7 @@ function scanWishlistUpdates(){
             var hadNothing3=!w.releaseDate;
             var changed3=!hadNothing3&&sd.air_date!==w.releaseDate;
             if(!changed3||stableDateChange(w,sd.air_date)){
-              w.releaseDate=sd.air_date;w.releaseYearOnly=false;
+              w.releaseDate=sd.air_date;w.releaseYearOnly=false;w.voDate=(sd.vo_air_date&&sd.vo_air_date!==sd.air_date)?sd.vo_air_date:'';
               if(hadNothing3)kinds.push('season');
               else if(changed3)kinds.push('date_changed');
             }
@@ -7283,13 +7292,17 @@ function addWish_OLD(it){
   wishlist.unshift({id:Date.now()+Math.random()*99|0,tmdbId:it.id,tmdbType:it.media_type,title:t,year:date.slice(0,4),releaseDate:date,poster:it.poster_path?'https://image.tmdb.org/t/p/w500'+it.poster_path:'',hype:3,addedAt:Date.now()});
   svW();renderWishGrid();toast(t+' ajouté ✓');wishRes.classList.remove('show');wishIn.value='';
 }
+function fmtDayFr(d){try{return new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});}catch(_){return d;}}
+(function(){var st=document.createElement('style');st.textContent='.wish-vo{display:inline-block;margin:2px 0 4px;padding:3px 8px;border-radius:99px;font-size:.72rem;font-weight:700}.wish-vo.vo{background:rgba(28,126,214,.16);color:#1c7ed6}.wish-vo.fr{background:rgba(224,49,49,.14);color:#e03131}body.dark .wish-vo.vo{color:#74c0fc}body.dark .wish-vo.fr{color:#ff8787}';document.head.appendChild(st);})();
 function renderWishGrid(){
   var grid=document.getElementById('wish-grid');
   fillWishSeriesList();
   if(!wishlist.length){grid.innerHTML='<div class="empty-state" style="grid-column:1/-1"><span class="emoji">🔥</span><h3>Aucune attente !</h3><p>Cherche un titre que tu attends.</p></div>';return;}
   var sortSel=document.getElementById('wish-sort');
   var sort=sortSel?sortSel.value:'release';
-  var sorted=wishlist.slice();
+  var sorted=[],voLim=shiftDate(todayStr(),-21);
+  wishlist.forEach(function(w){sorted.push(w);
+    if(w.voDate&&w.releaseDate&&w.voDate!==w.releaseDate&&w.voDate>=voLim&&!w.releaseYearOnly)sorted.push(Object.assign({},w,{releaseDate:w.voDate,_vo:true,weekly:false}));});
   if(sort==='release'){
     sorted.sort(function(a,b){
       var da=a.releaseDate?monthDiff(a.releaseDate):99999, db=b.releaseDate?monthDiff(b.releaseDate):99999;
@@ -7301,17 +7314,21 @@ function renderWishGrid(){
   else if(sort==='hype')sorted.sort(function(a,b){return(b.hype||0)-(a.hype||0);});
   else if(sort==='title')sorted.sort(function(a,b){return(a.title||'').localeCompare(b.title||'','fr');});
   else sorted.sort(function(a,b){return(b.addedAt||0)-(a.addedAt||0);});
+  var voIds={};sorted.forEach(function(x){if(x._vo)voIds[x.id]=1;});
   grid.innerHTML=sorted.map(function(w){
     var rel='';var imminent=false;
     if(w.releaseDate){
       var c0=fmtCountdown(w);
       if(c0.targetMs!==null&&c0.targetMs-Date.now()<=0){
-        rel='<span class="wish-release soon">🎉 Déjà sorti</span>';
+        rel='<span class="wish-release soon">🎉 Déjà sorti'+(w._vo?' en VO':'')+'</span>';
       } else {
-        rel='<span class="wish-release wish-countdown '+c0.cls+'" data-wcid="'+w.id+'">'+c0.html+'</span>';
-        if(c0.cls==='imminent')imminent=true;
+        rel='<span class="wish-release wish-countdown '+c0.cls+'" '+(w._vo?'data-wcvo':'data-wcid')+'="'+w.id+'">'+c0.html+'</span>';
+        if(c0.cls==='imminent'&&!w._vo)imminent=true;
       }
     }
+    /* deux dates connues : on dit laquelle est laquelle */
+    if(w._vo)rel='<span class="wish-vo vo" title="Date de sortie d\'origine">🌍 Sortie VO · '+fmtDayFr(w.releaseDate)+'</span>'+rel;
+    else if(voIds[w.id])rel='<span class="wish-vo fr" title="Date de sortie en France">🇫🇷 En France · '+fmtDayFr(w.releaseDate)+'</span>'+rel;
     var hype=[1,2,3,4,5].map(function(n){return'<span data-hv="'+n+'" title="Hype '+(n)+'/5">'+(n<=w.hype?'🔥':'⬜')+'</span>';}).join('');
     var channelBadge=wishChannelBadgeHtml(w);
     var epFlags='';
