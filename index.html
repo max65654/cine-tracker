@@ -10521,6 +10521,9 @@ function claimTier(n,btn){
     openRecapCard();return;}
   if(t.bonus)grantOwned(t.bonus.k,t.bonus.id);
   svPass();toast(msg);try{sfx.badge();}catch(_){}
+  /* chaque récompense a sa révélation plein écran en 3D (avant : juste un petit message) */
+  try{var m73=String(msg).match(/^(\p{Extended_Pictographic}(️|‍\p{Extended_Pictographic})*)\s*(.*)$/u);var IC73={avatar:'🎭',banner:'🖼️',title:'🏷️',theme:'🎨',effect:'✨',sound:'🔊',frame:'🖼️',sticker:'🌟',joker:'🃏',reroll:'🎲',boost:'⚡',questpass:'💰',badge:'🏅'};
+    passCelebrate(m73?m73[1]:(IC73[t.k]||'🎁'),m73?m73[3]:msg,'Palier '+n+' du Pass',t.r==='légendaire'||t.r==='premium'?'premium':t.r==='épique'?'epic':'rare');}catch(_){}
   renderPass();
 }
 function allPepitesList(includeArchive){
@@ -31155,6 +31158,47 @@ if(LOOK38)(function(){
   function ready(){if(gate)return gate;gate=new Promise(function(r){var t0=Date.now();function go(){var left=Math.max(0,2500-(Date.now()-t0));if(window.requestIdleCallback)requestIdleCallback(function(){r();},{timeout:Math.max(200,left)});else setTimeout(r,300);}
     if(document.readyState!=='loading')setTimeout(go,0);else document.addEventListener('DOMContentLoaded',go,{once:true});});return gate;}
   ccLoadThree=function(){var a=arguments,self=this;if(window.THREE)return o.apply(self,a);return ready().then(function(){return o.apply(self,a);});};})();
+/* ====== V73 · 3D quand ça s'ouvre : récompenses, notifications, fenêtres ======
+   - révélation d'une récompense : elle arrive du fond en tournoyant, sur des rayons couchés comme un sol de scène,
+     puis flotte et suit le doigt / la souris (comme une carte qu'on tient), reflet qui passe ; elle s'envole vers toi quand on la récupère
+   - notifications : elles pivotent depuis le bord comme une porte, et se replient en partant
+   - fenêtres de récompense (coffre, pépite) : ouverture en profondeur
+   Tout est coupé si le téléphone demande moins d'animations. */
+(function(){
+  var RM=false;try{RM=matchMedia('(prefers-reduced-motion:reduce)').matches;}catch(_){}
+  if(RM)return;
+  var C=''
+  /* ---- révélation (la mise en scène 3D existe déjà : on ajoute la prise en main, le reflet et l'envol) ---- */
+  +'.pb73-h{transform-style:preserve-3d;transition:transform .18s ease-out;will-change:transform}'
+  +'.pbig-card{position:relative;overflow:hidden}'
+  +'.pbig-card::after{content:"";position:absolute;inset:-20%;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%);transform:translateX(-120%);animation:pb73sheen 2.6s ease-in-out 1.2s infinite}'
+  +'@keyframes pb73sheen{0%{transform:translateX(-120%)}55%,100%{transform:translateX(120%)}}'
+  +'.pbig.out .pbig-in{animation:pb73out .45s cubic-bezier(.5,0,.8,.4) forwards!important}'
+  +'@keyframes pb73out{to{opacity:0;transform:translateZ(520px) rotateX(-12deg)}}'
+  /* ---- notifications ---- */
+  +'#ntf-stack{perspective:700px}'
+  +'.ntf{transform-origin:100% 50%;animation:ntf73in .55s cubic-bezier(.16,1.1,.3,1) both!important;backface-visibility:hidden}'
+  +'@keyframes ntf73in{from{opacity:0;transform:rotateY(-82deg) translateX(30px)}70%{opacity:1;transform:rotateY(8deg)}to{opacity:1;transform:none}}'
+  +'.ntf.out,.ntf.hide,.ntf.ntf-out{animation:ntf73out .28s ease-in forwards!important}'
+  +'@keyframes ntf73out{to{opacity:0;transform:rotateX(-90deg) translateY(-10px)}}'
+  +'@media(max-width:760px){.ntf{transform-origin:50% 100%;animation-name:ntf73inm!important}@keyframes ntf73inm{from{opacity:0;transform:rotateX(85deg) translateY(20px)}70%{opacity:1;transform:rotateX(-8deg)}to{opacity:1;transform:none}}}'
+  /* ---- fenêtres de récompense ---- */
+  +'.pepite-ov{perspective:1200px}'
+  +'.pepite-ov.show .pepite-box{transform-origin:50% 0;animation:pep73 .6s cubic-bezier(.16,1,.3,1) both}'
+  +'@keyframes pep73{from{opacity:0;transform:translate3d(0,40px,-220px) rotateX(16deg)}to{opacity:1;transform:none}}'
+  +'.chest-card{transition:transform .25s cubic-bezier(.2,1.3,.4,1)}.chest-card:not(.flipped):hover{transform:perspective(700px) translateZ(30px) rotateX(6deg)}'
+  /* ---- cartes d'infos de la Collection (série annulée / renouvelée / nouvel épisode) ---- */
+  +'.sn-card{animation:sn73 .5s cubic-bezier(.16,1,.3,1) both;transform-origin:0 50%}@keyframes sn73{from{opacity:0;transform:perspective(700px) rotateY(-28deg) translateX(-14px)}}';
+  var st=document.createElement('style');st.textContent=C;document.head.appendChild(st);
+
+  /* la récompense suit le doigt / la souris pendant qu'elle flotte */
+  function hold(o){var inn=o.querySelector('.pbig-in');if(!inn||inn._h73)return;inn._h73=1;
+    var wrap=document.createElement('div');wrap.className='pb73-h';while(inn.firstChild)wrap.appendChild(inn.firstChild);inn.appendChild(wrap);
+    var raf=0;function mv(e){var p=e.touches?e.touches[0]:e;if(!p)return;if(raf)return;raf=requestAnimationFrame(function(){raf=0;var x=p.clientX/innerWidth-.5,y=p.clientY/innerHeight-.5;wrap.style.transform='rotateY('+(x*28).toFixed(1)+'deg) rotateX('+(-y*22).toFixed(1)+'deg)';});}
+    o.addEventListener('pointermove',mv,{passive:true});o.addEventListener('touchmove',mv,{passive:true});
+    o.addEventListener('pointerleave',function(){wrap.style.transform='';});}
+  try{new MutationObserver(function(rs){rs.forEach(function(r){r.addedNodes.forEach(function(n){if(n.nodeType===1&&n.classList&&n.classList.contains('pbig'))setTimeout(function(){hold(n);},0);});});}).observe(document.body,{childList:true});}catch(_){}
+})();
 /* ====== 🎵 GÉNÉRIQUES : noter les génériques (début / fin), faire son top, et les regarder en direct ======
    Sauvegardé dans cineGeneriques (synchronisé avec le compte comme le reste).
    La vidéo est trouvée toute seule : TMDB (vidéos « Opening Credits »), sinon recherche YouTube, sinon lien collé à la main. */
