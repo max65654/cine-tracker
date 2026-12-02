@@ -27670,7 +27670,7 @@ if(LOOK38)(function(){
   function nOf(x){return x._n||(x._n=norm(x.t+' '+(x.d||'')));}
   function topOf(x){if(!D.tops)return null;var n=x._nt||(x._nt=norm(x.t)),best=null;for(var i=0;i<TOPN.length;i++){var y=TOPN[i];if(n.indexOf(y.n)>=0&&(!best||y.r<best.r))best=y;}return best;}
   var TAGS={horreur:['👻 Horreur','hr'],officiel:['✅ Officiel','ok'],rumeur:['🕵️ Rumeur','ru'],ba:['🎞️ Bande-annonce','ba'],bo:['🎟️ Box-office','bo']};
-  function tagsHtml(x,mine,top){return (mine?'<em class="tg41 me">📌 '+esc(mine)+'</em>':(x._th?'<em class="tg41 me">🎨 '+esc(x._th)+'</em>':''))+(top?'<em class="tg41 tp" style="--c:'+PLAT[top.pl].c+'">'+(top.r===1?'👑 ':'')+'N°'+top.r+' '+PLAT[top.pl].n+'</em>':'')+(x.k||[]).map(function(k){var t=TAGS[k];return t?'<em class="tg41 '+t[1]+'">'+t[0]+'</em>':'';}).join('');}
+  function tagsHtml(x,mine,top){return (x._pf?'<em class="tg41 pf72">⭐ '+esc(x._pf)+'</em>':'')+(mine?'<em class="tg41 me">📌 '+esc(mine)+'</em>':(x._th?'<em class="tg41 me">🎨 '+esc(x._th)+'</em>':''))+(top?'<em class="tg41 tp" style="--c:'+PLAT[top.pl].c+'">'+(top.r===1?'👑 ':'')+'N°'+top.r+' '+PLAT[top.pl].n+'</em>':'')+(x.k||[]).map(function(k){var t=TAGS[k];return t?'<em class="tg41 '+t[1]+'">'+t[0]+'</em>':'';}).join('');}
   var THN={lupin:'Lupin',stranger:'Stranger Things',squid:'Squid Game',mercredi:'Mercredi',casa:'La casa de papel',arcane:'Arcane',dune:'Dune',witcher:'The Witcher'},PREMN='';
   try{premiumResolve().then(function(r){if(r&&r.name)PREMN=r.name;});}catch(_){}
   function themeTitles(){var t='',o={};try{t=localStorage.getItem('cineTheme')||'';}catch(_){}var n=THN[t]||(!t?PREMN:'');if(n){var k=norm(n).trim();if(k.length>=4)o[k]=n;}if(t==='mercredi')o['wednesday']='Mercredi';if(t==='casa')o['money heist']='La casa de papel';return o;}
@@ -27753,27 +27753,76 @@ if(LOOK38)(function(){
         +'<span class="tv68-t"><b>'+esc(x.t)+(owned68(x.mt+'_'+x.id)?' ✓':'')+'</b><small>'+esc(sub)+'</small></span><span class="tv68-v"><b>'+String(x.v).replace('.',',')+'</b><i style="--w:'+pc+'%;--c:'+col+'"></i></span></button>';}).join('');
     return '<div class="tv68"><div class="mg41-st">📈 Ce dont tout le monde parle<small>score d\'attention : recherches, avis et discussions en ligne</small></div><div class="tv68-box"><div class="tv68-h"><button type="button" data-tv68="tv" class="'+(V68.tvs==='tv'?'on':'')+'">📺 Séries</button><button type="button" data-tv68="movie" class="'+(V68.tvs==='movie'?'on':'')+'">🎬 Films</button><span>'+(day?'Classement du '+day:'')+'</span></div>'
       +rows+'<div class="tv68-f"><a href="https://televisionstats.com" target="_blank" rel="noopener">Source : Television Stats</a>'+(L.length>10?'<button type="button" data-more68="1">'+(V68.more?'Voir moins':'Voir le top '+Math.min(30,L.length)+' ›')+'</button>':'')+'</div></div></div>';}
+  /* ====== ⭐ SUIVIS PRIORITAIRES (coin caché ✦ du titre « À la une ») ======
+     films, séries, réalisateurs, acteurs dont on veut TOUTES les infos en premier :
+     +150 points dans le classement, étiquette ⭐, et leurs actus Google des 10 derniers jours ajoutées au fil */
+  var PFK='cineNewsWatch',PF={open:false,extra:{},busy:{},sug:[],sq:''};
+  function pfList(){var l=ld(PFK,[]);return Array.isArray(l)?l:[];}
+  function pfSave(l){safeSet(PFK,l);}
+  var PFKIND={film:'🎬 Film',serie:'📺 Série',real:'🎬 Réalisateur·rice',acteur:'🎭 Acteur·rice'};
+  function pfKeys(){var o={};pfList().forEach(function(w){[w.name].concat(w.aka||[]).forEach(function(n){var k=norm(n).trim();if(k.length>=3)o[k]=w.name;});});return o;}
+  function pfExtra(){var out=[],seen={};pfList().forEach(function(w){(PF.extra[w.id]||[]).forEach(function(x){var k=(x.u||x.t);if(seen[k])return;seen[k]=1;out.push(x);});});return out;}
+  function pfFetch(box){var lim=Date.now()-10*864e5;pfList().forEach(function(w){if(PF.extra[w.id]||PF.busy[w.id]||typeof gn12!=='function')return;PF.busy[w.id]=1;
+      var q=(w.kind==='real'||w.kind==='acteur')?'"'+w.name+'"':'"'+w.name+'" '+(w.kind==='serie'?'série':'film');
+      Promise.all([gn12(q,'fr'),gn12(q,'en').catch(function(){return [];})]).then(function(a){var L=[].concat(a[0]||[],a[1]||[]).filter(function(x){return x.t&&(x.ts||0)>=lim;}).slice(0,14)
+        .map(function(x){return {t:x.t,d:x.d||'',u:x.l||'',i:x.img||'',s:x.src||'Google Actus',ts:x.ts||Date.now(),k:[],_x:1};});PF.extra[w.id]=L;PF.busy[w.id]=0;if(box&&L.length){box._rk='';renderMag(box);}}).catch(function(){PF.busy[w.id]=0;PF.extra[w.id]=[];});});}
+  function pfPanel(){var L=pfList();
+    return '<div class="pf72-p"><div class="pf72-h"><b>⭐ Mes suivis prioritaires</b><small>Toutes leurs infos passent en premier dans les actus.</small><button type="button" data-pfx="1" aria-label="Refermer">⌃</button></div>'
+      +'<div class="pf72-f"><input id="pf72-q" placeholder="Un film, une série, un réalisateur, un acteur…" autocomplete="off" value="'+esc(PF.sq)+'"><select id="pf72-k"><option value="">Type auto</option><option value="film">🎬 Film</option><option value="serie">📺 Série</option><option value="real">🎬 Réalisateur·rice</option><option value="acteur">🎭 Acteur·rice</option></select><button type="button" data-pfadd="1">＋</button></div>'
+      +(PF.sug.length?'<div class="pf72-s">'+PF.sug.map(function(r,i){return '<button type="button" data-pfs="'+i+'">'+(r.img?'<img src="'+r.img+'" alt="">':'<i>'+(r.kind==='serie'?'📺':r.kind==='film'?'🎬':'🎭')+'</i>')+'<span><b>'+esc(r.name)+'</b><small>'+PFKIND[r.kind]+(r.y?' · '+r.y:'')+'</small></span></button>';}).join('')+'</div>':'')
+      +(L.length?'<div class="pf72-l">'+L.map(function(w){var n=(PF.extra[w.id]||[]).length;return '<span class="pf72-c">'+(w.img?'<img src="'+w.img+'" alt="">':'')+'<b>'+esc(w.name)+'</b><small>'+PFKIND[w.kind]+(n?' · '+n+' info'+(n>1?'s':''):'')+'</small><button type="button" data-pfdel="'+w.id+'" aria-label="Retirer">✕</button></span>';}).join('')+'</div>'
+        :'<p class="pf72-e">Rien encore. Ajoute ce que tu veux suivre de près 👆</p>')+'</div>';}
+  function pfSearch(box,q){PF.sq=q;if(q.trim().length<2){PF.sug=[];return;}var tag=PF._t=Date.now();
+    ivJson('https://api.themoviedb.org/3/search/multi?api_key='+TMDB+'&language=fr-FR&query='+encodeURIComponent(q.trim())).then(function(d){if(PF._t!==tag)return;
+      PF.sug=((d&&d.results)||[]).filter(function(r){return r.media_type==='movie'||r.media_type==='tv'||r.media_type==='person';}).slice(0,6).map(function(r){var pp=r.poster_path||r.profile_path;
+        return {tmdbId:r.id,mt:r.media_type,name:r.title||r.name,aka:[r.original_title||r.original_name].filter(function(x){return x&&x!==(r.title||r.name);}),img:pp?'https://image.tmdb.org/t/p/w92'+pp:'',y:(r.release_date||r.first_air_date||'').slice(0,4),
+          kind:r.media_type==='movie'?'film':r.media_type==='tv'?'serie':(r.known_for_department==='Directing'?'real':'acteur')};});
+      var keep=document.activeElement&&document.activeElement.id==='pf72-q';box._rk='';renderMag(box);if(keep){var i=box.querySelector('#pf72-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}}});}
+  function pfAdd(box,w){var L=pfList();if(L.some(function(x){return norm(x.name)===norm(w.name)&&x.kind===w.kind;})){toast('⭐ Déjà dans tes suivis');return;}
+    w.id='w'+Date.now().toString(36);L.push(w);pfSave(L);PF.sug=[];PF.sq='';toast('⭐ '+w.name+' : ses infos passent en premier');box._rk='';renderMag(box);pfFetch(box);}
+  function pfBind(box){if(box._pf72)return;box._pf72=1;
+    box.addEventListener('click',function(e){var t=e.target;
+      if(t.closest('[data-pf72]')){PF.open=!PF.open;box._rk='';renderMag(box);if(PF.open)setTimeout(function(){var i=box.querySelector('#pf72-q');if(i)i.focus();},50);return;}
+      if(t.closest('[data-pfx]')){PF.open=false;box._rk='';renderMag(box);return;}
+      var sg=t.closest('[data-pfs]');if(sg){var r=PF.sug[+sg.dataset.pfs];if(r){var k=(box.querySelector('#pf72-k')||{}).value;pfAdd(box,{name:r.name,aka:r.aka,kind:k||r.kind,tmdbId:r.tmdbId,mt:r.mt,img:r.img});}return;}
+      if(t.closest('[data-pfadd]')){var q=((box.querySelector('#pf72-q')||{}).value||'').trim();if(!q)return;if(PF.sug[0]&&norm(PF.sug[0].name)===norm(q)){var r0=PF.sug[0];pfAdd(box,{name:r0.name,aka:r0.aka,kind:(box.querySelector('#pf72-k')||{}).value||r0.kind,tmdbId:r0.tmdbId,mt:r0.mt,img:r0.img});}else pfAdd(box,{name:q,aka:[],kind:(box.querySelector('#pf72-k')||{}).value||'film',img:''});return;}
+      var dl=t.closest('[data-pfdel]');if(dl){pfSave(pfList().filter(function(x){return x.id!==dl.dataset.pfdel;}));delete PF.extra[dl.dataset.pfdel];box._rk='';renderMag(box);return;}},true);
+    var tm=0;box.addEventListener('input',function(e){if(e.target.id!=='pf72-q')return;clearTimeout(tm);var v=e.target.value;tm=setTimeout(function(){pfSearch(box,v);},350);});
+    box.addEventListener('keydown',function(e){if(e.target.id==='pf72-q'&&e.key==='Enter'){e.preventDefault();var b=box.querySelector('[data-pfadd]');if(b)b.click();}});}
   function renderMag(box){
-    var N=D.news,rk=(N&&N.updated)+'|'+(PREM&&PREM.tv)+'|'+MS.f+'|'+(function(){try{return localStorage.getItem('cineTheme')||'';}catch(_){return '';}})()+PREMN+'|'+(D.tops&&D.tops.updated)+'|'+(items||[]).length;if(box._rk===rk&&box.children.length)return;box._rk=rk;if(!N||!N.items||!N.items.length){box.innerHTML='<div class="tp41-empty">📰 Les actus arrivent… (mises à jour toutes les 3 h)</div>';return;}
+    pfBind(box);pfFetch(box);
+    var N=D.news,rk=(N&&N.updated)+'|'+(PREM&&PREM.tv)+'|'+MS.f+'|'+(PF.open?'o':'c')+PF.sug.length+'|'+JSON.stringify(pfList()).length+'|'+pfExtra().length+'|'+(function(){try{return localStorage.getItem('cineTheme')||'';}catch(_){return '';}})()+PREMN+'|'+(D.tops&&D.tops.updated)+'|'+(items||[]).length;if(box._rk===rk&&box.children.length)return;box._rk=rk;if(!N||!N.items||!N.items.length){box.innerHTML='<div class="tp41-empty">📰 Les actus arrivent… (mises à jour toutes les 3 h)</div>';return;}
     var T=myTitles(),now=Date.now(),day=now-26*36e5,L=N.items.map(function(x,i){x._i=i;return x;});
+    /* actus Google des suivis prioritaires, sans doublon avec celles du robot */
+    var seenU={};L.forEach(function(x){if(x.u)seenU[x.u]=1;seenU[norm(x.t).slice(0,60)]=1;});pfExtra().forEach(function(x,j){if(seenU[x.u]||seenU[norm(x.t).slice(0,60)])return;x._i='x'+j;L.push(x);});
+    var PFN=pfKeys(),pfOn=Object.keys(PFN).length>0;
     var TH=themeTitles(),HOR=horrorFan();if(PREM&&PREM.name){var pk=norm(PREM.name).trim();if(pk.length>=3&&!TH[pk])TH[pk]=PREM.name;}
-    L.forEach(function(x){var n=nOf(x),sc=0,m=mineOf(x,T);if(m)sc+=100;for(var k in TH){if(n.indexOf(' '+k+' ')>=0){sc+=60;x._th=TH[k];break;}}
+    L.forEach(function(x){var n=nOf(x),sc=0,m=mineOf(x,T);x._pf='';if(pfOn)for(var pk2 in PFN){if(n.indexOf(' '+pk2+' ')>=0){sc+=150;x._pf=PFN[pk2];break;}}if(m)sc+=100;for(var k in TH){if(n.indexOf(' '+k+' ')>=0){sc+=60;x._th=TH[k];break;}}
       if(topOf(x))sc+=25;if(HOR&&(x.k||[]).indexOf('horreur')>=0)sc+=20;if((x.k||[]).indexOf('officiel')>=0)sc+=8;if((x.k||[]).indexOf('ba')>=0)sc+=8;if(x.i)sc+=4;
       var age=(now-(x.ts||0))/36e5;sc+=Math.max(0,24-age);x._sc=sc;});
     /* « du jour » : les dernières 26 h, et un peu plus loin seulement si ça parle de ta liste ou de ton thème */
-    L=L.filter(function(x){return (x.ts||0)>=day||x._sc>=60;}).sort(function(a,b){return b._sc-a._sc||(b.ts||0)-(a.ts||0);});
-    var f=MS.f,list=L.filter(function(x){if(f==='all')return true;if(f==='me')return !!mineOf(x,T);if(f==='tops')return !!topOf(x);return (x.k||[]).indexOf(f)>=0;});
+    L=L.filter(function(x){return (x.ts||0)>=day||(x._pf?(x.ts||0)>=now-10*864e5:x._sc>=60);}).sort(function(a,b){return b._sc-a._sc||(b.ts||0)-(a.ts||0);});
+    var f=MS.f,list=L.filter(function(x){if(f==='all')return true;if(f==='pf')return !!x._pf;if(f==='me')return !!mineOf(x,T);if(f==='tops')return !!topOf(x);return (x.k||[]).indexOf(f)>=0;});
     var heroes=L.filter(function(x){return x.i;}),mineL=L.filter(function(x){return mineOf(x,T);});
     var lead=(L.find(function(x){return x.i;})||L[0]),side=heroes.filter(function(x){return x!==lead;}).slice(0,4);
-    var chips=[['all','Tout'],['me','📌 Mes séries'],['officiel','✅ Officiel'],['rumeur','🕵️ Rumeurs'],['ba','🎞️ Bandes-annonces'],['bo','🎟️ Box-office'],['horreur','👻 Horreur'],['tops','🏆 Dans les tops']];
+    var chips=[['all','Tout']].concat(pfOn?[['pf','⭐ Mes suivis']]:[],[['me','📌 Mes séries']]).concat([['officiel','✅ Officiel'],['rumeur','🕵️ Rumeurs'],['ba','🎞️ Bandes-annonces'],['bo','🎟️ Box-office'],['horreur','👻 Horreur'],['tops','🏆 Dans les tops']]);
     var tn=topNews();
-    box.innerHTML='<div class="mg41-h"><h3>📰 À la une aujourd\'hui</h3><small>'+L.length+' infos du jour · d\'abord ta liste, ton thème et ce que tu aimes · mis à jour '+feedAgo(Date.parse(N.updated)||Date.now())+'</small></div>'
+    box.innerHTML='<div class="mg41-h pf72-hh"><button type="button" class="pf72-k'+(PF.open?' on':'')+'" data-pf72="1" title="Suivis prioritaires" aria-label="Suivis prioritaires">✦</button><h3>📰 À la une aujourd\'hui</h3><small>'+L.length+' infos du jour · d\'abord ta liste, ton thème et ce que tu aimes · mis à jour '+feedAgo(Date.parse(N.updated)||Date.now())+'</small></div>'
+      +(PF.open?pfPanel():'')
       +(f==='all'?premBlock()+frBlock()+tvsBlock()+worldBlock():'')+(f==='all'?'<div class="mg41-top">'+card(lead,lead._i,T,1)+'<div class="mg41-side">'+side.map(function(x){return card(x,x._i,T,2);}).join('')+'</div></div>':'')
       +(f==='all'&&tn.length?'<div class="mg41-tn"><div class="mg41-st">🏆 Les tops du moment</div><div class="mg41-tnr">'+tn.map(function(o){var p=PLAT[o.pl];return '<button type="button" class="tn41" data-k="'+(o.x.id?o.x.mt+'_'+o.x.id:'')+'" style="--c:'+p.c+'">'+(o.x.p?'<img src="'+IMG(o.x.p,'w154')+'" alt="">':'')+'<span><em>'+p.n+'</em>'+esc(o.t)+'</span></button>';}).join('')+'</div></div>':'')
       +'<div class="mg41-ch">'+chips.map(function(c){return '<button type="button" data-f="'+c[0]+'" class="'+(f===c[0]?'on':'')+'">'+c[1]+(c[0]==='me'&&mineL.length?' <b>'+mineL.length+'</b>':'')+'</button>';}).join('')+'</div>'
       +'<div class="mg41-grid">'+(list.length?list.filter(function(x){return f!=='all'||(x!==lead&&side.indexOf(x)<0);}).map(function(x){return card(x,x._i,T,0);}).join(''):'<div class="tp41-empty">Rien pour l\'instant dans cette catégorie.</div>')+'</div>'
       +'<div class="mg41-feedh">💬 Le fil de tes comptes, chaînes YouTube et potes</div>';
   }
+  (function(){var c=document.createElement('style');c.textContent=''
+    +'.pf72-hh{position:relative}.pf72-k{position:absolute;right:-4px;top:-20px;width:22px;height:22px;border:0;background:none;color:inherit;opacity:.14;font-size:.8rem;cursor:pointer;padding:0;line-height:1;transition:opacity .2s,transform .3s}.pf72-k:hover,.pf72-k:focus-visible{opacity:.6}.pf72-k.on{opacity:.9;transform:rotate(45deg);color:#ffd166}'
+    +'.pf72-p{margin:6px 0 14px;padding:12px;border-radius:16px;background:var(--card-bg);box-shadow:0 3px 0 var(--shadow);display:grid;gap:10px;animation:pf72in .25s ease}@keyframes pf72in{from{opacity:0;transform:translateY(-6px)}}'
+    +'.pf72-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pf72-h b{font:700 .98rem Fredoka,sans-serif}.pf72-h small{flex:1;color:var(--muted);font-size:.75rem}.pf72-h button{border:0;border-radius:10px;width:30px;height:30px;background:var(--input-bg);color:var(--ink);cursor:pointer}'
+    +'.pf72-f{display:grid;grid-template-columns:1fr auto auto;gap:6px}.pf72-f input,.pf72-f select{min-width:0;padding:8px 10px;border-radius:10px;border:2px solid var(--border);background:var(--input-bg);color:var(--ink);font:inherit;font-size:.85rem}.pf72-f button{border:0;border-radius:10px;padding:0 14px;font-weight:800;background:#ffd166;color:#3b2300;cursor:pointer}'
+    +'.pf72-s{display:grid;gap:4px}.pf72-s button{display:flex;gap:10px;align-items:center;border:0;border-radius:10px;padding:6px;background:var(--input-bg);color:var(--ink);text-align:left;cursor:pointer}.pf72-s img,.pf72-s i{width:30px;height:44px;border-radius:6px;object-fit:cover;flex:none;display:grid;place-items:center;font-style:normal;background:#0002}.pf72-s span{display:flex;flex-direction:column}.pf72-s small{color:var(--muted);font-size:.72rem}'
+    +'.pf72-l{display:flex;flex-wrap:wrap;gap:6px}.pf72-c{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 4px;border-radius:99px;background:var(--input-bg);font-size:.8rem}.pf72-c img{width:24px;height:24px;border-radius:50%;object-fit:cover}.pf72-c small{color:var(--muted);font-size:.7rem}.pf72-c button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:.8rem}'
+    +'.pf72-e{margin:0;color:var(--muted);font-size:.8rem}.tg41.pf72{background:linear-gradient(135deg,#ffd166,#f59f00);color:#3b2300}';document.head.appendChild(c);})();
   function mountMag(){
     var fb=document.getElementById('feed-body');if(!fb)return;var box=document.getElementById('mag41');
     if(!box){box=document.createElement('section');box.id='mag41';box.className='mg41';fb.parentNode.insertBefore(box,fb);
