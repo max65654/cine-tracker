@@ -6902,6 +6902,15 @@ function labelForStatusKind(k){
   if(k==='season')return {tag:'📅 Date confirmée',cls:'sn-renewed',msg:'la date de sortie de la saison vient d\'être confirmée.'};
   if(k==='wish_cancelled')return {tag:'🚫 Saison annulée',cls:'sn-cancelled',msg:'a été annulée — retirée automatiquement de tes Attentes.'};
   if(k==='date_changed')return {tag:'🔄 Date modifiée',cls:'sn-renewed',msg:'la date de sortie a changé — le planning est à jour, jette un œil\u00a0!'};
+  /* radar d'annonces (actus) et suites officielles (TMDB) */
+  if(k==='news_renew')return {tag:'🔁 Renouvelée',cls:'sn-renewed',msg:'est renouvelée d\'après les actus — la saison suivante est dans tes Attentes\u00a0!'};
+  if(k==='news_sequel')return {tag:'📣 Suite annoncée',cls:'sn-renewed',msg:'a une suite ou un spin-off annoncé\u00a0!'};
+  if(k==='news_wrap')return {tag:'🎬 Fin de tournage',cls:'sn-renewed',msg:'a terminé son tournage\u00a0!'};
+  if(k==='news_shoot')return {tag:'🎥 Tournage lancé',cls:'sn-trailer',msg:'est en tournage\u00a0!'};
+  if(k==='news_date')return {tag:'📅 Date annoncée',cls:'sn-renewed',msg:'a une date de sortie annoncée\u00a0!'};
+  if(k==='news_trailer')return {tag:'🎞️ Bande-annonce',cls:'sn-trailer',msg:'a une nouvelle vidéo dans les actus\u00a0!'};
+  if(k==='news_cast')return {tag:'🎭 Casting',cls:'sn-director',msg:'a du nouveau côté casting\u00a0!'};
+  if(k==='sequel_tmdb')return {tag:'🆕 Suite officielle',cls:'sn-renewed',msg:'est officiellement prévue — ajoutée à tes Attentes\u00a0!'};
   return {tag:'ℹ️ Info',cls:'sn-ended',msg:'a de nouvelles infos disponibles.'};
 }
 function renderStatusNotifs(){
@@ -6909,13 +6918,13 @@ function renderStatusNotifs(){
   var visible=statusNotifs.filter(function(n){return statusNotifDismissed.indexOf(n.id)<0;});
   if(!visible.length){box.style.display='none';box.innerHTML='';return;}
   box.style.display='block';
-  box.innerHTML='<div class="sn-head">📡 Nouvelles fraîches de tes séries</div>'
+  box.innerHTML='<div class="sn-head">📡 Nouvelles fraîches de tes séries et films</div>'
     +'<div class="sn-list">'+visible.map(function(n){
       var lbl=labelForStatusKind(n.kind);
       var clickable=(n.kind==='trailer'||n.kind==='synopsis'||n.kind==='director'||n.kind==='episode'||n.kind==='season'||n.kind==='date_changed');
       return '<div class="sn-card '+lbl.cls+(clickable?' sn-clickable':'')+'" data-snopen="'+n.id+'">'
         +(n.poster?'<img src="'+n.poster+'" alt="">':'<div class="sn-noposter">📺</div>')
-        +'<div class="sn-info"><b>'+esc(n.title)+'</b><span>'+lbl.msg+'</span></div>'
+        +'<div class="sn-info"><b>'+esc(n.title)+'</b><span>'+lbl.msg+'</span>'+(n.from?'<small class="sn-from">Suite de « '+esc(n.from)+' »</small>':'')+(n.h?'<small class="sn-from">« '+esc(n.h)+' »'+(n.s?' — '+esc(n.s):'')+'</small>':'')+'</div>'
         +'<span class="sn-tag '+lbl.cls+'">'+lbl.tag+'</span>'
         +(n.wasFinished?'<button class="sn-resume-btn" data-snresume="'+n.id+'" title="Remettre cette série en cours">🔁 Reprendre</button>':'')
         +'<button class="sn-dismiss" data-sndismiss="'+n.id+'" title="OK, masquer">✕</button>'
@@ -6932,7 +6941,7 @@ function renderStatusNotifs(){
     if(it){it.status='en_cours';it.autoPaused=false;sv();renderAll();toast('« '+it.title+' » remise en cours ✓');}
     statusNotifDismissed.push(n.id);svStatusNotifDismissed();renderStatusNotifs();
   });});
-  box.querySelectorAll('[data-snopen]').forEach(function(card){card.addEventListener('click',function(){
+  box.querySelectorAll('[data-snopen]').forEach(function(card){card.addEventListener('click',function(ev){var nn=statusNotifs.find(function(x){return x.id===card.dataset.snopen;});if(nn&&nn.u&&!ev.target.closest('button')){try{window.open(nn.u,'_blank','noopener');}catch(_){}return;}
     var n=statusNotifs.find(function(x){return x.id===card.dataset.snopen;});if(!n)return;
     openStatusNotif(n);
   });});
@@ -16290,7 +16299,8 @@ function loadPlatformDiscover(def){
     var todayS=todayStr(),tomorrow=shiftDate(todayS,1),pastLimit=shiftDate(todayS,def.studio?-365:-60),farLimit=shiftDate(todayS,540);
     var base='https://api.themoviedb.org/3/discover/';
     var calls=[];
-    var tagAnn=function(l){return (l||[]).map(function(x){return Object.assign({},x,{_annc:1});});}; /* liste des « annoncés » : places réservées plus bas */
+    var tagAnn=function(l){return (l||[]).map(function(x){return Object.assign({},x,{_annc:1});});};
+    var tagRen=function(l){return (l||[]).map(function(x){return Object.assign({},x,{_annc:1,_ren:1});});}; /* séries renouvelées : leurs propres places */ /* liste des « annoncés » : places réservées plus bas */
     var asMv=function(l){return l.map(function(x){return Object.assign({},x,{media_type:'movie'});});},asTv=function(l){return l.map(function(x){return Object.assign({},x,{media_type:'tv'});});};
     if(def.toku){
       var tc='&include_adult=false&with_companies='+def.companies,tk='&include_adult=false&with_keywords='+def.kw,tvG='&with_genres=10759|10765|16',mvG='&with_genres=28|878|14|16';
@@ -16318,6 +16328,7 @@ function loadPlatformDiscover(def){
         calls.push(fetchPagesJson(base+'tv?api_key='+TMDB+'&language=fr-FR'+co+'&air_date.gte='+tomorrow+'&air_date.lte='+farLimit+'&sort_by=popularity.desc',1).then(asT));
         /* annoncés sans date : séries prévues / en production, films en fin de tri par date */
         calls.push(fetchPagesJson(base+'tv?api_key='+TMDB+'&language=fr-FR'+co+'&with_status=1|2&sort_by=popularity.desc',1).then(asT).then(tagAnn));
+        calls.push(fetchPagesJson(base+'tv?api_key='+TMDB+'&language=fr-FR'+co+'&with_status=0&sort_by=popularity.desc',1).then(asT).then(tagRen));
         calls.push(fetchUndatedMovies(base+'movie?api_key='+TMDB+'&language=fr-FR'+co+'&sort_by=primary_release_date.desc').then(tagAnn));
       } else {
         calls.push(fetchPagesJson(base+'movie?api_key='+TMDB+'&language=fr-FR'+co+'&primary_release_date.gte='+pastLimit+'&primary_release_date.lte='+todayS+'&sort_by=popularity.desc',2).then(asM));
@@ -16331,6 +16342,8 @@ function loadPlatformDiscover(def){
         calls.push(fetchPagesJson(base+'tv?api_key='+TMDB+'&language=fr-FR&include_adult=false&with_networks='+nets+'&air_date.gte='+tomorrow+'&air_date.lte='+farLimit+'&sort_by=popularity.desc',2).then(function(l){return l.map(function(x){return Object.assign({},x,{media_type:'tv'});});}));
         /* annoncées sans date (ou nouvelle saison commandée) : séries prévues / en production */
         calls.push(fetchPagesJson(base+'tv?api_key='+TMDB+'&language=fr-FR&include_adult=false&with_networks='+nets+'&with_status=1|2&sort_by=popularity.desc',2).then(function(l){return l.map(function(x){return Object.assign({},x,{media_type:'tv'});});}).then(tagAnn));
+        /* séries en cours (renouvelées) : gardées seulement si TMDB a déjà la saison suivante, même sans date */
+        calls.push(fetchPagesJson(base+'tv?api_key='+TMDB+'&language=fr-FR&include_adult=false&with_networks='+nets+'&with_status=0&sort_by=popularity.desc',1).then(function(l){return l.map(function(x){return Object.assign({},x,{media_type:'tv'});});}).then(tagRen));
       }
       // Films : ceux déjà rattachés à la plateforme avec une date future
       if(pid)calls.push(fetchPagesJson(base+'movie?api_key='+TMDB+'&language=fr-FR&include_adult=false&watch_region=FR&with_watch_providers='+pid+'&primary_release_date.gte='+tomorrow+'&sort_by=popularity.desc',2).then(function(l){return l.map(function(x){return Object.assign({},x,{media_type:'movie'});});}));
@@ -16347,7 +16360,7 @@ function loadPlatformDiscover(def){
       var coups=getTasteSources();
       var profilePromise=coups.length?buildTasteProfile(coups):Promise.resolve(null);
       profilePromise.then(function(profile){
-        var candidates=merged.filter(function(x){return !x._annc;}).slice(0,44).concat(merged.filter(function(x){return x._annc;}).slice(0,24));
+        var candidates=merged.filter(function(x){return !x._annc;}).slice(0,44).concat(merged.filter(function(x){return x._annc&&!x._ren;}).slice(0,24),merged.filter(function(x){return x._ren;}).slice(0,20));
         Promise.all(candidates.map(function(c){
           return fetchTmdbDetails(c.media_type,c.id).then(function(det){
             var score=profile?computeProfileScore(profile,det):Math.min(100,30+favActorBonus(det.cast));
@@ -16361,7 +16374,8 @@ function loadPlatformDiscover(def){
             if(c.media_type==='tv'&&(!relDate||relDate<=todayS)&&det.annSeason){relDate=det.annSeasonDate&&det.annSeasonDate>todayS?det.annSeasonDate:'';seasonLbl='Saison '+det.annSeason+' annoncée';ann=!relDate;}
             else if((!relDate||relDate<=todayS)&&live){relDate='';ann=true;if(c.media_type==='tv'&&c.first_air_date&&c.first_air_date<=todayS)seasonLbl='Nouvelle saison annoncée';}
             else if(!relDate&&!live)relDate='x-drop'; /* sans date ET pas annoncé (rumeur, annulé…) : on écarte */
-            return Object.assign({},c,{_score:score,_relDate:relDate,_season:seasonLbl,_ann:ann,_teaser:!!det.teaser,_why:am?('🎭 Avec '+am.name+(am.kind==='month'?' (acteur du mois)':'')):'',overview:c.overview||det.overview||''});
+            if(c._annc&&c.media_type==='tv'&&!ann&&(!relDate||relDate<=todayS)&&!det.annSeason&&!live)relDate='x-drop';
+            return Object.assign({},c,{_score:score,_relDate:relDate,_season:seasonLbl,_ann:ann,_teaser:!!det.teaser&&!(c.media_type==='tv'&&c.first_air_date&&c.first_air_date<=todayS),/* série déjà lancée : ses vieux teasers ne parlent pas de la nouvelle saison */_why:am?('🎭 Avec '+am.name+(am.kind==='month'?' (acteur du mois)':'')):'',overview:c.overview||det.overview||''});
           });
         })).then(function(scored){
           scored=scored.filter(function(r){return r._relDate!=='x-drop';});
@@ -16430,8 +16444,17 @@ function enrichMissingSynopses(grid,list){
     }).catch(function(){var el=grid.querySelector('[data-synload="'+key+'"]');if(el)el.textContent='Pas encore de synopsis disponible.';});
   });
 }
+/* annonces officielles parues dans les actus pour cette plateforme / ce studio (même pas encore sur TMDB) */
+function platNewsBlock(def){if(typeof robotNews!=='function')return Promise.resolve('');var nz=function(t){return ' '+String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9+]+/g,' ').trim()+' ';};
+  var keys=[def.label].concat(def.q?[def.q]:[]).concat(def.toku?['kamen rider','super sentai','ultraman','tokusatsu','power rangers']:[]).map(function(k){return nz(k).trim();}).filter(function(k){return k.length>=3;});
+  var ANN=/(annonc|command|officiel|renouvel|confirm|nouvelle serie|nouveau film|en developpement|adapt|prepare|lance|new series|ordered|greenlit|green light|picked up|renewed|announc|in development|sets? (release|premiere)|first look|teaser|date de sortie|release date)/,NOT=/(critique|review|recap|resume|classement|top \d|meilleur|pire|explication|explained|ending)/;
+  var lim=Date.now()-30*864e5;
+  return robotNews().then(function(N){var L=((N&&N.items)||[]).filter(function(x){if((x.ts||0)<lim)return false;var t=nz(x.t);return keys.some(function(k){return t.indexOf(' '+k+' ')>=0;})&&ANN.test(t)&&!NOT.test(t);}).slice(0,10);
+    if(!L.length)return '';
+    return '<div class="pn74"><div class="pn74-h">📰 Annoncé dans les actus <small>officiel ou presque, même pas encore dans les catalogues</small></div><div class="pn74-r">'+L.map(function(x){return '<a class="pn74-c" href="'+esc(x.u||'#')+'" target="_blank" rel="noopener">'+(x.i?'<img src="'+esc(x.i)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'<span><b>'+esc(x.t)+'</b><small>'+esc(x.s||'')+' · '+(typeof feedAgo==='function'?feedAgo(x.ts):'')+((x.k||[]).indexOf('officiel')>=0?' · ✅ officiel':'')+'</small></span></a>';}).join('')+'</div></div>';});}
 function drawPlatformGrid(list){
   var grid=document.getElementById('platform-grid');if(!grid)return;
+  try{var dpn=platDef(platformCurKey);if(dpn&&platformWhen==='upcoming'){var keyPn=platformCurKey;platNewsBlock(dpn).then(function(h){if(!h||platformCurKey!==keyPn||platformWhen!=='upcoming')return;var old=grid.querySelector('.pn74');if(old)old.remove();grid.insertAdjacentHTML('afterbegin',h);});}}catch(_){}
   var filtered=platformCurType==='all'?list:list.filter(function(r){return r.media_type===platformCurType;});
   filtered=filterOutOwned(filtered,function(r){return r.media_type+'_'+r.id;});
   if(!filtered.length){grid.innerHTML='<div class="news-empty">Rien à afficher pour ce filtre (ou tout est déjà dans ta collection/tes attentes).</div>';return;}
@@ -31158,6 +31181,92 @@ if(LOOK38)(function(){
   function ready(){if(gate)return gate;gate=new Promise(function(r){var t0=Date.now();function go(){var left=Math.max(0,2500-(Date.now()-t0));if(window.requestIdleCallback)requestIdleCallback(function(){r();},{timeout:Math.max(200,left)});else setTimeout(r,300);}
     if(document.readyState!=='loading')setTimeout(go,0);else document.addEventListener('DOMContentLoaded',go,{once:true});});return gate;}
   ccLoadThree=function(){var a=arguments,self=this;if(window.THREE)return o.apply(self,a);return ready().then(function(){return o.apply(self,a);});};})();
+/* ====== V75 · RADAR D'ANNONCES + SUITES OFFICIELLES ======
+   1) Radar (1 fois par jour) : les actus du robot sont croisées avec TOUS tes titres (Collection, même pas commencés, et Attentes).
+      Renouvellement, suite / spin-off, fin de tournage, tournage lancé, date annoncée, bande-annonce, casting → une notification.
+      Une série de ta Collection renouvelée dans les actus : sa saison suivante va directement dans tes Attentes.
+   2) Suites officielles (1 fois par semaine) : pour chaque film de ta Collection, TMDB dit s'il a une suite prévue
+      (dans sa saga, date future ou « en production »). Si oui : ajoutée à tes Attentes + notification.
+   Les notifications vont aussi sur ton téléphone si les notifs ntfy sont activées. */
+(function(){
+  var SEENK='cineRadarSeen',RDAYK='cineRadarDay',SEQK='cineSeqScan',SEQC='cineSeqColl';
+  function nz(t){return ' '+String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim()+' ';}
+  var EV=[
+    ['news_wrap',/(fin de tournage|tournage (est )?(termine|acheve|boucle)|a termine (son|le) tournage|wrapp?ed (filming|production|shooting)|filming (has )?wrapped|that s a wrap|clap de fin)/],
+    ['news_shoot',/(debut du tournage|tournage (a )?(commence|debute|demarre|lance)|en (plein )?tournage|(begins|began|starts|started|commences) (filming|shooting|production)|production (has )?(begun|started|underway)|now filming)/],
+    ['news_renew',/(renouvel|renewed|saison \d+ (est )?(confirmee|commandee|officielle)|season \d+ (is )?(confirmed|ordered|greenlit)|commande une (nouvelle|\w+) saison|picked up for (a )?(second|third|fourth|fifth|\d+)|aura (droit a )?une saison)/],
+    ['news_sequel',/(suite (officielle|confirmee|annoncee|est en (preparation|developpement))|sequel (is )?(officially|confirmed|in the works|in development|greenlit)|spin ?off|prequel|prequelle|film \d+ (confirme|annonce)|part (two|2|ii) (confirmed|announced)|un (deuxieme|troisieme|nouveau) film)/],
+    ['news_date',/(date de sortie|sortira le|arrive le \d|release date|sets? (a )?(release|premiere) date|premiere date|debarque le \d)/],
+    ['news_trailer',/(bande annonce|teaser|trailer|premieres? images|first look)/],
+    ['news_cast',/(rejoint le casting|au casting|joins the cast|cast (as|in)|has been cast|incarnera|nouveau (role|venu)|casting (de|du))/]
+  ];
+  var NOT=/(critique|review|recap|classement|top \d|meilleurs?|pires?|explication|explained|ending|theorie|theory|easter egg|on a vu|we watched|box office du)/;
+  function seen(){var o={};try{o=JSON.parse(localStorage.getItem(SEENK)||'{}')||{};}catch(_){}return o;}
+  function saveSeen(o){var lim=Date.now()-60*864e5;Object.keys(o).forEach(function(k){if(o[k]<lim)delete o[k];});try{localStorage.setItem(SEENK,JSON.stringify(o));}catch(_){}}
+  function push(title,msg){try{if(typeof ntfyCfg!=='undefined'&&ntfyCfg&&ntfyCfg.on&&typeof ntfySend==='function')ntfySend(title,msg,{tags:'clapper'});}catch(_){}}
+  function addNotifs(L){if(!L.length)return;statusNotifs=L.concat(statusNotifs).slice(0,60);svStatusNotifs();try{renderStatusNotifs();}catch(_){}
+    toast('📡 '+L.length+' nouvelle'+(L.length>1?'s':'')+' annonce'+(L.length>1?'s':'')+' sur tes titres');}
+  function addWishSilent(o){if(!o||!o.title)return false;if(wishlist.some(function(w){return w.tmdbId&&o.tmdbId&&String(w.tmdbId)===String(o.tmdbId)&&w.tmdbType===o.tmdbType&&(o.tmdbType!=='tv'||(+w.season||0)>=(+o.season||0));}))return false;
+    o.id=Date.now()+Math.floor(Math.random()*999);o.hype=o.hype||3;o.addedAt=Date.now();wishlist.unshift(o);svW();try{renderWishGrid();}catch(_){}return true;}
+
+  /* ---------- 1) radar d'annonces ---------- */
+  function radar(){var day=todayStr();if(localStorage.getItem(RDAYK)===day)return;
+    if(typeof robotNews!=='function')return;
+    robotNews().then(function(N){if(!N||!N.items)return;localStorage.setItem(RDAYK,day);
+      var T={};(items||[]).forEach(function(i){if(i.locked||!i.title)return;var k=nz(i.title).trim();if(k.length>=4)T[k]={t:i.title,it:i};});
+      (wishlist||[]).forEach(function(w){if(!w.title)return;var k=nz(w.title).trim();if(k.length>=4&&!T[k])T[k]={t:w.title,w:w};});
+      var keys=Object.keys(T);if(!keys.length)return;
+      var S=seen(),out=[],lim=Date.now()-3*864e5,per={};
+      N.items.forEach(function(x){if((x.ts||0)<lim||out.length>=8)return;var h=nz(x.t);if(NOT.test(h))return;
+        for(var j=0;j<keys.length;j++){var k=keys[j];if(h.indexOf(' '+k+' ')<0)continue;
+          var ev=null;for(var e=0;e<EV.length;e++)if(EV[e][1].test(h)){ev=EV[e][0];break;}if(!ev)break;
+          var o=T[k],sk=ev+'|'+k;if(S[sk]&&Date.now()-S[sk]<10*864e5)break;if(S['u|'+(x.u||x.t)])break;if(per[k])break;
+          S[sk]=Date.now();S['u|'+(x.u||x.t)]=Date.now();per[k]=1;
+          var it=o.it,w=o.w,poster=(it&&it.poster)||(w&&w.poster)||'';
+          var n={id:'rd_'+Date.now().toString(36)+'_'+j,itemId:it?it.id:null,title:o.t,poster:poster,kind:ev,at:Date.now(),h:x.t,u:x.u||'',s:x.s||'',tmdbId:(it||w||{}).tmdbId||null,tmdbType:(it||w||{}).tmdbType||''};
+          /* série de ta Collection renouvelée : la saison suivante va directement dans tes Attentes */
+          if(ev==='news_renew'&&it&&it.type==='serie'&&it.tmdbId){var ns=(+it.nbSeasons||1)+1;
+            if(addWishSilent({tmdbId:it.tmdbId,tmdbType:'tv',title:it.title,season:ns,poster:poster,releaseDate:'',confirmStatus:'confirmee',weekly:false,epLabel:'',synopsis:''}))n.added=1;}
+          out.push(n);push('📡 '+o.t,labelForStatusKind(ev).tag+' — '+x.t);break;}
+      });
+      saveSeen(S);addNotifs(out);
+    }).catch(function(){});
+  }
+
+  /* ---------- 2) suites officielles (TMDB) ---------- */
+  function sequels(){var wk=Math.floor(Date.now()/(7*864e5));if(+localStorage.getItem(SEQK)===wk)return;localStorage.setItem(SEQK,String(wk));
+    var films=(items||[]).filter(function(i){return !i.locked&&i.tmdbId&&(i.tmdbType==='movie'||i.type==='film');});if(!films.length)return;
+    var CC={};try{CC=JSON.parse(localStorage.getItem(SEQC)||'{}')||{};}catch(_){}
+    var owned={};(items||[]).concat(wishlist||[]).forEach(function(i){if(i.tmdbId)owned[(i.tmdbType==='tv'?'tv':'movie')+'_'+i.tmdbId]=1;});
+    var colls={},q=films.slice(0,60),i=0,today=todayStr(),found=[];
+    function nextFilm(){if(i>=q.length){try{localStorage.setItem(SEQC,JSON.stringify(CC));}catch(_){}return doColls();}
+      var f=q[i++];if(CC[f.tmdbId]!==undefined){if(CC[f.tmdbId])(colls[CC[f.tmdbId]]=colls[CC[f.tmdbId]]||[]).push(f);return nextFilm();}
+      ivJson('https://api.themoviedb.org/3/movie/'+f.tmdbId+'?api_key='+TMDB).then(function(d){var c=d&&d.belongs_to_collection&&d.belongs_to_collection.id;CC[f.tmdbId]=c||0;if(c)(colls[c]=colls[c]||[]).push(f);setTimeout(nextFilm,120);}).catch(function(){setTimeout(nextFilm,120);});}
+    function doColls(){var ids=Object.keys(colls),k=0;
+      (function nextColl(){if(k>=ids.length)return finish();var cid=ids[k++],from=colls[cid][0];
+        ivJson('https://api.themoviedb.org/3/collection/'+cid+'?api_key='+TMDB+'&language=fr-FR').then(function(c){var parts=((c&&c.parts)||[]).filter(function(p){return !owned['movie_'+p.id]&&(!p.release_date||p.release_date>today);});
+          return Promise.all(parts.slice(0,3).map(function(p){return ivJson('https://api.themoviedb.org/3/movie/'+p.id+'?api_key='+TMDB+'&language=fr-FR').then(function(d){
+            if(!d||!/^(Planned|In Production|Post Production|Released)$/.test(d.status||''))return; /* pas les simples rumeurs */
+            if(d.status==='Released'&&d.release_date&&d.release_date<=today)return;
+            return (typeof fetchFrMovieDate==='function'?fetchFrMovieDate(p.id):Promise.resolve(null)).then(function(fr){var rel=fr||d.release_date||'';
+              var w={tmdbId:p.id,tmdbType:'movie',title:d.title||p.title,year:(rel||'').slice(0,4),releaseDate:rel,poster:d.poster_path?'https://image.tmdb.org/t/p/w500'+d.poster_path:'',synopsis:d.overview||'',dateSource:fr?'FR':''};
+              if(addWishSilent(w)){owned['movie_'+p.id]=1;found.push({id:'sq_'+p.id,itemId:from.id,title:w.title,poster:w.poster,kind:'sequel_tmdb',at:Date.now(),from:from.title,tmdbId:p.id,tmdbType:'movie'});push('🆕 '+w.title,'Suite officielle de « '+from.title+' » — ajoutée à tes Attentes');}});});}));
+        }).catch(function(){}).then(function(){setTimeout(nextColl,150);});})();}
+    function finish(){addNotifs(found);}
+    nextFilm();
+  }
+
+  var st=document.createElement('style');st.textContent=''
+    +'.sn-from{display:block;margin-top:3px;font-size:.72rem;opacity:.75;line-height:1.3}'
+    +'.pn74{grid-column:1/-1;margin:0 0 12px}.pn74-h{font:700 .95rem Fredoka,sans-serif;margin-bottom:8px}.pn74-h small{font:400 .75rem Inter,sans-serif;color:var(--muted);margin-left:6px}'
+    +'.pn74-r{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}.pn74-c{flex:0 0 260px;scroll-snap-align:start;display:flex;gap:10px;align-items:center;padding:8px;border-radius:14px;background:var(--card-bg);box-shadow:0 3px 0 var(--shadow);color:var(--ink);text-decoration:none}'
+    +'.pn74-c img{width:72px;height:72px;border-radius:10px;object-fit:cover;flex:none}.pn74-c span{display:flex;flex-direction:column;gap:4px;min-width:0}.pn74-c b{font-size:.82rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.pn74-c small{color:var(--muted);font-size:.7rem}';
+  document.head.appendChild(st);
+  /* lancé au calme, après le démarrage */
+  setTimeout(function(){try{radar();}catch(_){}},9000);
+  setTimeout(function(){try{sequels();}catch(_){}},20000);
+  window.CineRadar={run:function(){localStorage.removeItem(RDAYK);radar();},seq:function(){localStorage.removeItem(SEQK);sequels();}};
+})();
 /* ====== V74 · RÉCOMPENSES EN VRAIE 3D (Three.js) ======
    Chaque révélation plein écran (.pbig : récompenses du Pass, avatars, emotes, effets…) affiche un vrai objet 3D :
    carte épaisse à tranche dorée (affiche ou icône sur la face, dos « Ciné Tracker »), éclairée à la couleur de la rareté,
