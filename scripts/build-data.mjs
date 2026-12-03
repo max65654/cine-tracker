@@ -125,11 +125,24 @@ const RX = {
 // un article doit parler de cinéma, de séries ou de streaming (les sites généralistes publient aussi d'autres sujets)
 const CINE = /\b(films?|cin[ée](ma|aste)?|s[ée]ries?|saisons?|[ée]pisodes?|netflix|prime video|disney\+?|canal\+|hbo|max|apple tv|paramount|crunchyroll|bande[- ]annonce|teaser|trailer|acteurs?|actrices?|r[ée]alisat|casting|box[- ]office|streaming|anim[ée]|marvel|star wars|pixar|ghibli|oscars?|c[ée]sar|cannes|sundance|venise|movies?|tv (show|series)|showrunner|sequel|prequel|remake|reboot|spin-?off|biopic|horreur|horror|thriller|documentaire|sitcom|blockbuster|studio|warner|universal|sony pictures|a24|lionsgate)\b/i;
 const OFF = /\b(vpn|box tv|forfait|smartphone|pr[ée]nom|recette de cuisine|horoscope|m[ée]t[ée]o|bourse|imp[ôo]ts?|ligue 1|football|nba|nfl|élection|election|bitcoin)\b/i;
+/* événements (Comic-Con, CCXP, D23, Tudum, Annecy…) : pendant leurs dates, le robot va chercher lui-même leurs actus (FR + EN)
+   pour le fil EN DIRECT de l'appli (sans les relais du navigateur, souvent en panne). Mêmes dates que dans l'appli. */
+const EVENTS = [['Comic-Con de San Diego', '"Comic-Con" panel', [7, 14, 7, 29]], ['New York Comic Con', '"New York Comic Con"', [10, 6, 10, 14]], ['CCXP', 'CCXP', [11, 28, 12, 9]],
+  ['D23', 'D23 Disney', [8, 7, 8, 18]], ["Festival d'Annecy", "Festival d'Annecy", [6, 7, 6, 28]], ['Festival de Cannes', '"Festival de Cannes"', [5, 11, 5, 25]], ['CinemaCon', 'CinemaCon', [3, 29, 4, 17]],
+  ['Oscars', 'Oscars nominations OR cérémonie', [1, 19, 1, 27]], ['Oscars', 'Oscars', [3, 1, 3, 18]], ['Golden Globes', '"Golden Globes"', [1, 3, 1, 13]], ['Emmy Awards', '"Emmy Awards"', [9, 9, 9, 22]], ['Mostra de Venise', '"Mostra de Venise" OR "Venice Film Festival"', [8, 26, 9, 9]]];
+function eventSources() {
+  const now = new Date(), y = now.getFullYear(), out = [];
+  for (const [n, q, w] of EVENTS) { const a = new Date(y, w[0] - 1, w[1]), b = new Date(y, w[2] - 1, w[3], 23, 59); if (now < a || now > b) continue;
+    const qq = encodeURIComponent(q + ' when:3d');
+    out.push({ n: 'Google Actu ' + n, u: 'https://news.google.com/rss/search?q=' + qq + '&hl=fr&gl=FR&ceid=FR:fr', l: 'fr', gn: 1, ev: 1 });
+    out.push({ n: 'Google News ' + n, u: 'https://news.google.com/rss/search?q=' + qq + '&hl=en-US&gl=US&ceid=US:en', l: 'en', gn: 1, ev: 1 }); }
+  return out;
+}
 async function buildNews() {
   let all = [];
-  for (const s of SOURCES) {
+  for (const s of SOURCES.concat(eventSources())) {
     const xml = await get(s.u); if (!xml) continue;
-    const l = parseRss(xml, s).slice(0, s.gn ? 30 : 20).filter(x => { const t = x.t + ' ' + x.d; return (s.hor || CINE.test(t)) && !OFF.test(x.t); });
+    const l = parseRss(xml, s).slice(0, s.gn ? 30 : 20).filter(x => { const t = x.t + ' ' + x.d; return (s.hor || s.ev || CINE.test(t)) && !OFF.test(x.t); });
     console.log(`📰 ${s.n}: ${l.length}`); all = all.concat(l);
   }
   const seen = new Set(), weekAgo = Date.now() - 3 * 864e5;
@@ -308,6 +321,31 @@ async function netflixDay(weekly, prov) {
   /* relevé à la main incomplet (que les séries, par ex.) : la catégorie manquante vient du calcul */
   if (man) { for (const cat of ['tv', 'films']) if (!man[cat].length) man[cat] = out[cat]; return man; }
   return (out.tv.length || out.films.length) ? out : null;
+}
+/* 🔁 Séries Netflix renouvelées (What's on Netflix : liste tenue à jour à la main par leur rédaction) — relu au plus 1 fois par jour */
+async function wonRenewed(prev) {
+  if (prev && prev.at && Date.now() - Date.parse(prev.at) < 20 * 36e5 && (prev.items || []).length) return prev;
+  let html = '';
+  try { const r = await fetch('https://www.whats-on-netflix.com/coming-soon/renewed-netflix-series-2027/', { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', 'Accept-Language': 'en-US,en;q=0.9' }, signal: AbortSignal.timeout(40000) }); if (r.ok) html = await r.text(); } catch (_) {}
+  if (!html) { console.warn('⚠️ What\'s on Netflix indisponible'); return prev || null; }
+  const dec = t => decode(String(t || '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const out = [], seen = new Set();
+  const a = html.indexOf('Returning English Language Netflix Shows'), b = html.indexOf('Newest Articles');
+  const body = html.slice(a > 0 ? a : 0, b > a ? b : undefined);
+  for (const m of body.matchAll(/<li>\s*<strong>([\s\S]*?)<\/strong>([\s\S]*?)<\/li>/gi)) {
+    const head = dec(m[1]), note = dec(m[2]).replace(/^[\s\-–—�]+/, '');
+    const hm = head.match(/^(.*?)\s*\(([^)]*)\)\s*$/); const t = (hm ? hm[1] : head).trim(), sea = hm ? hm[2].trim().replace(/^Seasons?\s*/i, '').trim() : '';
+    if (!t || t.length < 2 || seen.has(t.toLowerCase())) continue; seen.add(t.toLowerCase());
+    const n = note.toLowerCase();
+    const st = /production wrapped|wrapped|filming (has )?wrapped/.test(n) ? 'wrapped' : /confirmed for [a-z]+ \d|release date|confirmed for \w+ \d{1,2}/.test(n) ? 'dated' : /in production|filming|shooting/.test(n) ? 'prod' : /final season/.test(n) ? 'final' : 'renewed';
+    out.push({ t, s: sea.replace(/\s+and\s+|\s*&\s*/gi, ' et '), n: note.slice(0, 160), st });
+  }
+  for (const x of out.slice(0, 160)) { const m = await findTmdb(x.t, 'tv'); if (m && m.mt === 'tv') { x.id = m.id; x.p = m.p || ''; x.fr = m.t; } }
+  /* notes traduites en français (par paquets de 25) */
+  const withN = out.filter(x => x.n);
+  for (let i = 0; i < withN.length; i += 25) { const part = withN.slice(i, i + 25); const tr = await gBatch(part.map(x => x.n)).catch(() => null); if (tr) part.forEach((x, k) => { if (tr[k]) x.n = tr[k]; }); await sleep(400); }
+  console.log(`🔁 What's on Netflix : ${out.length} séries renouvelées (${out.filter(x => x.id).length} retrouvées sur TMDB)`);
+  return out.length ? { at: new Date().toISOString(), src: "What's on Netflix", items: out } : (prev || null);
 }
 /* 🌍 Dans combien de pays chaque titre est n°1 / dans le top 10, ses vues dans le monde et ses records (données officielles Netflix) */
 async function netflixWorld() {
@@ -543,6 +581,7 @@ if (!only || only === 'tops') {
   let prevTops = {}; try { prevTops = JSON.parse(await readFile('tops.json', 'utf8')); } catch (_) {}
   if (!tops.netflix) tops.netflix = prevTops.netflix || null;
   tops.tvs = await tvStats(prevTops.tvs); tops.fr = await frReleases(prevTops.fr);
+  tops.won = await wonRenewed(prevTops.won);
   hist = withHistory(tops, hist);
   await writeFile('tops.json', JSON.stringify(tops));
   await writeFile('tops-history.json', JSON.stringify(hist));
