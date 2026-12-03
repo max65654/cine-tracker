@@ -31209,7 +31209,17 @@ if(LOOK38)(function(){
 (function(){
   /* ---------------- 🐱 chanson « miaou miaou miaou miaou » (composée ici, jouée par le navigateur) : 10 secondes ---------------- */
   var AC=null,PLAY=null;
-  function miaw(sec,big,sub){sec=sec||10;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();}catch(_){return;}
+  /* la vraie chanson : « Meow meow meow meow » (vidéo YouTube de Duckter), jouée en fond sans s'afficher */
+  var MIAW_VID='3omeDs9uXFI';
+  function miawYt(sec,big,sub){if(PLAY)PLAY.stop();
+    var o=document.createElement('div');o.className='mw76';var cats='';for(var k=0;k<26;k++)cats+='<i style="left:'+(Math.random()*100).toFixed(1)+'%;animation-delay:'+(Math.random()*sec*.8).toFixed(2)+'s;font-size:'+(1.6+Math.random()*2.4).toFixed(1)+'rem">'+['🐱','😺','😸','😹','😻','🐈'][k%6]+'</i>';
+    o.innerHTML=cats+'<div class="mw76-t"><b>'+esc(big||'Miaou miaou miaou miaou !')+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div><button type="button" class="mw76-x" aria-label="Couper la musique">🔇</button>'
+      +'<iframe class="mw76-yt" src="https://www.youtube-nocookie.com/embed/'+MIAW_VID+'?autoplay=1&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3" allow="autoplay; encrypted-media" title="Meow meow meow meow" tabindex="-1"></iframe>';
+    document.body.appendChild(o);var done=false;
+    PLAY={stop:function(){if(done)return;done=true;var f=o.querySelector('iframe');if(f)f.src='about:blank';o.classList.add('out');setTimeout(function(){o.remove();},400);PLAY=null;}};
+    o.querySelector('.mw76-x').onclick=function(){if(PLAY)PLAY.stop();};setTimeout(function(){if(PLAY)PLAY.stop();},sec*1000+600);}
+  function miaw(sec,big,sub){sec=sec||10;if(navigator.onLine!==false)return miawYt(sec,big,sub); /* hors ligne : petite version jouée par le navigateur */
+    try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();}catch(_){return;}
     try{if(AC.state==='suspended')AC.resume();}catch(_){}
     if(PLAY)PLAY.stop();
     var t0=AC.currentTime+.06,end=t0+sec,M=AC.createGain();M.gain.value=.5;M.connect(AC.destination);
@@ -31303,6 +31313,7 @@ if(LOOK38)(function(){
     +'@keyframes mw76f{to{transform:translateY(120vh) rotate(540deg)}}'
     +'.mw76-t{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center;color:#fff;animation:mw76t .6s cubic-bezier(.2,1.6,.4,1) both, mw76b .48s ease-in-out .6s infinite alternate}.mw76-t b{display:block;font:800 clamp(1.6rem,7vw,3.2rem) Fredoka,sans-serif;text-shadow:0 4px 0 #b5179e,0 0 30px #f72585}.mw76-t small{display:block;margin-top:6px;font-weight:700;text-shadow:0 2px 6px #000}'
     +'@keyframes mw76t{from{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-10deg)}}@keyframes mw76b{to{transform:translate(-50%,-52%) scale(1.06) rotate(2deg)}}'
+    +'.mw76-yt{position:absolute;left:0;bottom:0;width:200px;height:200px;border:0;opacity:.01;pointer-events:none;z-index:-1}'
     +'.mw76-x{pointer-events:auto;position:absolute;right:16px;bottom:90px;width:48px;height:48px;border:0;border-radius:50%;font-size:1.3rem;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}.mw76.out{opacity:0;transition:opacity .35s}'
     +'.ev76-b{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0 12px;padding:12px 14px;border:0;border-radius:16px;cursor:pointer;text-align:left;color:#fff;background:linear-gradient(135deg,#c1121f,#7209b7);box-shadow:0 10px 26px -14px #c1121f;font:inherit}'
     +'.ev76-b b{font:800 .95rem Fredoka,sans-serif;letter-spacing:.02em}.ev76-b small{flex:1;opacity:.85;font-size:.76rem}.ev76-b em{font-style:normal;font-weight:800;background:rgba(255,255,255,.18);padding:6px 10px;border-radius:99px}'
