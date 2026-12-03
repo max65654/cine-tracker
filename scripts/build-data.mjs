@@ -40,7 +40,6 @@ const SOURCES = [
   { n: 'Télérama Cinéma', u: 'https://www.telerama.fr/rss/cinema.xml', l: 'fr' },
   { n: 'Konbini Biiinge', u: 'https://biiinge.konbini.com/feed/', l: 'fr' },
   { n: 'Numerama Pop culture', u: 'https://www.numerama.com/pop-culture/feed/', l: 'fr' },
-  { n: 'Les Inrocks Cinéma', u: 'https://www.lesinrocks.com/cinema/feed/', l: 'fr' },
   { n: 'Horreur Québec', u: 'https://horreur.quebec/feed/', l: 'fr', hor: 1 },
   { n: 'Bloody Disgusting', u: 'https://bloody-disgusting.com/feed/', l: 'en', hor: 1 },
   { n: 'Dread Central', u: 'https://www.dreadcentral.com/feed/', l: 'en', hor: 1 },
@@ -51,6 +50,54 @@ const SOURCES = [
   { n: 'ComingSoon', u: 'https://www.comingsoon.net/feed', l: 'en' },
   { n: 'TVLine', u: 'https://tvline.com/feed/', l: 'en' },
   { n: 'THR Films', u: 'https://www.hollywoodreporter.com/c/movies/feed/', l: 'en' },
+  /* ---- ajoutés le 03/12 : plus de sites, du spécialisé (tokusatsu, anime, animation, franchises) aux pros du cinéma ---- */
+  // tokusatsu / kaiju
+  { n: 'HeroShock', u: 'https://heroshock.com/?feed=rss2', l: 'fr', all: 1 },
+  { n: 'Google Actu Toku', u: 'https://news.google.com/rss/search?q=%22Kamen+Rider%22+OR+%22Super+Sentai%22+OR+Ultraman+OR+tokusatsu+OR+%22Power+Rangers%22&hl=fr&gl=FR&ceid=FR:fr', l: 'fr', gn: 1, all: 1, max: 12 },
+  { n: 'Google News Toku', u: 'https://news.google.com/rss/search?q=%22Kamen+Rider%22+OR+%22Super+Sentai%22+OR+Ultraman+OR+tokusatsu+OR+%22Power+Rangers%22&hl=en-US&gl=US&ceid=US:en', l: 'en', gn: 1, all: 1, max: 12 },
+  { n: 'Google News Kaiju', u: 'https://news.google.com/rss/search?q=Godzilla+OR+kaiju+OR+Gamera+OR+Monarch&hl=en-US&gl=US&ceid=US:en', l: 'en', gn: 1, all: 1, max: 8 },
+  // anime / animation
+  { n: 'Adala News', u: 'https://adala-news.fr/feed/', l: 'fr', all: 1, max: 10 },
+  { n: 'Journal du Japon', u: 'https://www.journaldujapon.com/feed/', l: 'fr', all: 1, max: 6 },
+  { n: 'Google Actu Anime', u: 'https://news.google.com/rss/search?q=anime+saison+OR+%22film+d%27animation%22&hl=fr&gl=FR&ceid=FR:fr', l: 'fr', gn: 1, max: 10 },
+  { n: 'Anime News Network', u: 'https://www.animenewsnetwork.com/news/rss.xml', l: 'en', all: 1, max: 10 },
+  { n: 'Crunchyroll News', u: 'https://cr-news-api-service.prd.crunchyrollsvc.com/v1/en-US/rss', l: 'en', all: 1, max: 10 },
+  { n: 'Cartoon Brew', u: 'https://www.cartoonbrew.com/feed', l: 'en', all: 1, max: 8 },
+  { n: 'Animation Magazine', u: 'https://www.animationmagazine.net/feed/', l: 'en', all: 1, max: 8 },
+  // français : cinéma, séries, critiques, télé
+  { n: 'Cineuropa', u: 'https://cineuropa.org/fr/rss/', l: 'fr', max: 10 },
+  { n: 'Le Bleu du Miroir', u: 'https://www.lebleudumiroir.fr/feed/', l: 'fr' },
+  { n: 'Critikat', u: 'https://www.critikat.com/feed/', l: 'fr', max: 6 },
+  { n: 'Cinematraque', u: 'https://www.cinematraque.com/feed/', l: 'fr' },
+  { n: 'Journal du Geek', u: 'https://www.journaldugeek.com/feed/', l: 'fr', max: 10 },
+  { n: 'Begeek', u: 'https://www.begeek.fr/feed', l: 'fr', max: 6 },
+  { n: 'Geek Junior', u: 'https://www.geekjunior.fr/feed/', l: 'fr', max: 4 },
+  { n: 'Télé-Loisirs', u: 'https://www.programme-tv.net/rss/news.xml', l: 'fr', max: 10 },
+  { n: 'Google Actu Réalisateurs', u: 'https://news.google.com/rss/search?q=r%C3%A9alisateur+OR+r%C3%A9alisatrice+prochain+film&hl=fr&gl=FR&ceid=FR:fr', l: 'fr', gn: 1, max: 10 },
+  // anglais : pros du cinéma, séries, pop culture
+  { n: 'The Wrap', u: 'https://www.thewrap.com/feed/', l: 'en', max: 10 },
+  { n: 'Vulture', u: 'https://feeds.feedburner.com/nymag/vulture', l: 'en', max: 10 },
+  { n: "What's on Netflix", u: 'https://www.whats-on-netflix.com/feed/', l: 'en', max: 12 },
+  { n: 'Decider', u: 'https://decider.com/feed/', l: 'en', max: 8 },
+  { n: 'TV Insider', u: 'https://www.tvinsider.com/feed/', l: 'en', max: 10 },
+  { n: 'CinemaBlend', u: 'https://www.cinemablend.com/rss', l: 'en', max: 10 },
+  { n: 'The Film Stage', u: 'https://thefilmstage.com/feed/', l: 'en', max: 8 },
+  { n: 'No Film School', u: 'https://nofilmschool.com/rss.xml', l: 'en', max: 6 },
+  { n: 'The Direct', u: 'https://thedirect.com/rss', l: 'en', max: 10 },
+  { n: 'CBR', u: 'https://www.cbr.com/feed/', l: 'en', max: 8 },
+  { n: 'Bleeding Cool', u: 'https://bleedingcool.com/feed/', l: 'en', max: 8 },
+  { n: 'ComicBook.com', u: 'https://comicbook.com/feed/rss/', l: 'en', max: 10 },
+  { n: 'Polygon', u: 'https://www.polygon.com/rss/index.xml', l: 'en', max: 6 },
+  { n: 'Gizmodo', u: 'https://gizmodo.com/rss', l: 'en', max: 6 },
+  { n: 'GamesRadar+', u: 'https://www.gamesradar.com/feeds/articletype/news/', l: 'en', max: 6 },
+  { n: 'Collider Films', u: 'https://collider.com/feed/category/movie-news/', l: 'en', max: 8 },
+  // franchises
+  { n: 'Star Wars News Net', u: 'https://www.starwarsnewsnet.com/feed', l: 'en', all: 1, max: 6 },
+  { n: 'TrekMovie', u: 'https://trekmovie.com/feed/', l: 'en', all: 1, max: 6 },
+  { n: 'Winter is Coming', u: 'https://winteriscoming.net/feed/', l: 'en', max: 6 },
+  { n: 'MuggleNet', u: 'https://www.mugglenet.com/feed/', l: 'en', all: 1, max: 5 },
+  { n: 'The Batman Universe', u: 'https://www.thebatmanuniverse.net/feed/', l: 'en', all: 1, max: 5 },
+  { n: 'Inside the Magic', u: 'https://insidethemagic.net/feed/', l: 'en', max: 6 },
   { n: 'Google Actu Séries', u: 'https://news.google.com/rss/search?q=s%C3%A9rie+saison+OR+netflix+OR+%22prime+video%22+OR+disney%2B&hl=fr&gl=FR&ceid=FR:fr', l: 'fr', gn: 1 },
   { n: 'Google Actu Cinéma', u: 'https://news.google.com/rss/search?q=film+cin%C3%A9ma+sortie+OR+bande-annonce&hl=fr&gl=FR&ceid=FR:fr', l: 'fr', gn: 1 }
 ];
@@ -142,12 +189,12 @@ async function buildNews() {
   let all = [];
   for (const s of SOURCES.concat(eventSources())) {
     const xml = await get(s.u); if (!xml) continue;
-    const l = parseRss(xml, s).slice(0, s.gn ? 30 : 20).filter(x => { const t = x.t + ' ' + x.d; return (s.hor || s.ev || CINE.test(t)) && !OFF.test(x.t); });
+    const l = parseRss(xml, s).slice(0, s.gn ? 30 : 20).filter(x => { const t = x.t + ' ' + x.d; return (s.hor || s.ev || s.all || CINE.test(t)) && !OFF.test(x.t); }).slice(0, s.max || 20);
     console.log(`📰 ${s.n}: ${l.length}`); all = all.concat(l);
   }
   const seen = new Set(), weekAgo = Date.now() - 3 * 864e5;
   const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2).slice(0, 7).join(' ');
-  all = all.filter(x => x.ts > weekAgo && x.ts < Date.now() + 36e5).sort((a, b) => b.ts - a.ts).filter(x => { const k = norm(x.t); if (!k || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 300);
+  all = all.filter(x => x.ts > weekAgo && x.ts < Date.now() + 36e5).sort((a, b) => b.ts - a.ts).filter(x => { const k = norm(x.t); if (!k || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 550);
   // traduction des articles anglais (titre + résumé), avec mémoire pour ne pas retraduire.
   // On ne réutilise que les VRAIES traductions (les anciens échecs, où le « français » était resté identique à l'anglais, sont retentés).
   let cache = {}; try { cache = JSON.parse(await readFile('news.json', 'utf8')).tr || {}; } catch (_) {}
