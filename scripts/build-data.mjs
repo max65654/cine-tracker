@@ -371,7 +371,7 @@ async function netflixDay(weekly, prov) {
 }
 /* 🔁 Séries Netflix renouvelées (What's on Netflix : liste tenue à jour à la main par leur rédaction) — relu au plus 1 fois par jour */
 async function wonRenewed(prev) {
-  if (prev && prev.at && Date.now() - Date.parse(prev.at) < 20 * 36e5 && (prev.items || []).length) return prev;
+  if (prev && prev.v === 2 && prev.at && Date.now() - Date.parse(prev.at) < 20 * 36e5 && (prev.items || []).length) return prev; // v2 : notes en français + « tournage prévu »
   let html = '';
   try { const r = await fetch('https://www.whats-on-netflix.com/coming-soon/renewed-netflix-series-2027/', { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', 'Accept-Language': 'en-US,en;q=0.9' }, signal: AbortSignal.timeout(40000) }); if (r.ok) html = await r.text(); } catch (_) {}
   if (!html) { console.warn('⚠️ What\'s on Netflix indisponible'); return prev || null; }
@@ -384,7 +384,13 @@ async function wonRenewed(prev) {
     const hm = head.match(/^(.*?)\s*\(([^)]*)\)\s*$/); const t = (hm ? hm[1] : head).trim(), sea = hm ? hm[2].trim().replace(/^Seasons?\s*/i, '').trim() : '';
     if (!t || t.length < 2 || seen.has(t.toLowerCase())) continue; seen.add(t.toLowerCase());
     const n = note.toLowerCase();
-    const st = /production wrapped|wrapped|filming (has )?wrapped/.test(n) ? 'wrapped' : /confirmed for [a-z]+ \d|release date|confirmed for \w+ \d{1,2}/.test(n) ? 'dated' : /in production|filming|shooting/.test(n) ? 'prod' : /final season/.test(n) ? 'final' : 'renewed';
+    /* « Filming begins in January 2027 » / « Filming from March 2027 » = tournage PRÉVU (pas encore commencé) ;
+       si le mois annoncé est déjà passé, c'est qu'il tourne maintenant */
+    const MO = { january: 0, february: 1, march: 2, april: 3, may: 4, june: 5, july: 6, august: 7, september: 8, october: 9, november: 10, december: 11 };
+    const fut = n.match(/(filming|production|shooting)\s+(begins|starts|start|from|is set to (begin|start)|set to (begin|start)|scheduled|expected to (begin|start))[^.]*?\b(january|february|march|april|may|june|july|august|september|october|november|december|early|mid|late|spring|summer|fall|autumn|winter)?\s*(20\d\d)?/);
+    let planned = false;
+    if (fut) { const mo = fut[6], yr = +(fut[7] || 0); if (yr) { const start = new Date(yr, MO[mo] !== undefined ? MO[mo] : 0, 1); planned = start > new Date(); } else planned = true; }
+    const st = /production wrapped|wrapped|filming (has )?wrapped/.test(n) ? 'wrapped' : /confirmed for [a-z]+ \d|release date|confirmed for \w+ \d{1,2}/.test(n) ? 'dated' : planned ? 'planned' : /in production|filming|shooting/.test(n) ? 'prod' : /final season/.test(n) ? 'final' : 'renewed';
     out.push({ t, s: sea.replace(/\s+and\s+|\s*&\s*/gi, ' et '), n: note.slice(0, 160), st });
   }
   for (const x of out.slice(0, 160)) { const m = await findTmdb(x.t, 'tv'); if (m && m.mt === 'tv') { x.id = m.id; x.p = m.p || ''; x.fr = m.t; } }
@@ -392,7 +398,7 @@ async function wonRenewed(prev) {
   const withN = out.filter(x => x.n);
   for (let i = 0; i < withN.length; i += 25) { const part = withN.slice(i, i + 25); const tr = await gBatch(part.map(x => x.n)).catch(() => null); if (tr) part.forEach((x, k) => { if (tr[k]) x.n = tr[k]; }); await sleep(400); }
   console.log(`🔁 What's on Netflix : ${out.length} séries renouvelées (${out.filter(x => x.id).length} retrouvées sur TMDB)`);
-  return out.length ? { at: new Date().toISOString(), src: "What's on Netflix", items: out } : (prev || null);
+  return out.length ? { v: 2, at: new Date().toISOString(), src: "What's on Netflix", items: out } : (prev || null);
 }
 /* 🌍 Dans combien de pays chaque titre est n°1 / dans le top 10, ses vues dans le monde et ses records (données officielles Netflix) */
 async function netflixWorld() {

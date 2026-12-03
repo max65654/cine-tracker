@@ -6907,6 +6907,8 @@ function labelForStatusKind(k){
   if(k==='news_sequel')return {tag:'📣 Suite annoncée',cls:'sn-renewed',msg:'a une suite ou un spin-off annoncé\u00a0!'};
   if(k==='news_wrap')return {tag:'🎬 Fin de tournage',cls:'sn-renewed',msg:'a terminé son tournage\u00a0!'};
   if(k==='news_shoot')return {tag:'🎥 Tournage lancé',cls:'sn-trailer',msg:'est en tournage\u00a0!'};
+  if(k==='news_planned')return {tag:'🗓️ Tournage prévu',cls:'sn-renewed',msg:'a une date de tournage prévue\u00a0!'};
+  if(k==='news_prod')return {tag:'🎬 En production',cls:'sn-trailer',msg:'est en production : la suite se prépare\u00a0!'};
   if(k==='news_date')return {tag:'📅 Date annoncée',cls:'sn-renewed',msg:'a une date de sortie annoncée\u00a0!'};
   if(k==='news_trailer')return {tag:'🎞️ Bande-annonce',cls:'sn-trailer',msg:'a une nouvelle vidéo dans les actus\u00a0!'};
   if(k==='news_cast')return {tag:'🎭 Casting',cls:'sn-director',msg:'a du nouveau côté casting\u00a0!'};
@@ -16377,7 +16379,7 @@ function loadPlatformDiscover(def){
             else if((!relDate||relDate<=todayS)&&live){relDate='';ann=true;if(c.media_type==='tv'&&c.first_air_date&&c.first_air_date<=todayS)seasonLbl='Nouvelle saison annoncée';}
             else if(!relDate&&!live)relDate='x-drop'; /* sans date ET pas annoncé (rumeur, annulé…) : on écarte */
             if(c._annc&&c.media_type==='tv'&&!ann&&(!relDate||relDate<=todayS)&&!det.annSeason&&!live&&!c._won)relDate='x-drop';
-            if(c._won){var WS={wrapped:'tournage terminé',prod:'en tournage',dated:'date confirmée',final:'dernière saison',renewed:'renouvelée'};if(relDate==='x-drop'||!relDate||relDate<=todayS){relDate='';ann=true;}seasonLbl='Saison '+(c._won.s||'?')+' · '+(WS[c._won.st]||'renouvelée')+' (What\'s on Netflix)';}
+            if(c._won){var WS={wrapped:'tournage terminé',prod:'en production',planned:'tournage prévu',dated:'date confirmée',final:'dernière saison',renewed:'renouvelée'};if(relDate==='x-drop'||!relDate||relDate<=todayS){relDate='';ann=true;}seasonLbl='Saison '+(c._won.s||'?')+' · '+(WS[c._won.st]||'renouvelée')+' (What\'s on Netflix)';}
             return Object.assign({},c,{_score:score,_relDate:relDate,_season:seasonLbl,_ann:ann,_teaser:!!det.teaser&&!(c.media_type==='tv'&&c.first_air_date&&c.first_air_date<=todayS),/* série déjà lancée : ses vieux teasers ne parlent pas de la nouvelle saison */_why:am?('🎭 Avec '+am.name+(am.kind==='month'?' (acteur du mois)':'')):'',overview:c.overview||det.overview||''});
           });
         })).then(function(scored){
@@ -29171,7 +29173,7 @@ if(LOOK38)(function(){
       var d=a[0],N=a[1]||[],TP=a[2]||{};if(!d)return null;
       /* What's on Netflix : renouvellement confirmé par leur liste */
       var won=((TP.won&&TP.won.items)||[]).find(function(x){return x.id&&String(x.id)===String(it.tmdbId);});
-      if(won&&d.status!=='Canceled'){var WS={wrapped:'Tournage terminé',prod:'En tournage',dated:'Date confirmée',final:'Dernière saison confirmée',renewed:'Renouvelée'};
+      if(won&&d.status!=='Canceled'){var WS={wrapped:'Tournage terminé',prod:'En production',planned:'Tournage prévu',dated:'Date confirmée',final:'Dernière saison confirmée',renewed:'Renouvelée'};
         return {v:'✅ Renouvelée',p:97,c:'#2f9e44',sub:'Saison '+(won.s||'suivante')+' confirmée d\'après What\'s on Netflix.',R:[['🔁',WS[won.st]+(won.n?' — '+won.n:'')]]};}
       var now=Date.now(),R=[],t=norm(d.name),to=norm(d.original_name),hits=N.filter(function(x){var n=norm(x.t+' '+(x.d||''));return (t.trim().length>=4&&n.indexOf(t)>=0)||(to.trim().length>=4&&n.indexOf(to)>=0);});
       var ren=hits.find(function(x){var n=norm(x.t);return RENEW.test(n)&&!NOTC.test(n);}),can=hits.find(function(x){var n=norm(x.t);return CANCEL.test(n)&&!NOTC.test(n);});
@@ -31260,7 +31262,7 @@ if(LOOK38)(function(){
   /* ---------------- 🔁 What's on Netflix (lu par le robot) ---------------- */
   var _tops=null;function tops(){return _tops||(_tops=fetch('tops.json?w76='+Math.floor(Date.now()/9e5),{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).catch(function(){_tops=null;return null;}));}
   var WON_URL='https://www.whats-on-netflix.com/coming-soon/renewed-netflix-series-2027/';
-  var WST={wrapped:'tournage terminé',prod:'en tournage',dated:'date confirmée',final:'dernière saison',renewed:'renouvelée'};
+  var WST={wrapped:'tournage terminé',prod:'en production',planned:'tournage prévu',dated:'date confirmée',final:'dernière saison',renewed:'renouvelée'};
   window.CineWon=function(){return tops().then(function(T){return (T&&T.won&&T.won.items)||[];});};
   window.CineWonFor=function(id){return window.CineWon().then(function(L){return L.find(function(x){return x.id&&String(x.id)===String(id);})||null;});};
   function firstSeason(s){var m=String(s||'').match(/\d+/);return m?+m[0]:0;}
@@ -31269,7 +31271,7 @@ if(LOOK38)(function(){
       var S={};try{S=JSON.parse(localStorage.getItem('cineWonSeen')||'{}')||{};}catch(_){}var out=[];
       var mine={};(items||[]).forEach(function(i){if(i.tmdbId&&(i.type==='serie'||i.tmdbType==='tv'))mine[i.tmdbId]={it:i};});(wishlist||[]).forEach(function(w){if(w.tmdbId&&w.tmdbType==='tv'&&!mine[w.tmdbId])mine[w.tmdbId]={w:w};});
       L.forEach(function(x){var m=x.id&&mine[x.id];if(!m)return;var key=x.id+'|'+x.st;if(S[key])return;S[key]=Date.now();
-        var it=m.it,w=m.w,o=it||w,kind=x.st==='wrapped'?'news_wrap':x.st==='prod'?'news_shoot':x.st==='dated'?'news_date':'news_renew';
+        var it=m.it,w=m.w,o=it||w,kind=x.st==='wrapped'?'news_wrap':x.st==='prod'?'news_prod':x.st==='planned'?'news_planned':x.st==='dated'?'news_date':'news_renew';
         var n={id:'won_'+x.id+'_'+x.st,itemId:it?it.id:null,title:o.title,poster:o.poster||'',kind:kind,at:Date.now(),h:'Saison '+(x.s||'?')+' — '+(x.n||WST[x.st]),s:"What's on Netflix",u:WON_URL,tmdbId:x.id,tmdbType:'tv'};
         var ns=firstSeason(x.s);if(it&&ns&&!(wishlist||[]).some(function(ww){return String(ww.tmdbId)===String(x.id)&&(+ww.season||0)>=ns;})){wishlist.unshift({id:Date.now()+Math.floor(Math.random()*999),tmdbId:x.id,tmdbType:'tv',title:it.title,season:ns,poster:it.poster||'',releaseDate:'',confirmStatus:'confirmee',weekly:false,epLabel:'',synopsis:'',hype:3,addedAt:Date.now()});n.added=1;}
         out.push(n);});
@@ -31277,6 +31279,8 @@ if(LOOK38)(function(){
       if(out.length){svW();try{renderWishGrid();}catch(_){}statusNotifs=out.concat(statusNotifs).slice(0,60);svStatusNotifs();try{renderStatusNotifs();}catch(_){}toast('🔁 '+out.length+' info'+(out.length>1?'s':'')+' de renouvellement sur tes séries');
         try{if(typeof ntfyCfg!=='undefined'&&ntfyCfg.on&&typeof ntfySend==='function')ntfySend('🔁 Renouvellements',out.map(function(n){return n.title;}).join(', '),{tags:'tv'});}catch(_){}}
     });}
+  /* une seule fois : les anciennes notifs What's on Netflix (mauvaise étiquette, notes en anglais) sont retirées ; elles reviennent corrigées */
+  try{if(!localStorage.getItem('cineWonFix2')){localStorage.setItem('cineWonFix2','1');var nb0=statusNotifs.length;statusNotifs=statusNotifs.filter(function(n){return String(n.id).indexOf('won_')!==0;});if(statusNotifs.length!==nb0){svStatusNotifs();try{renderStatusNotifs();}catch(_){}}localStorage.removeItem('cineWonSeen');localStorage.removeItem('cineWonDay');}}catch(_){}
   setTimeout(function(){try{wonRadar();}catch(_){}},12000);
 
   /* ---------------- 🔴 FIL EN DIRECT des événements (Comic-Con, CCXP, D23, Tudum, Annecy…) ---------------- */
