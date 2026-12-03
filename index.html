@@ -6113,7 +6113,10 @@ var _bgv=[];
    pas sortie de l'écran ni du cadre de la fiche quand on descend) */
 function bgvSees(w){try{
   if(!w||!document.body.contains(w)||document.hidden)return false;
-  if(w.id==='modal-video-wrap'){var mo=w.closest('.modal-overlay');if(mo&&!mo.classList.contains('show'))return false;var eo=document.getElementById('ep-overlay');if(eo&&eo.classList.contains('show'))return false;}
+  if(w.id==='modal-video-wrap'){var mo=w.closest('.modal-overlay');if(mo&&!mo.classList.contains('show'))return false;var eo=document.getElementById('ep-overlay');if(eo&&eo.classList.contains('show'))return false;
+    /* onglet « Épisodes » de la fiche ouvert : tu notes tes épisodes, la bande-annonce attend (elle ne part que sur « Infos », quand tu la vois) */
+    var mt=(mo||document).querySelector('.modal-tab.active');if(mt&&mt.dataset.tab==='episodes')return false;
+    if((mo||document).querySelector('.ep-row:focus-within,.ep-list:focus-within'))return false;}
   if(w.id==='sc-video-wrap'&&document.querySelector('.modal-overlay.show'))return false;
   var tro=document.getElementById('trailer-overlay');if(tro&&tro.classList.contains('show'))return false;
   var r=w.getBoundingClientRect();if(r.width<2||r.height<2)return false;
