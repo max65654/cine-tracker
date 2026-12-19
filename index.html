@@ -21835,7 +21835,7 @@ var STR16_OUTST={en_cours:1,a_voir:1,en_pause:1};
 function str16Plan(o){o=o||{};var prog=o.prog||function(){};
   var P={inFilm:[],inProg:[],inEps:[],inAdd:[],outAdd:[],outFilm:[],outEps:[],pairs:[],nolink:0};
   return str16Lib(o.full?0:60000).then(function(lib){var K=STR16C.k,X=str16Index();
-    var S=Object.keys(lib).map(function(id){return lib[id];}).filter(function(x){if(!x||!/^tt\d+$/.test(x._id)||(x.type!=='movie'&&x.type!=='series'))return false;var s=x.state||{};
+    var S=Object.keys(lib).map(function(id){return lib[id];}).filter(function(x){if(!x||!/^tt\d+$/.test(x._id)||(x.type!=='movie'&&x.type!=='series'))return false;if(stp20Other(x))return false;   /* 👥 regardé par Clément (ou un autre compte) sur ton Stremio */var s=x.state||{};
       return !x.removed||(s.timesWatched>0||s.flaggedWatched>0||!!s.watched||(s.timeOffset||0)>=180000);});
     prog('Je retrouve tes titres Stremio',0,S.length);
     return str16Pool(S,5,function(x){return str16Find(x._id,x.type).then(function(m){x._m=m;});},function(d,n){prog('Je retrouve tes titres Stremio',d,n);}).then(function(){
@@ -21964,8 +21964,8 @@ function str16Draw(o,view){var B=o.querySelector('#str16-b');if(!B)return;if(o._
   B.querySelector('#str16-auto').onchange=function(){STR16C.auto=this.checked;str16SvC();};
   B.querySelector('#str16-adds').onchange=function(){STR16C.adds=this.checked;str16SvC();};
   B.querySelector('#str16-reset').onclick=function(e){e.preventDefault();if(!confirm('Tout revérifier : je reproposerai tout ce qui diffère entre Stremio et Ciné Tracker (rien n\'est effacé). On y va ?'))return;STR16C.k={};STR16C.m={};str16SvC();str16Preview(o,true);};
-  str16Lib(30000).then(function(lib){var st=B.querySelector('#str16-st');if(!st)return;var L=Object.keys(lib).map(function(k){return lib[k];});
-    var inLib=L.filter(function(x){return !x.removed&&(x.type==='movie'||x.type==='series');}),cw=L.filter(function(x){var s=x.state||{};return x.type!=='other'&&(!x.removed||x.temp)&&(s.timeOffset||0)>0;}).sort(function(a,b){return String((b.state||{}).lastWatched||'').localeCompare(String((a.state||{}).lastWatched||''));});
+  stp20LoadOthers(true).then(function(){return str16Lib(30000);}).then(function(lib){var st=B.querySelector('#str16-st');if(!st)return;var L=Object.keys(lib).map(function(k){return lib[k];});
+    var inLib=L.filter(function(x){return !x.removed&&(x.type==='movie'||x.type==='series');}),cw=L.filter(function(x){var s=x.state||{};return x.type!=='other'&&(!x.removed||x.temp)&&(s.timeOffset||0)>0&&!stp20Other(x);})   /* 👥 pas ce que Clément regarde */.sort(function(a,b){return String((b.state||{}).lastWatched||'').localeCompare(String((a.state||{}).lastWatched||''));});
     st.innerHTML='📚 Bibliothèque Stremio : <b>'+inLib.length+'</b> titre'+(inLib.length>1?'s':'')+' ('+inLib.filter(function(x){return x.type==='series';}).length+' séries)'+(cw.length?' · ▶️ <b>'+cw.length+'</b> en cours':'');
     var C=B.querySelector('#str16-cw');if(C&&cw.length){C.innerHTML='<div class="str16-cwh">▶️ Tu en es là sur Stremio</div><div class="str16-cwl">'+cw.slice(0,12).map(function(x,i){var s=x.state||{},pc=s.duration?Math.min(100,Math.round(s.timeOffset/s.duration*100)):0,mv=String(s.video_id||'').match(/:(\d+):(\d+)$/);
       return '<button class="str16-cwi" type="button" data-cw="'+i+'"><span class="str16-cwp">'+(str16Poster(x.poster)?'<img src="'+esc(x.poster)+'" alt="" loading="lazy">':'🎬')+'<i style="width:'+pc+'%"></i></span><b>'+esc(x.name||'')+'</b><small>'+(mv?'S'+mv[1]+' · ép. '+mv[2]+' · ':'')+str16Dur(s.timeOffset)+(s.duration?' / '+str16Dur(s.duration):'')+'</small></button>';}).join('')+'</div>';
@@ -31908,7 +31908,35 @@ function stp20Close(fromBack){var o=STP20.o;if(!o||o.style.display==='none')retu
   try{if(str16On()){STR16.libAt=0;str16Auto();}}catch(_){}}
 /* pendant que tu regardes, la synchro Stremio attend la fermeture (pas de carte « note l'épisode » ni de fête en plein film) */
 (function(){var oA=str16Auto;str16Auto=function(){if(document.documentElement.classList.contains('stp20-on'))return;return oA.apply(this,arguments);};})();
-window.CineStremio={open:stp20Open,close:stp20Close};
+/* 👥 SÉANCES DU LECTEUR (demandé le 19/12/2026) : Clément regarde sur TON compte Stremio, mais ce qu'il regarde ne doit pas
+   arriver dans TON tracker (« En cours », « Vu », épisodes). Chaque compte note quand son lecteur est ouvert (début, toutes
+   les 2 min, fin) ; c'est sauvegardé en ligne avec le reste du compte. Ton compte (admin) lit les séances des autres comptes
+   et la synchro Stremio ignore tout ce que Stremio a enregistré pendant ces séances. Dans l'autre sens rien ne change :
+   le tracker n'écrit jamais par-dessus ce que Clément a regardé dans Stremio. */
+var STP20_LOG='cineStremioPlays';
+function stp20LogGet(){try{var L=JSON.parse(localStorage.getItem(STP20_LOG)||'[]');return Array.isArray(L)?L:[];}catch(_){return [];}}
+function stp20LogMark(start){var L=stp20LogGet(),now=Date.now(),x=null;
+  if(start){x={a:now,b:now,tt:((String(STP20.U&&STP20.U.web||'')).match(/\/(tt\d+)/)||[])[1]||''};L.push(x);STP20.la=now;}
+  else{for(var i=L.length-1;i>=0;i--)if(L[i]&&L[i].a===STP20.la){x=L[i];break;}if(!x)return;x.b=now;}
+  L=L.filter(function(z){return z&&now-(+z.b||+z.a||0)<60*864e5;}).slice(-400);
+  try{localStorage.setItem(STP20_LOG,JSON.stringify(L));}catch(_){}}
+(function(){var oO=stp20Open,oC=stp20Close;
+  stp20Open=function(U,title){var o=STP20.o,was=!!(o&&o.style.display!=='none');var r=oO.apply(this,arguments);
+    if(!(STP20.o&&STP20.o.style.display!=='none'))return r;
+    if(was)stp20LogMark(false);stp20LogMark(true);clearInterval(STP20.hb);STP20.hb=setInterval(function(){stp20LogMark(false);},12e4);return r;};
+  stp20Close=function(){var o=STP20.o;if(o&&o.style.display!=='none'){stp20LogMark(false);clearInterval(STP20.hb);}return oC.apply(this,arguments);};})();
+STP20.others=[];STP20.oAt=0;
+function stp20LoadOthers(force){var f=window.CineCloudPeek;if(typeof f!=='function')return Promise.resolve();
+  if(!force&&STP20.oAt&&Date.now()-STP20.oAt<3e4)return Promise.resolve();
+  return Promise.resolve().then(function(){return f(STP20_LOG);}).then(function(M){var all=[],now=Date.now();
+    Object.keys(M||{}).forEach(function(u){var L=[];try{L=JSON.parse(M[u])||[];}catch(_){}
+      (Array.isArray(L)?L:[]).forEach(function(p){var a=+(p&&p.a);if(!a)return;var b=+p.b||a;if(now-b<6e5)b=Math.max(b,now);all.push({a:a,b:b});});});
+    STP20.others=all;STP20.oAt=now;}).catch(function(){});}
+/* une entrée de ta bibliothèque Stremio a-t-elle été regardée pendant une séance d'un autre compte ? */
+function stp20Other(x){var O=STP20&&STP20.others;if(!O||!O.length||!x)return false;var t=Date.parse((x.state||{}).lastWatched||'')||0;if(!t)return false;
+  for(var i=0;i<O.length;i++){if(t>=O[i].a-6e4&&t<=O[i].b+18e4)return true;}return false;}
+(function(){var oP=str16Plan;str16Plan=function(o){var self=this,args=arguments;return stp20LoadOthers(!!(o&&o.fresh)).then(function(){return oP.apply(self,args);});};})();
+window.CineStremio={open:stp20Open,close:stp20Close,plan:function(o){return str16Plan(o);}};
 /* branchements : la pastille des fiches, « Pour toi », « Reprendre »… ouvrent maintenant le lecteur intégré ;
    plus rien n'envoie vers l'appli Stremio ou un onglet Stremio Web : tout s'ouvre ici, dans le tracker (demandé le 18/12/2026),
    même si un ancien choix « toujours l'appli » est resté sur l'appareil (str15Go) */
@@ -32035,6 +32063,11 @@ str16BtnLbl=function(b){var c=b&&b._s16;if(!c)return;var x=c.tt&&STR16.lib&&STR1
   }
   /* --- Synchro : chaque clé « cine… » = 1 document (découpé si trop gros) --- */
   function kvCol(uid){return db.collection('users').doc(uid).collection('kv');}
+  /* 👥 lecteur Stremio : l'admin lit une clé (les séances du lecteur) chez les autres comptes, pour que SA synchro ignore ce qu'ils ont regardé */
+  window.CineCloudPeek=function(k){if(!db||!isAdmin())return Promise.resolve({});var my=me&&me.uid;
+    return db.collection('users').get().then(function(qs){var ids=[];qs.forEach(function(d){if(d.id!==my)ids.push(d.id);});
+      return Promise.all(ids.map(function(id){return kvCol(id).doc(k).get().then(function(d){return d.exists?[id,(d.data()||{}).v]:null;},function(){return null;});}));
+    }).then(function(a){var o={};(a||[]).forEach(function(p){if(p&&typeof p[1]==='string')o[p[0]]=p[1];});return o;});};
   var CH=800000;
   function pullAll(uid){
     return kvCol(uid).get().then(function(qs){
