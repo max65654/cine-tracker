@@ -62,6 +62,40 @@ self.addEventListener('notificationclick',function(e){e.notification.close();var
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function(l){for(var i=0;i<l.length;i++){if('focus' in l[i])return l[i].focus();}return self.clients.openWindow(url);}));});
 /* ---------- 🔔 vérification en arrière-plan (Android, appli installée) : actus de ta liste + tops ---------- */
 function nnorm(s){return ' '+String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim()+' ';}
+/* NA19 début */
+/* 📰 une actu parle-t-elle VRAIMENT de ce titre ? (même règle que NA19 dans index.html : pas d'homonyme, de spin-off, de suite, de jeu vidéo…) */
+function naN(s){return ' '+String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim()+' ';}
+function naDe(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'');}
+var NA_SPIN_B=/(?:spin off|spinoff|derive|derivee|prequel|prequelle|remake|reboot|univers|universe|franchise|createurs?|creators?)(?: de| du| d| des| of| to| a)?(?: la| le| l| les| the)? $/,
+    NA_SEQ_B=/(?:suite|sequel)(?: de| du| d| of| to)?(?: la| le| l| les| the)? $/,
+    NA_AFTER=/^ (?:spin off|spinoff|prequel|sequel|remake|reboot|universe|univers|franchise|and the |et l |et la |et le |et les |presents|origins|legacy|academy|mexico|chronicles|shop |store |boutique |experience|studio tour|exhibition|exposition)/,
+    NA_PERSON_B=/(?:actrice|acteur|actor|actress|star|vedette|realisateur|realisatrice|director|compositeur|composer|producteur|productrice|producer|scenariste|interprete)(?: de| du| d| des| of)?(?: la| le| l| les| the)? $/,
+    NA_SER_B=/(?:serie|series|show|saison \d+|season \d+)(?: tele| tv)?(?: de| du| d| of)?(?: la| le| l| the)? $/,
+    NA_SER_A=/^ (?:la serie|serie|series|show|tv show|saison \d|season \d|s\d+ |episode)/,
+    NA_FILM_B=/(?:film|films|movie|movies|long metrage)(?: de| du| d| of)?(?: la| le| l| the)? $/,
+    NA_FILM_A=/^ (?:le film|les films|film|films|movie|movies|au cinema|the movie)/,
+    NA_NUM_A=/^ (?:[2-9]|ii|iii|iv|vi|vii|viii|ix|part (?:two|three|four|ii|iii|iv|[2-9])|partie [2-9]|deuxieme partie|troisieme partie|chapitre [2-9]|chapter [2-9]) /,
+    NA_MEDIA=/jeux? video|video ?games?|\blego\b|broadway|comedie musicale|\bmusical\b|piece de theatre|theme park|parc d attractions?|\bfunko\b/;
+/* e = {k: nom normalisé, t: ton titre, s: true série / false film / null inconnu, caps: titre écrit EN MAJUSCULES (FROM)} */
+function naAbout(x,e){
+  if(!x||!e||!e.k)return false;
+  var W=e.k.trim().split(' '),re=new RegExp('(^|[^A-Za-z0-9])('+W.join('[^A-Za-z0-9]+')+')(?=[^A-Za-z0-9]|$)','gi'),
+      H=[x.t,x.o].filter(Boolean),numEnd=/(?:\d|\bii+|\biv|\bvi*)$/.test(e.k.trim());
+  for(var h=0;h<H.length;h++){var hd=naDe(H[h]),m;re.lastIndex=0;
+    while((m=re.exec(hd))){var pos=m.index+m[1].length,end=pos+m[2].length,c=hd.charAt(pos),pre=hd.slice(Math.max(0,pos-2),pos);
+      /* écrit comme un titre : « the body positivity » n'est pas The Body ; « From… » n'est pas FROM */
+      if(e.caps?m[2]!==m[2].toUpperCase():!(/[A-Z0-9]/.test(c)||/[«"“'‘]/.test(pre)))continue;
+      var before=naN(hd.slice(Math.max(0,pos-48),pos)),after=naN(hd.slice(end,end+48));
+      if(NA_SPIN_B.test(before)||NA_PERSON_B.test(before)||NA_AFTER.test(after))continue;  /* « l'actrice de Harry Potter … » parle d'elle */                       /* spin-off, série dérivée, pièce « … et l'Enfant maudit » */
+      if(e.s===true&&(NA_FILM_B.test(before)||NA_FILM_A.test(after)))continue;      /* « les films Harry Potter » ≠ la série */
+      if(e.s===false&&(NA_SER_B.test(before)||NA_SER_A.test(after)||NA_SEQ_B.test(before)||(!numEnd&&NA_NUM_A.test(after))))continue; /* la série, ou la suite (Dune 3) */
+      if(NA_MEDIA.test(naN(hd.slice(0,pos)+' '+hd.slice(end))))continue;            /* jeu vidéo, LEGO, comédie musicale… */
+      return true;}}
+  return false;}
+function swNaMine(x,NA){var h=naN((x.t||'')+' '+(x.o||''));for(var i=0;i<NA.length;i++){var e=NA[i];if(h.indexOf(' '+e.k+' ')>=0&&naAbout(x,{k:e.k,t:e.t,s:e.s,caps:e.c}))return e.t;}return '';}
+/* NA19 fin */
+/* 🙈 zéro spoiler « Avengers: Doomsday » jusqu'au lundi 21/12/2026 14h15 : aucune actu du film (ni Marvel) en notification */
+function zs21Bad(x,now){if(!x||now>=new Date(2026,11,21,14,15).getTime())return false;var s=String((x.t||'')+' '+(x.o||'')+' '+(x.d||'')+' '+(x.u||'')).toLowerCase();try{s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');}catch(_){}return /doomsday|secret ?wars|fatalis|\bdoom\b|avengers|\bmarvel\b|\bmcu\b|\brusso\b|downey|kevin feige|x-men|fantastic four|quatre fantastiques|thunderbolts|spider-man|wakanda|\bloki\b|\bthor\b|captain america|black panther|deadpool|wolverine|sorcier supreme|doctor strange|docteur strange/.test(s);}
 var NIMP=/renouvel|renew|annul|cancel|date de sortie|release date|bande[- ]annonce|trailer|teaser|saison \d|season \d|premi[eè]res? images|first look|casting|rejoint|joins|officiel|official|confirm/i;
 var NPN={netflix:'Netflix',prime:'Prime Video',disney:'Disney+',canal:'Canal+',max:'Max',apple:'Apple TV+',paramount:'Paramount+',tf1:'TF1+',m6:'M6+'};
 function bgNotify(){
@@ -76,7 +110,7 @@ function bgNotify(){
       (C.news||C.ntNews)?fetch(base+'news.json?bg='+now).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}):null,
       (C.tops||C.ntTops)?fetch(base+'tops.json?bg='+now).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}):null
     ]).then(function(a){var N=a[0],J=a[1],n=0;
-      if(N)(N.items||[]).filter(function(x){return x.ts>now-20*36e5;}).forEach(function(x){var t=nnorm(x.t+' '+(x.d||'')),hit='';for(var k in C.titles){if(t.indexOf(' '+k+' ')>=0){hit=C.titles[k];break;}}
+      if(N)(N.items||[]).filter(function(x){return x.ts>now-20*36e5;}).forEach(function(x){if(zs21Bad(x,now))return;var hit='';if(C.na&&C.na.length)hit=swNaMine(x,C.na);else{var t=nnorm(x.t+' '+(x.d||''));for(var k in C.titles){if(t.indexOf(' '+k+' ')>=0){hit=C.titles[k];break;}}}
         if(!hit||!(NIMP.test(x.t)||(x.k||[]).indexOf('officiel')>=0||(x.k||[]).indexOf('ba')>=0))return;var key='nw_'+(x.u||x.t).slice(-120);if(S[key]||n>=4)return;S[key]=now;n++;send('📰 '+hit,x.t,key,C.news,C.ntNews,'newspaper');});
       if(J)Object.keys(J.prov||{}).forEach(function(pl){var P=J.prov[pl];if(pl==='netflix'||!P||P.src!=='jw')return;['tv','films'].forEach(function(cat){(P[cat]||[]).forEach(function(x,i){var key=x.mt+'_'+x.id,title=C.keys[key];if(!title)return;var r=x.r||i+1;
         var kk='tp_'+day+'_'+pl+'_'+key+'_'+(r===1?'1':'in');if(S[kk]||(r!==1&&S['tp_'+day+'_'+pl+'_'+key+'_1'])||n>=6)return;S[kk]=now;n++;

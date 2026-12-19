@@ -2201,6 +2201,113 @@ document.addEventListener('error',function(e){var t=e.target;if(!t||t.tagName!==
     +'@media (hover:none){html body{background-attachment:scroll!important}}';
   document.head.appendChild(st);
 })();</script>
+<script>/* ====== 🙈 ZS21 · ZÉRO SPOILER « Avengers: Doomsday » jusqu'au lundi 21/12/2026 à 14h15 (l'heure de ta séance) ======
+   Demandé le 18/12/2026. Jusque-là :
+   - tout ce qui parle du film est flouté (cartes, fiche entière, bande-annonce coupée) et ne s'ouvre pas,
+     même si tu cliques dessus par erreur : le flou ne s'enlève pas ;
+   - les actus et vidéos Marvel / Avengers disparaissent des Actus, des « nouvelles infos » et des notifications.
+   À 14h15 lundi tout s'arrête tout seul (rien à faire, rien à recharger).
+   Placé tôt dans la page : il filtre news.json avant que les autres modules ne le lisent. ====== */
+(function(){
+  var END=new Date(2026,11,21,14,15).getTime();
+  if(Date.now()>=END)return;
+  function on(){return Date.now()<END;}
+  function nz(s){s=String(s||'').toLowerCase();try{s=s.normalize('NFD').replace(/[̀-ͯ]/g,'');}catch(_){}return s;}
+  /* ce qui parle du film (flouté partout) */
+  var HIT=/doomsday|secret ?wars|avengers\s*[:\-–—]?\s*[56]\b|(?:doctor|docteur|dr\.?)\s*doom\b|von doom|fatalis/;
+  /* en plus, dans les actus et vidéos : tout le Marvel du moment (les articles en parlent sans le nommer) */
+  var NEWS=/\bdoom\b|avengers|\bmarvel\b|\bmcu\b|\brusso\b|downey|kevin feige|x-men|fantastic four|quatre fantastiques|thunderbolts|spider-man|wakanda|\bloki\b|\bthor\b|captain america|black panther|deadpool|wolverine|sorcier supreme|doctor strange|docteur strange/;
+  function hit(s){return !!s&&on()&&HIT.test(nz(s));}
+  function newsBad(){var s=nz([].join.call(arguments,' '));return HIT.test(s)||NEWS.test(s);}
+  function newsCut(j){
+    if(!j||typeof j!=='object'||!on())return j;
+    try{
+      if(Array.isArray(j.items))j.items=j.items.filter(function(x){return !(x&&newsBad(x.t,x.o,x.d,x.u));});
+      if(Array.isArray(j.yt))j.yt=j.yt.filter(function(x){return !(x&&newsBad(x.t,x.d,x.ch,x.h));});
+      if(Array.isArray(j.ytx))j.ytx=j.ytx.filter(function(x){return !(x&&newsBad(x.q,x.t,x.ch));});
+      if(j.tr&&typeof j.tr==='object')Object.keys(j.tr).forEach(function(k){var x=j.tr[k]||{};if(newsBad(k,x.t,x.o,x.d))delete j.tr[k];});
+    }catch(_){}
+    return j;}
+  try{var oj=Response.prototype.json;Response.prototype.json=function(){var u=this.url||'',p=oj.apply(this,arguments);return u.indexOf('news.json')<0?p:p.then(newsCut);};}catch(_){}
+
+  /* ---------- le flou ---------- */
+  var LOCK='zs21-lock',
+      OVS='.modal,[role=dialog],.nf45-pvo,.soc-box',                      /* fiches et fenêtres */
+      HEADS='h1,h2,h3,[class*="title"],[class*="-pvt"],[class*="-tt"]',   /* leur titre */
+      CLOSE='.modal-close,.nf45-x,[class*="close"],[data-a="x"],[data-k="x"],[aria-label="Fermer"],[title^="Fermer"]',
+      CARDS=['.movie-card','.nw41','.f41-i','.uv-it','.uv-nd','[data-id]','[data-k]','[data-uvk]','li','article','a[href]','[role=button]','button','figure','[class*="card"]','[class*="tile"]'],
+      MANY='li,article,a[href],.movie-card',
+      SKIP={SCRIPT:1,STYLE:1,NOSCRIPT:1,TEXTAREA:1,TEMPLATE:1};
+  var st=document.createElement('style');st.id='zs21-css';
+  st.textContent='.zs21-lock{filter:blur(16px) saturate(.5)!important;cursor:not-allowed!important;-webkit-user-select:none!important;user-select:none!important}'
+    +'.zs21-lock *{pointer-events:none!important}'
+    +'#zs21-toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483600;max-width:min(92vw,460px);padding:11px 16px;border-radius:14px;background:#1d1433;color:#fff;font:600 .9rem/1.35 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);text-align:center;pointer-events:none;transition:opacity .25s}';
+  (document.head||document.documentElement).appendChild(st);
+  var tT=0,tEl=null;
+  function say(){var now=Date.now();if(now-tT<2500)return;tT=now;
+    if(!tEl){tEl=document.createElement('div');tEl.id='zs21-toast';tEl.setAttribute('role','status');}
+    tEl.textContent='🙈 Zéro spoiler sur Avengers : Doomsday jusqu\'à lundi 14h15. Bon film !';tEl.style.opacity='1';
+    if(!tEl.isConnected&&document.body)document.body.appendChild(tEl);
+    clearTimeout(say.t);say.t=setTimeout(function(){tEl.style.opacity='0';},2600);}
+  function kill(root){try{
+    var L=[].slice.call(root.querySelectorAll('iframe,video,audio'));if(root.matches('iframe,video,audio'))L.push(root);
+    L.forEach(function(m){if(m.tagName==='IFRAME'){if(m.getAttribute('src')!=='about:blank')m.setAttribute('src','about:blank');}
+      else{try{m.pause();}catch(_){}if(m.hasAttribute('src')||m.querySelector('source')){m.removeAttribute('src');[].forEach.call(m.querySelectorAll('source'),function(s){s.remove();});try{m.load();}catch(_){}}}});
+  }catch(_){}}
+  function lock(el,why){if(!el||el.nodeType!==1)return;if(!el.classList.contains(LOCK)){el.classList.add(LOCK);el.setAttribute('data-zs21',why);}kill(el);}
+  function unlock(el){el.classList.remove(LOCK);el.removeAttribute('data-zs21');}
+  function ovHit(M){var H=M.querySelector(HEADS);return !!(H&&hit(H.textContent));}
+  /* la fiche du film : tout est flouté sauf la croix pour la fermer */
+  function lockAllBut(M){[].forEach.call(M.children,function(c){if(c.matches(CLOSE))return;if(c.querySelector(CLOSE))lockAllBut(c);else lock(c,'m');});}
+  function cardOf(el){
+    for(var i=0;i<CARDS.length;i++){var c=el.closest(CARDS[i]);
+      if(!c||c===document.body||c.matches(OVS)||(c.parentElement&&c.parentElement.matches(OVS)))continue;
+      if((c.textContent||'').length>1200||c.querySelectorAll(MANY).length>2)continue;
+      return c;}
+    return el;}
+  function onHit(el){
+    if(!el||el.nodeType!==1||!on()||el.closest('.'+LOCK)||el.closest('#zs21-toast'))return;
+    var M=el.closest(OVS);if(M&&ovHit(M)){lockAllBut(M);return;}
+    lock(cardOf(el),'c');}
+  function attrs(e){return (e.getAttribute('alt')||'')+' '+(e.getAttribute('title')||'')+' '+(e.getAttribute('aria-label')||'');}
+  function scan(root){
+    if(!root||!on())return;
+    if(root.nodeType===3){if(root.parentElement&&!SKIP[root.parentElement.tagName]&&hit(root.nodeValue))onHit(root.parentElement);return;}
+    if(root.nodeType!==1||SKIP[root.tagName]||root.id==='zs21-toast')return;
+    var w=document.createTreeWalker(root,4,{acceptNode:function(n){var p=n.parentElement;return p&&!SKIP[p.tagName]?1:2;}}),n;
+    while((n=w.nextNode()))if(n.nodeValue.length>3&&hit(n.nodeValue))onHit(n.parentElement);
+    var A=[].slice.call(root.querySelectorAll('[alt],[title],[aria-label]'));if(root.matches('[alt],[title],[aria-label]'))A.push(root);
+    A.forEach(function(e){if(hit(attrs(e)))onHit(e);});}
+  function still(L){if(hit(L.textContent)||hit(attrs(L)))return true;return [].some.call(L.querySelectorAll('[alt],[title],[aria-label]'),function(e){return hit(attrs(e));});}
+  /* ce qui change dans un bloc flouté : encore le film ? on garde (et on recoupe les vidéos) ; sinon on rend net */
+  function recheck(L){if(!L.isConnected||!L.classList.contains(LOCK))return;
+    if(L.getAttribute('data-zs21')==='m'){var M=L.closest(OVS);
+      if(M&&ovHit(M)){kill(L);return;}
+      var R=M||L;[].forEach.call(R.querySelectorAll('[data-zs21="m"]'),unlock);if(L.classList.contains(LOCK))unlock(L);scan(R);return;}
+    if(still(L)){kill(L);return;}
+    unlock(L);scan(L);}
+  var mo=new MutationObserver(function(ms){if(!on())return end();var re=[];
+    ms.forEach(function(m){var t=m.target,te=t.nodeType===1?t:t.parentElement,L=te&&te.closest('.'+LOCK);
+      if(L&&re.indexOf(L)<0)re.push(L);
+      if(m.type==='childList')[].forEach.call(m.addedNodes,scan);
+      else if(m.type==='characterData')scan(t);
+      else if(m.attributeName==='src'){if(L&&/^(IFRAME|VIDEO|AUDIO|SOURCE)$/.test(t.tagName))kill(L);}
+      else if(hit(attrs(t)))onHit(t);});
+    re.forEach(recheck);});
+  mo.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['src','alt','title','aria-label']});
+  /* un clic (ou un survol, Entrée…) sur ce qui est flouté ne fait rien du tout */
+  var EV=['click','auxclick','dblclick','contextmenu','mouseover','mouseenter','pointerover','pointerenter','focusin','keydown'];
+  function guard(e){if(!on())return;var t=e.target;if(!t||t.nodeType!==1||!t.closest('.'+LOCK))return;
+    if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;
+    e.stopImmediatePropagation();if(/click|contextmenu|keydown/.test(e.type)){e.preventDefault();say();}}
+  EV.forEach(function(k){window.addEventListener(k,guard,true);});
+  function end(){mo.disconnect();EV.forEach(function(k){window.removeEventListener(k,guard,true);});
+    [].forEach.call(document.querySelectorAll('.'+LOCK),unlock);}
+  setTimeout(end,END-Date.now()+500);
+  function all(){scan(document.body);}
+  if(document.body)all();document.addEventListener('DOMContentLoaded',all);window.addEventListener('load',all);
+  window.CineZeroSpoil={hit:hit,say:say,until:END};
+})();</script>
 <script>/* ====== V70 · 🌍 ACTUS 100 % EN FRANÇAIS — tout ce que le robot n'a pas réussi à traduire (titres, résumés, vidéos)
    est traduit EN DIRECT dans le navigateur, par paquets, puis gardé en mémoire sur l'appareil (aucune retraduction).
    Placé tôt dans la page : il s'accroche à la lecture de news.json avant que les pages Actus ne la demandent. ====== */
@@ -3174,6 +3281,56 @@ window.CINE_CLOUD={
 <script>
 (function(){
 'use strict';
+/* 🟣 lecteur Stremio intégré : il passe en premier pour le bouton Retour (stp20Pop, en fin de script) */
+window.addEventListener('popstate',function(e){stp20Pop(e);});
+/* ====== 📰 NA19 · une actu parle-t-elle VRAIMENT de ce titre ? (demandé le 18/12/2026) ======
+   Avant, un article était rattaché à un de tes titres (avec ton affiche) dès que le nom apparaissait quelque part,
+   même dans le résumé : homonymes (« the body positivity »), spin-offs, suites, les films au lieu de la série, jeux vidéo, pièces…
+   Maintenant : le nom doit être dans le TITRE de l'article, écrit comme un titre (majuscule ou guillemets),
+   et rien autour ne doit dire que c'est une autre œuvre. Sert aux Actus (📌), aux notifications et au radar d'annonces.
+   (sw.js a la même règle pour les notifications envoyées quand le tracker est fermé.) */
+function naN(s){return ' '+String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim()+' ';}
+function naDe(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'');}
+var NA_SPIN_B=/(?:spin off|spinoff|derive|derivee|prequel|prequelle|remake|reboot|univers|universe|franchise|createurs?|creators?)(?: de| du| d| des| of| to| a)?(?: la| le| l| les| the)? $/,
+    NA_SEQ_B=/(?:suite|sequel)(?: de| du| d| of| to)?(?: la| le| l| les| the)? $/,
+    NA_AFTER=/^ (?:spin off|spinoff|prequel|sequel|remake|reboot|universe|univers|franchise|and the |et l |et la |et le |et les |presents|origins|legacy|academy|mexico|chronicles|shop |store |boutique |experience|studio tour|exhibition|exposition)/,
+    NA_PERSON_B=/(?:actrice|acteur|actor|actress|star|vedette|realisateur|realisatrice|director|compositeur|composer|producteur|productrice|producer|scenariste|interprete)(?: de| du| d| des| of)?(?: la| le| l| les| the)? $/,
+    NA_SER_B=/(?:serie|series|show|saison \d+|season \d+)(?: tele| tv)?(?: de| du| d| of)?(?: la| le| l| the)? $/,
+    NA_SER_A=/^ (?:la serie|serie|series|show|tv show|saison \d|season \d|s\d+ |episode)/,
+    NA_FILM_B=/(?:film|films|movie|movies|long metrage)(?: de| du| d| of)?(?: la| le| l| the)? $/,
+    NA_FILM_A=/^ (?:le film|les films|film|films|movie|movies|au cinema|the movie)/,
+    NA_NUM_A=/^ (?:[2-9]|ii|iii|iv|vi|vii|viii|ix|part (?:two|three|four|ii|iii|iv|[2-9])|partie [2-9]|deuxieme partie|troisieme partie|chapitre [2-9]|chapter [2-9]) /,
+    NA_MEDIA=/jeux? video|video ?games?|\blego\b|broadway|comedie musicale|\bmusical\b|piece de theatre|theme park|parc d attractions?|\bfunko\b/;
+/* e = {k: nom normalisé, t: ton titre, s: true série / false film / null inconnu, caps: titre écrit EN MAJUSCULES (FROM)} */
+function naAbout(x,e){
+  if(!x||!e||!e.k)return false;
+  var W=e.k.trim().split(' '),re=new RegExp('(^|[^A-Za-z0-9])('+W.join('[^A-Za-z0-9]+')+')(?=[^A-Za-z0-9]|$)','gi'),
+      H=[x.t,x.o].filter(Boolean),numEnd=/(?:\d|\bii+|\biv|\bvi*)$/.test(e.k.trim());
+  for(var h=0;h<H.length;h++){var hd=naDe(H[h]),m;re.lastIndex=0;
+    while((m=re.exec(hd))){var pos=m.index+m[1].length,end=pos+m[2].length,c=hd.charAt(pos),pre=hd.slice(Math.max(0,pos-2),pos);
+      /* écrit comme un titre : « the body positivity » n'est pas The Body ; « From… » n'est pas FROM */
+      if(e.caps?m[2]!==m[2].toUpperCase():!(/[A-Z0-9]/.test(c)||/[«"“'‘]/.test(pre)))continue;
+      var before=naN(hd.slice(Math.max(0,pos-48),pos)),after=naN(hd.slice(end,end+48));
+      if(NA_SPIN_B.test(before)||NA_PERSON_B.test(before)||NA_AFTER.test(after))continue;  /* « l'actrice de Harry Potter … » parle d'elle */                       /* spin-off, série dérivée, pièce « … et l'Enfant maudit » */
+      if(e.s===true&&(NA_FILM_B.test(before)||NA_FILM_A.test(after)))continue;      /* « les films Harry Potter » ≠ la série */
+      if(e.s===false&&(NA_SER_B.test(before)||NA_SER_A.test(after)||NA_SEQ_B.test(before)||(!numEnd&&NA_NUM_A.test(after))))continue; /* la série, ou la suite (Dune 3) */
+      if(NA_MEDIA.test(naN(hd.slice(0,pos)+' '+hd.slice(end))))continue;            /* jeu vidéo, LEGO, comédie musicale… */
+      return true;}}
+  return false;}
+var _naI=null,_naK='';
+function naIndex(){var it=[],wl=[];try{it=items||[];}catch(_){}try{wl=wishlist||[];}catch(_){}
+  var key=it.length+':'+wl.length+':'+(it[0]&&it[0].title)+':'+(wl[0]&&wl[0].title);if(_naI&&_naK===key)return _naI;_naK=key;
+  var out=[],seen={};
+  function add(o,isW){if(!o||!o.title)return;var s=o.type==='serie'||o.tmdbType==='tv';
+    [o.title,o.originalTitle,o.titleLatin].forEach(function(n){var raw=String(n||'').trim(),k=naN(raw).trim();if(k.replace(/ /g,'').length<4||seen[k+'|'+o.title])return;seen[k+'|'+o.title]=1;
+      out.push({k:k,t:o.title,s:s,caps:raw.length>=3&&/[A-Z]/.test(raw)&&raw===raw.toUpperCase(),it:isW?null:o,w:isW?o:null,locked:!!o.locked});});}
+  it.forEach(function(o){add(o,false);});wl.forEach(function(o){add(o,true);});
+  out.sort(function(a,b){return b.k.length-a.k.length;});   /* le nom le plus long d'abord */
+  return _naI=out;}
+function naMine(x,opt){if(!x)return null;var h=naN((x.t||'')+' '+(x.o||'')),I=naIndex();
+  for(var i=0;i<I.length;i++){var e=I[i];if(opt&&opt.noLocked&&e.locked)continue;if(h.indexOf(' '+e.k+' ')>=0&&naAbout(x,e))return e;}
+  return null;}
+window.CineNA={mine:naMine,about:naAbout,index:naIndex};
 var TMDB='7b414afa4f9c5e683e830f4ed503579f';
 var SK='cineItems',WK='cineWish',EK='cineEps',PK='cinePlanned',TK='cineTop',SGK='cineSagas',PINNED='cinePins',THEME='cineDark',MK='cineMarathons',GOK='cineGenreOrder';
 
@@ -21812,7 +21969,7 @@ function str16Draw(o,view){var B=o.querySelector('#str16-b');if(!B)return;if(o._
     st.innerHTML='📚 Bibliothèque Stremio : <b>'+inLib.length+'</b> titre'+(inLib.length>1?'s':'')+' ('+inLib.filter(function(x){return x.type==='series';}).length+' séries)'+(cw.length?' · ▶️ <b>'+cw.length+'</b> en cours':'');
     var C=B.querySelector('#str16-cw');if(C&&cw.length){C.innerHTML='<div class="str16-cwh">▶️ Tu en es là sur Stremio</div><div class="str16-cwl">'+cw.slice(0,12).map(function(x,i){var s=x.state||{},pc=s.duration?Math.min(100,Math.round(s.timeOffset/s.duration*100)):0,mv=String(s.video_id||'').match(/:(\d+):(\d+)$/);
       return '<button class="str16-cwi" type="button" data-cw="'+i+'"><span class="str16-cwp">'+(str16Poster(x.poster)?'<img src="'+esc(x.poster)+'" alt="" loading="lazy">':'🎬')+'<i style="width:'+pc+'%"></i></span><b>'+esc(x.name||'')+'</b><small>'+(mv?'S'+mv[1]+' · ép. '+mv[2]+' · ':'')+str16Dur(s.timeOffset)+(s.duration?' / '+str16Dur(s.duration):'')+'</small></button>';}).join('')+'</div>';
-      C.querySelectorAll('[data-cw]').forEach(function(b){b.onclick=function(){var x=cw[+b.dataset.cw],s=x.state||{},p='detail/'+x.type+'/'+encodeURIComponent(x._id)+((s.video_id&&(s.timeOffset||0)>0)?'/'+encodeURIComponent(s.video_id):'');var U={app:'stremio:///'+p,web:'https://web.stremio.com/#/'+p,ok:1};str17App(U);};});}
+      C.querySelectorAll('[data-cw]').forEach(function(b){b.onclick=function(){var x=cw[+b.dataset.cw],s=x.state||{},p='detail/'+x.type+'/'+encodeURIComponent(x._id)+((s.video_id&&(s.timeOffset||0)>0)?'/'+encodeURIComponent(s.video_id):'');var U={app:'stremio:///'+p,web:'https://web.stremio.com/#/'+p,ok:1};str17App(U,x.name);};});}
   }).catch(function(e){var st=B.querySelector('#str16-st');if(st)st.textContent='⚠️ '+(e&&e.message==='off'?'Session terminée, reconnecte-toi':str16ErrFr(e));if(!str16On())str16Draw(o);});
   str16Preview(o,view==='full');}
 function str16BindLogin(o,B){var f=B.querySelector('#str16-f'),err=B.querySelector('#str16-err');
@@ -21899,7 +22056,7 @@ function str16Card(o,c){var box=o.querySelector('#str16-lib');if(!box)return;
     if((s.timeOffset||0)>0)h+='<div class="str16-cl">▶️ En cours sur Stremio : '+(mv?'S'+mv[1]+' · ép. '+mv[2]+' · ':'')+str16Dur(s.timeOffset)+(s.duration?' / '+str16Dur(s.duration):'')+' <button class="soc-btn2 str16-sm" data-a="play" type="button">Reprendre</button></div>';
     box.innerHTML=h;
     box.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a;
-      if(a==='play'){var p='detail/'+x.type+'/'+encodeURIComponent(x._id)+(s.video_id?'/'+encodeURIComponent(s.video_id):'');var U2={app:'stremio:///'+p,web:'https://web.stremio.com/#/'+p,ok:1};o.remove();str17App(U2);return;}
+      if(a==='play'){var p='detail/'+x.type+'/'+encodeURIComponent(x._id)+(s.video_id?'/'+encodeURIComponent(s.video_id):'');var U2={app:'stremio:///'+p,web:'https://web.stremio.com/#/'+p,ok:1};o.remove();str17App(U2,x.name);return;}
       b.disabled=true;var kk=str16KK(c.tt),st=c.type==='tv'?'series':'movie',it=null;try{it=str16Index().C[c.type+'_'+c.id]||null;}catch(_){}
       var pr,mu={};
       if(a==='rm'){kk.o=1;str16Mut(mu,c.tt,x,st,c.title,function(r){r.removed=true;});pr=str16Flush(mu).then(function(){toast('➖ Retiré de ta bibliothèque Stremio');});}
@@ -22149,7 +22306,7 @@ function in18Card(x){var o=IN18C[x.k];if(!o)return '';var title=o.frt&&o.frt!==o
     +'<small>'+in18Flag(o.cc)+' '+esc(IN18_PAYS[o.cc]||o.cc||'')+' · '+esc(String(o.date).slice(0,4))+' · '+(o.mt==='tv'?'📺 Série'+(o.ns?' ('+o.ns+' saison'+(o.ns>1?'s':'')+')':''):'🎬 Film')+' · ⭐ '+(o.vote||0).toFixed(1)+'</small>'
     +'<div class="in18-why">❤️ '+esc(x.why)+'</div>'
     +(x.cat==='B'?'<div class="in18-where">📍 '+(o.prov.length?esc(o.prov.join(', ')):'Sorti en France')+' · '+(o.wk?'pas de VF sur Wikipédia':'aucune VF connue')+'</div>':'<div class="in18-where">📍 Introuvable en France — ton Stremio est là pour ça 😉</div>')
-    +'<div class="in18-a"><button type="button" data-a="add" title="Ajouter à mes À voir">➕<span class="in18-tx"> À voir</span></button><button type="button" data-a="tr" title="Bande-annonce">▶</button><button type="button" data-a="st" class="in18-st" title="Ouvrir dans l\'appli Stremio">🟣<span class="in18-tx"> Stremio</span></button><button type="button" data-a="no" title="Pas pour moi">👎</button></div></div></div>';}
+    +'<div class="in18-a"><button type="button" data-a="add" title="Ajouter à mes À voir">➕<span class="in18-tx"> À voir</span></button><button type="button" data-a="tr" title="Bande-annonce">▶</button><button type="button" data-a="st" class="in18-st" title="Regarder avec Stremio, ici dans le tracker">🟣<span class="in18-tx"> Stremio</span></button><button type="button" data-a="no" title="Pas pour moi">👎</button></div></div></div>';}
 function in18Fy(o){var k=o.k;_fyIndex[k]={media_type:o.mt,id:o.id,title:o.mt==='movie'?(o.frt||o.ti):undefined,name:o.mt==='tv'?(o.frt||o.ti):undefined,original_title:o.orig,original_name:o.orig,overview:o.ov,poster_path:o.p,backdrop_path:o.b||o.p,release_date:o.mt==='movie'?o.date:undefined,first_air_date:o.mt==='tv'?o.date:undefined,vote_average:o.vote};return k;}
 function in18Add(o){if(socOwnedKey(o.k))return toast('Déjà dans ta collection');items.unshift({id:Date.now()+Math.floor(Math.random()*9999),title:o.frt||o.ti,originalTitle:o.orig&&o.orig!==(o.frt||o.ti)?o.orig:'',year:String(o.date).slice(0,4),type:o.mt==='tv'?'serie':'film',status:'a_voir',rating:0,fav:false,tags:['🌏 Inédit'],review:'',personalNotes:'',quote:'',
   poster:o.p?'https://image.tmdb.org/t/p/w500'+o.p:'',director:'',cast:'',watchedDate:'',addedAt:Date.now(),synopsis:o.ov||'',seriesStatus:'',nbSeasons:o.ns||0,tmdbId:o.id,tmdbType:o.mt,progress:null,lastEpDate:null,runtime:0,epRuntime:0,tmdbRating:o.vote||0,rewatchCount:0,genreIds:o.g});
@@ -22176,7 +22333,7 @@ function in18Draw(v){var g=v.querySelector('#in18-grid');if(!g)return;var owned=
     c.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b){fyPreview(in18Fy(o));return;}e.stopPropagation();var a=b.dataset.a;
       if(a==='add'){in18Add(o);c.classList.add('in18-gone');setTimeout(function(){in18Draw(v);},350);}
       else if(a==='tr'){try{openTrailer({tmdbId:o.id,tmdbType:o.mt,title:o.frt||o.ti});}catch(_){}}
-      else if(a==='st'){var U=str15Urls(o.mt,o.imdb||'',o.orig||o.ti);if(o.imdb)str17App(U);else str15Imdb(o.mt,o.id).then(function(tt){str17App(str15Urls(o.mt,tt,o.orig||o.ti));});}
+      else if(a==='st'){var U=str15Urls(o.mt,o.imdb||'',o.orig||o.ti);if(o.imdb)str17App(U,o.frt||o.ti);else str15Imdb(o.mt,o.id).then(function(tt){str17App(str15Urls(o.mt,tt,o.orig||o.ti),o.frt||o.ti);});}
       else if(a==='no'){if(!notForMe.some(function(n){return n.key===o.k;})){notForMe.push({key:o.k,title:o.frt||o.ti,g:o.g||[],c:(o.cast||[]).slice(0,3)});svNfm();}
         c.classList.add('in18-gone');setTimeout(function(){in18Draw(v);},350);toast('👎 Masqué — je t\'en proposerai moins de ce genre');}});});}
 cinePage('inedits','🌏 Inédits','attentes',renderInedits);
@@ -22304,7 +22461,7 @@ function str19Sheet(x){var s=x.state||{},mv=String(s.video_id||'').match(/:(\d+)
     +'<div class="str19-sha"><button type="button" class="soc-btn" id="str19-go">▶ Reprendre sur Stremio</button><button type="button" class="soc-btn2" id="str19-fiche" style="display:none">📖 Sa fiche</button></div></div></div>'
     +'<div class="str19-ch"><div class="str19-chh">🎭 Le casting <small>touche un nom pour le chercher dans ton tracker</small></div><div class="str19-cl" id="str19-cl"><span class="soc-t">⏳ …</span></div></div><div class="soc-row"><button class="soc-btn2" id="str19-x">Fermer</button></div>');
   o.querySelector('.soc-box').classList.add('str19-box');o.querySelector('#str19-x').onclick=function(){o.remove();};
-  o.querySelector('#str19-go').onclick=function(){var p='detail/'+x.type+'/'+encodeURIComponent(x._id)+(s.video_id?'/'+encodeURIComponent(s.video_id):'');o.remove();str17App({app:'stremio:///'+p,web:'https://web.stremio.com/#/'+p,ok:1});};
+  o.querySelector('#str19-go').onclick=function(){var p='detail/'+x.type+'/'+encodeURIComponent(x._id)+(s.video_id?'/'+encodeURIComponent(s.video_id):'');o.remove();str17App({app:'stremio:///'+p,web:'https://web.stremio.com/#/'+p,ok:1},x.name);};
   str16Find(x._id,x.type).then(function(f){m=f;var cl=o.querySelector('#str19-cl');if(!f){if(cl)cl.innerHTML='<span class="soc-t">Casting introuvable.</span>';return;}
     var it=null;try{it=str16Index().C[f.t+'_'+f.id];}catch(_){}var fb=o.querySelector('#str19-fiche');if(it&&fb){fb.style.display='';fb.onclick=function(){o.remove();openModal(it.id);};}
     var k=f.t+'_'+f.id,pr=STR19.cast[k]||(STR19.cast[k]=fetch('https://api.themoviedb.org/3/'+f.t+'/'+f.id+'/'+(f.t==='tv'?'aggregate_credits':'credits')+'?api_key='+TMDB+'&language=fr-FR').then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}));
@@ -27727,7 +27884,7 @@ if(LOOK38)(function(){
   var STOP=' the you lupin ' ;
   var _myT=null,_myK='';
   function myTitles(){var key=(items||[]).length+':'+(wishlist||[]).length;if(_myT&&_myK===key)return _myT;_myK=key;var s=_myT={};(items||[]).concat(wishlist||[]).forEach(function(i){var t=norm(i.title).trim();if(t.length>=4&&t.split(' ').join('').length>=4)s[t]=i.title;});return s;}
-  function mineOf(x,T){if(x._mk===T)return x._mv;var n=nOf(x),v='';for(var k in T){if(n.indexOf(' '+k+' ')>=0){v=T[k];break;}}x._mk=T;x._mv=v;return v;}
+  function mineOf(x,T){if(x._mk===T)return x._mv;var e=naMine(x),v=e?e.t:'';   /* 📰 NA19 : seulement si l'actu parle VRAIMENT de ton titre */x._mk=T;x._mv=v;return v;}
   function nOf(x){return x._n||(x._n=norm(x.t+' '+(x.d||'')));}
   function topOf(x){if(!D.tops)return null;var n=x._nt||(x._nt=norm(x.t)),best=null;for(var i=0;i<TOPN.length;i++){var y=TOPN[i];if(n.indexOf(y.n)>=0&&(!best||y.r<best.r))best=y;}return best;}
   var TAGS={horreur:['👻 Horreur','hr'],officiel:['✅ Officiel','ok'],rumeur:['🕵️ Rumeur','ru'],ba:['🎞️ Bande-annonce','ba'],bo:['🎟️ Box-office','bo']};
@@ -27758,8 +27915,8 @@ if(LOOK38)(function(){
   function worldOf(id,t){var W=D.tops&&D.tops.world;if(!W)return null;var n=norm(t);return (W.items||[]).find(function(x){return (id&&x.id===id&&x.mt==='tv')||norm(x.fr||'')===n||norm(x.t)===n;})||null;}
   function frRank(id){var F=nfFix(),T=D.tops||{},l=F?F.tv:(T.netflix&&T.netflix.tv)||[];var x=(l||[]).find(function(y){return y.id===id;});return x?{r:x.r,day:!!F}:null;}
   function recLines(w){var L=[];if(!w)return L;if(w.n1&&w.n1.length)L.push('👑 N°1 dans <b>'+w.n1.length+' pays</b>');if(w.n10)L.push('🌍 Dans le top 10 de <b>'+w.n10+' pays</b>');if(w.gr)L.push('🏆 N°'+w.gr+' mondial '+(GCAT[w.gc]||''));if(w.views)L.push('👀 <b>'+fmtM(w.views)+'</b> de vues en une semaine');if(w.cw>1)L.push('⏳ '+w.cw+' semaines dans le top 10 mondial');if(w.mp)L.push('🥇 N°'+w.mp.rank+' '+(GCAT[w.mp.cat]||'')+' les plus vus de l\'histoire de Netflix');if(w.rec)L.push('📈 Une des meilleures semaines jamais enregistrées ('+w.rec+'e)');return L;}
-  function premBlock(T){var r=PREM;if(!r||!r.name)return '';var w=worldOf(r.tv,r.name),fr=frRank(r.tv),n=norm(r.name).trim();
-    var news=(D.news&&D.news.items||[]).filter(function(x){return nOf(x).indexOf(' '+n+' ')>=0;}).slice(0,5);
+  function premBlock(T){var r=PREM;if(!r||!r.name)return '';var w=worldOf(r.tv,r.name),fr=frRank(r.tv),n=norm(r.name).trim(),pe={k:n,t:r.name,s:true};
+    var news=(D.news&&D.news.items||[]).filter(function(x){return naN((x.t||'')+' '+(x.o||'')).indexOf(' '+n+' ')>=0&&naAbout(x,pe);}).slice(0,5);
     var lines=recLines(w);if(fr)lines.unshift('🇫🇷 N°'+fr.r+' en France sur Netflix '+(fr.day?'aujourd\'hui':'cette semaine'));
     return '<section class="pm41"><div class="pm41-bg" style="background-image:url('+esc(r.backdrop||r.poster||'')+')"></div><div class="pm41-in">'+(r.poster?'<img class="pm41-po" src="'+esc(r.poster)+'" alt="">':'')
       +'<div class="pm41-b"><em>👑 La série du mois</em><h3>'+esc(r.label||r.name)+'</h3>'+(lines.length?'<ul>'+lines.map(function(l){return '<li>'+l+'</li>';}).join('')+'</ul>':'<p>'+esc((r.ov||'').slice(0,180))+'</p>')
@@ -27907,7 +28064,7 @@ if(LOOK38)(function(){
     var seenU={};L.forEach(function(x){if(x.u)seenU[x.u]=1;seenU[norm(x.t).slice(0,60)]=1;});pfExtra().forEach(function(x,j){if(seenU[x.u]||seenU[norm(x.t).slice(0,60)])return;x._i='x'+j;L.push(x);});
     var PFN=pfKeys(),pfOn=Object.keys(PFN).length>0;
     var TH=themeTitles(),HOR=horrorFan();if(PREM&&PREM.name){var pk=norm(PREM.name).trim();if(pk.length>=3&&!TH[pk])TH[pk]=PREM.name;}
-    L.forEach(function(x){var n=nOf(x),sc=0,m=mineOf(x,T);x._pf='';if(pfOn)for(var pk2 in PFN){if(n.indexOf(' '+pk2+' ')>=0){sc+=150;x._pf=PFN[pk2];break;}}if(m)sc+=100;for(var k in TH){if(n.indexOf(' '+k+' ')>=0){sc+=60;x._th=TH[k];break;}}
+    L.forEach(function(x){var n=nOf(x),sc=0,m=mineOf(x,T);x._pf='';if(pfOn)for(var pk2 in PFN){if(n.indexOf(' '+pk2+' ')>=0&&naAbout(x,{k:pk2,t:PFN[pk2],s:null})){sc+=150;x._pf=PFN[pk2];break;}}if(m)sc+=100;for(var k in TH){if(n.indexOf(' '+k+' ')>=0){sc+=60;x._th=TH[k];break;}}
       if(topOf(x))sc+=25;if(HOR&&(x.k||[]).indexOf('horreur')>=0)sc+=20;if((x.k||[]).indexOf('officiel')>=0)sc+=8;if((x.k||[]).indexOf('ba')>=0)sc+=8;if(x.i)sc+=4;
       var age=(now-(x.ts||0))/36e5;sc+=Math.max(0,24-age);x._sc=sc;});
     /* « du jour » : les dernières 26 h, et un peu plus loin seulement si ça parle de ta liste ou de ton thème */
@@ -29400,7 +29557,7 @@ if(LOOK38)(function(){
       show('📺 '+it.title,'Nouvel épisode aujourd\'hui : S'+ne.season+'E'+ne.episode+(ne.name?' — '+ne.name:''),{tag:k});});}
     var jobs=[];
     if(c.news||c.ntNews)jobs.push(fetch('news.json?n='+Math.floor(now/9e5),{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).then(function(N){
-      ((N&&N.items)||[]).filter(function(x){return x.ts>now-20*36e5;}).forEach(function(x){var t=norm(x.t+' '+(x.d||'')),hit='';for(var k in T){if(t.indexOf(' '+k+' ')>=0){hit=T[k];break;}}
+      ((N&&N.items)||[]).filter(function(x){return x.ts>now-20*36e5;}).forEach(function(x){var ne=naMine(x,{noLocked:true}),hit=ne?ne.t:'';   /* 📰 NA19 */
         if(!hit||!(IMPORTANT.test(x.t)||(x.k||[]).indexOf('officiel')>=0||(x.k||[]).indexOf('ba')>=0))return;var key='nw_'+(x.u||x.t).slice(-120);if(S[key])return;S[key]=now;if(n>=4)return;n++;
         show('📰 '+hit,x.t,{tag:key,image:x.i||undefined,nat:c.news,nt:c.ntNews&&ntOn,tags:'newspaper'});});}).catch(function(){}));
     if(c.tops||c.ntTops)jobs.push(fetch('tops.json?n='+Math.floor(now/9e5),{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).then(function(J){if(!J)return;
@@ -29410,7 +29567,7 @@ if(LOOK38)(function(){
     Promise.all(jobs).then(function(){ssent(S);snapshot();});
   }
   /* ---------- ce que le service worker doit savoir pour vérifier appli fermée ---------- */
-  function snapshot(){try{if(!('caches' in window))return;var c=cfg();var data={native:c.native&&('Notification' in window)&&Notification.permission==='granted',news:c.news,tops:c.tops,ntNews:c.ntNews,ntTops:c.ntTops,topic:(typeof ntfyCfg!=='undefined'&&ntfyCfg.on)?ntfyCfg.topic:'',site:SITE_URL,titles:myTitles(),keys:myKeys(),sent:sent()};
+  function snapshot(){try{if(!('caches' in window))return;var c=cfg();var data={native:c.native&&('Notification' in window)&&Notification.permission==='granted',news:c.news,tops:c.tops,ntNews:c.ntNews,ntTops:c.ntTops,topic:(typeof ntfyCfg!=='undefined'&&ntfyCfg.on)?ntfyCfg.topic:'',site:SITE_URL,titles:myTitles(),na:naIndex().filter(function(e){return !e.locked;}).map(function(e){return {k:e.k,t:e.t,s:e.s,c:e.caps};}),keys:myKeys(),sent:sent()};
     caches.open('cine-notif').then(function(ca){ca.put('notif-cfg.json',new Response(JSON.stringify(data),{headers:{'content-type':'application/json'}}));});}catch(_){}}
   function bgRegister(){if(!navigator.serviceWorker)return;navigator.serviceWorker.ready.then(function(r){if(!r.periodicSync)return;
     return navigator.permissions.query({name:'periodic-background-sync'}).then(function(p){if(p.state==='granted')return r.periodicSync.register('cine-notif',{minInterval:3*3600*1000});});}).catch(function(){});}
@@ -31374,6 +31531,7 @@ if(LOOK38)(function(){
       var S=seen(),out=[],lim=Date.now()-3*864e5,per={};
       N.items.forEach(function(x){if((x.ts||0)<lim||out.length>=8)return;var h=nz(x.t);if(NOT.test(h))return;
         for(var j=0;j<keys.length;j++){var k=keys[j];if(h.indexOf(' '+k+' ')<0)continue;
+          var oo=T[k].it||T[k].w||{},nae={k:k,t:T[k].t,s:oo.type==='serie'||oo.tmdbType==='tv',caps:/[A-Z]/.test(T[k].t)&&T[k].t===T[k].t.toUpperCase()};if(!naAbout(x,nae))continue;   /* 📰 NA19 */
           var ev=null;for(var e=0;e<EV.length;e++)if(EV[e][1].test(h)){ev=EV[e][0];break;}if(!ev)break;
           var o=T[k],sk=ev+'|'+k;if(S[sk]&&Date.now()-S[sk]<10*864e5)break;if(S['u|'+(x.u||x.t)])break;if(per[k])break;
           S[sk]=Date.now();S['u|'+(x.u||x.t)]=Date.now();per[k]=1;
@@ -31692,6 +31850,95 @@ if(LOOK38)(function(){
   +'.gn70-mb{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.gn70-mb button{border:0;border-radius:99px;padding:7px 12px;font-weight:700;font-size:.82rem;background:linear-gradient(135deg,#7209b7,#f72585);color:#fff;cursor:pointer}';
   var st=document.createElement('style');st.textContent=C;document.head.appendChild(st);
 })();
+
+
+/* ====== 🟣 STP20 : lecteur Stremio intégré — « ▶ Regarder » ouvre Stremio Web dans une grande fenêtre, à l'intérieur du tracker.
+   (un lecteur fait maison est impossible : le moteur Stremio du PC, 127.0.0.1:11470, ne répond qu'aux sites officiels de Stremio ;
+   Stremio Web, lui, y a droit et s'affiche très bien dans une fenêtre intégrée) ====== */
+var STP20_WEB='https://web.stremio.com/',STP20={o:null,U:null,skip:0};
+var STP20_ALLOW='autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write; local-network-access; local-network; loopback-network';
+function stp20Hint(){try{return localStorage.getItem('cineStremioPlayHint')!=='1';}catch(_){return true;}}
+function stp20Build(){if(STP20.o)return STP20.o;var o=document.createElement('div');o.id='stp20-ov';o.style.display='none';
+  /* role=dialog : la bande-annonce de la fiche (et les autres vidéos de fond) se mettent en pause quand le lecteur les cache */
+  o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Stremio');
+  o.innerHTML='<div class="stp20-bar"><span class="stp20-dot">S</span><b class="stp20-tt">Stremio</b>'
+    +'<button type="button" data-a="fs" title="Plein écran">⛶</button>'
+    +'<button type="button" data-a="x" title="Fermer (Échap)">✕</button></div>'
+    +'<div class="stp20-hint"><span><b>🟣 Première fois ?</b> Connecte-toi à ton compte Stremio dans la fenêtre (le petit bonhomme en haut à droite). Une seule fois : ensuite tes addons et tes sources apparaissent.</span><button type="button" data-a="hint">C\'est fait</button></div>'
+    +'<div class="stp20-fr"></div>';
+  document.body.appendChild(o);
+  o.querySelector('.stp20-bar').addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
+    if(a==='x')stp20Close();
+    else if(a==='fs'){if(document.fullscreenElement){if(document.exitFullscreen)document.exitFullscreen().catch(function(){});}
+      else if(o.requestFullscreen)o.requestFullscreen().catch(function(){try{toast('⛶ Le navigateur refuse le plein écran ici');}catch(_){}});}});
+  o.querySelector('[data-a="hint"]').onclick=function(){try{localStorage.setItem('cineStremioPlayHint','1');}catch(_){}o.querySelector('.stp20-hint').style.display='none';};
+  /* Échap ferme le lecteur, et seulement lui (en plein écran, Échap sert d'abord à en sortir) */
+  window.addEventListener('keydown',function(e){if(e.key!=='Escape'||o.style.display==='none'||document.fullscreenElement)return;e.stopImmediatePropagation();e.preventDefault();stp20Close();},true);
+  return STP20.o=o;}
+/* bouton Retour (téléphone, appli installée) : il ferme le lecteur, pas la fiche cachée dessous ;
+   et le retour qu'on consomme nous-mêmes après ✕ / Échap ne doit rien fermer d'autre.
+   Écouté tout en haut du script (avant la gestion du Retour du tracker), d'où stopImmediatePropagation */
+function stp20Pop(e){var o=STP20.o;
+  if(STP20.skip){e.stopImmediatePropagation();if(!(e.state&&e.state.stp20))STP20.skip=0;return;}
+  if(!o||o.style.display==='none')return;e.stopImmediatePropagation();stp20Close(true);}
+/* U = {app, web, ok} comme str15Urls. Stremio est chargé à chaque ouverture (quelques secondes, « ⏳ Stremio se charge… ») :
+   le retirer à la fermeture coupe la vidéo à coup sûr et ne laisse rien dans l'historique du bouton Retour */
+function stp20Open(U,title){if(!U||!U.web)return;
+  if(window.CineZeroSpoil&&CineZeroSpoil.hit(title)){CineZeroSpoil.say();return;}   /* 🙈 zéro spoiler Doomsday (ZS21) */
+  var o=stp20Build(),was=o.style.display!=='none';STP20.U=U;
+  o.querySelector('.stp20-tt').textContent=title||'Stremio';
+  o.querySelector('.stp20-hint').style.display=stp20Hint()?'':'none';
+  var box=o.querySelector('.stp20-fr'),fr=box.querySelector('iframe');
+  if(!fr){fr=document.createElement('iframe');fr.title='Stremio';fr.setAttribute('allow',STP20_ALLOW);fr.setAttribute('allowfullscreen','');box.appendChild(fr);}
+  fr.src=U.web;
+  o.style.display='';document.documentElement.classList.add('stp20-on');
+  if(!was)try{var N=window.navigation;STP20.k0=N&&N.currentEntry?N.currentEntry.key:null;history.pushState({cine:'o',stp20:1},'');}catch(_){}
+  try{bgvEval();}catch(_){}}
+/* fermer : on retire Stremio (fin de la vidéo), on rend l'étape « retour » qu'on avait prise, puis on relance la synchro (En cours / Vu) */
+function stp20Close(fromBack){var o=STP20.o;if(!o||o.style.display==='none')return;
+  if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});
+  var fr=o.querySelector('iframe');if(fr)fr.remove();
+  o.style.display='none';document.documentElement.classList.remove('stp20-on');STP20.U=null;
+  /* les pages visitées DANS Stremio s'ajoutent aussi à l'historique : on saute directement à l'étape d'avant le lecteur
+     (sinon il resterait des étapes « retour » fantômes) ; navigateurs anciens : un simple retour */
+  if(!fromBack&&history.state&&history.state.stp20){STP20.skip=1;clearTimeout(STP20.st);STP20.st=setTimeout(function(){STP20.skip=0;},4000);
+    var N=window.navigation,k=STP20.k0;
+    try{if(N&&k&&N.entries().some(function(x){return x.key===k;}))N.traverseTo(k).finished.catch(function(){});else history.back();}catch(_){try{history.back();}catch(__){STP20.skip=0;}}}
+  try{bgvEval();}catch(_){}
+  try{if(str16On()){STR16.libAt=0;str16Auto();}}catch(_){}}
+/* pendant que tu regardes, la synchro Stremio attend la fermeture (pas de carte « note l'épisode » ni de fête en plein film) */
+(function(){var oA=str16Auto;str16Auto=function(){if(document.documentElement.classList.contains('stp20-on'))return;return oA.apply(this,arguments);};})();
+window.CineStremio={open:stp20Open,close:stp20Close};
+/* branchements : la pastille des fiches, « Pour toi », « Reprendre »… ouvrent maintenant le lecteur intégré ;
+   plus rien n'envoie vers l'appli Stremio ou un onglet Stremio Web : tout s'ouvre ici, dans le tracker (demandé le 18/12/2026),
+   même si un ancien choix « toujours l'appli » est resté sur l'appareil (str15Go) */
+str17App=function(U,title){stp20Open(U,title);};
+str15Go=function(U){stp20Open(U);};
+(function(){var oC=str19Chip;str19Chip=function(c){var w=oC.apply(this,arguments),b=w.querySelector('.str19-chip'),m=w.querySelector('.str19-more');
+  b.title='Regarder ici avec Stremio';if(m)m.title='Regarder ici · ta bibliothèque Stremio';
+  b.onclick=function(e){e.preventDefault();e.stopPropagation();var go=function(U){stp20Open(U,c.title);};
+    if(c.U)go(c.U);else{try{toast('⏳ Une seconde, je cherche sa page Stremio…');}catch(_){}c.p.then(go);}};
+  return w;};})();
+str16BtnLbl=function(b){var c=b&&b._s16;if(!c)return;var x=c.tt&&STR16.lib&&STR16.lib[c.tt],l=b.querySelector('.str15-l');if(!l)return;var inL=!!(x&&!x.removed);
+  l.textContent='▶ Regarder'+(inL?' ✓':'');b.classList.toggle('str19-in',inL);b.title=(c.U&&!c.U.ok?'Chercher ce titre dans Stremio, ici dans le tracker':'Regarder ici avec Stremio')+(inL?' (dans ta bibliothèque Stremio)':'');};
+(function(){var oCh=str15Choose;str15Choose=function(U,c){oCh.apply(this,arguments);var o=document.getElementById('str15-ov'),ch=o&&o.querySelector('.str15-ch');if(!ch||ch.querySelector('[data-o="in"]'))return;
+  var b=document.createElement('button');b.type='button';b.className='soc-btn';b.dataset.o='in';b.innerHTML='▶ Regarder ici, dans le tracker<small>Stremio s\'ouvre dans une grande fenêtre, sans quitter Ciné Tracker</small>';
+  ch.insertBefore(b,ch.firstChild);b.onclick=function(){o.remove();stp20Open(U,c&&c.title);};
+  [].forEach.call(ch.querySelectorAll('[data-o="app"],[data-o="web"],[data-m]'),function(x){x.remove();});};})();
+(function(){var st=document.createElement('style');st.id='stp20-css';st.textContent=''
+ +'#stp20-ov{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:#0b0816;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);animation:stp20in .22s ease-out}'
+ +'.stp20-bar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:linear-gradient(135deg,#2a1b52,#160f2e);color:#fff;font:700 .95rem/1.2 Fredoka,Inter,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.45)}'
+ +'.stp20-dot{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,#8a5cf6,#5b2be0);font-weight:900}'
+ +'.stp20-tt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+ +'.stp20-bar button{flex:none;border:0;border-radius:10px;min-width:38px;height:36px;padding:0 12px;background:rgba(255,255,255,.12);color:#fff;font:700 .9rem Inter,sans-serif;cursor:pointer}'
+ +'.stp20-bar button:hover{background:rgba(255,255,255,.22)}.stp20-bar [data-a="x"]{background:#e5484d}.stp20-bar [data-a="x"]:hover{background:#f2555a}'
+ +'.stp20-hint{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#3b2a78;color:#fff;font:500 .85rem/1.35 Inter,sans-serif}.stp20-hint span{flex:1}'
+ +'.stp20-hint button{flex:none;border:0;border-radius:99px;padding:6px 12px;background:#fff;color:#3b2a78;font-weight:800;cursor:pointer;white-space:nowrap}'
+ +'.stp20-fr{position:relative;flex:1;min-height:0;background:#000}.stp20-fr::before{content:"⏳ Stremio se charge…";position:absolute;inset:0;display:grid;place-items:center;color:#a99fc9;font:600 .95rem Inter,sans-serif}'
+ +'.stp20-fr iframe{position:relative;z-index:1;width:100%;height:100%;border:0;display:block}'
+ +'html.stp20-on,html.stp20-on body{overflow:hidden}'
+ +'@keyframes stp20in{from{opacity:0;transform:scale(.985)}}@media(prefers-reduced-motion:reduce){#stp20-ov{animation:none}}';
+ document.head.appendChild(st);})();
 
 })();
 </script>
