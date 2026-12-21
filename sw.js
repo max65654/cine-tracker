@@ -1,14 +1,53 @@
 /* Mon Ciné Tracker — service worker : appli installable + consultable sans réseau */
-var V='v18';
+var V='v19';
 /* modèles 3D, textures et scripts de cc/ et de nocta/ (▶ Mon Netflix) : gardés une fois pour toutes (ils ne changent qu'avec un ?v= ou un nouveau nom de fichier).
    Avant, chaque visite les retéléchargeait en arrière-plan (≈3 Mo). Si un fichier de cc/ est modifié sans changer son nom ni son ?v=, monter ASSETS. */
 var ASSETS='assets-1';
-var SHELL='shell-'+V, IMG='img-'+V, CIMG='cimg-'+V, API='api-'+V, LIB='lib-'+V;
+/* images, bibliothèques et réponses gardées : leur nom ne change plus avec la version (avant, chaque mise à jour les jetait) */
+var SHELL='shell-'+V, IMG='img-v18', CIMG='cimg-v18', API='api-v18', LIB='lib-v18';
+
+/* ---------- LA PAGE : toujours la dernière version (demandé le 21/12/2026) ----------
+   Avant : si le site mettait plus de 4 s à répondre, une vieille copie s'ouvrait et les nouveautés « disparaissaient ».
+   Maintenant il n'y a qu'UNE copie sur l'appareil. À chaque ouverture, on demande au site ses 2 premiers Ko et sa taille :
+   même version = la copie s'ouvre tout de suite ; autre version = on prend la nouvelle, et elle remplace l'ancienne.
+   La copie seule ne sert que sans réseau. Les films téléchargés sont rangés ailleurs : rien ici n'y touche. */
+var PAGE=new URL('./',self.location.href).href, TETE=2048, prise=null;
+function limite(p,ms){return new Promise(function(ok,non){var t=setTimeout(function(){non(new Error('trop lent'));},ms);p.then(function(v){clearTimeout(t);ok(v);},function(e){clearTimeout(t);non(e);});});}
+function hache(b){var t=new Uint8Array(b),h=5381,i,n=Math.min(TETE,t.length);for(i=0;i<n;i++)h=((h*33)^t[i])>>>0;return h.toString(36);}
+/* la version en ligne, sans tout télécharger */
+function enLigne(){return fetch(PAGE+'?tete='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-'+(TETE-1)}}).then(function(r){
+    if(!r.ok)throw new Error('http '+r.status);var m=r.status===206&&/\/(\d+)\s*$/.exec(r.headers.get('content-range')||'');
+    return r.arrayBuffer().then(function(b){return (m?m[1]:b.byteLength)+'-'+hache(b);});});}
+/* la page entière (une seule fois à la fois) ; coupée en route, ou remplacée par la page d'une borne Wi-Fi, elle est refusée */
+function prends(){return prise||(prise=fetch(PAGE+'?maj='+Date.now(),{cache:'no-store'}).then(function(r){
+    if(!r.ok)throw new Error('http '+r.status);return r.arrayBuffer().then(function(b){
+      if(b.byteLength<2e5||new TextDecoder().decode(new Uint8Array(b,b.byteLength-300)).indexOf('</html>')<0)throw new Error('page incomplète');
+      return new Response(b,{status:200,headers:{'content-type':'text/html; charset=utf-8','x-ct':b.byteLength+'-'+hache(b)}});});})
+  .then(function(r){prise=null;return r;},function(e){prise=null;throw e;}));}
+/* elle remplace l'ancienne, avec les fichiers de « Mon Netflix » de la même version (pour que tout marche aussi sans réseau) */
+function range(res){var copie=res.clone();return res.clone().text().then(function(t){var m=/NF22_V='(\d+)'/.exec(t),v=m&&m[1];
+    return caches.open(ASSETS).then(function(c){var F=v?['app.mjs','style.css','son.mjs','garde.js'].map(function(f){return new URL('nocta/'+f+'?v='+v,PAGE).href;}):[];
+      return Promise.all(F.map(function(u){return c.match(u).then(function(r){return r||fetch(u,{cache:'no-store'}).then(function(x){if(!x.ok)throw new Error(u);return c.put(u,x);});});}))
+        .then(function(){return caches.open(SHELL);}).then(function(s){return s.put(PAGE,copie);})
+        .then(function(){return c.keys();}).then(function(K){return Promise.all(K.filter(function(q){var u=new URL(q.url);return /\/nocta\//.test(u.pathname)&&u.searchParams.has('v')&&u.searchParams.get('v')!==v;}).map(function(q){return c.delete(q);}));});});});}
+function gardee(){return caches.open(SHELL).then(function(c){return c.match(PAGE);});}
+function page(e,req){return gardee().then(function(copie){
+    function nouvelle(){return prends().then(function(r){e.waitUntil(range(r).catch(function(){}));return r.clone();});}
+    if(!copie)return nouvelle().catch(function(){return fetch(req);}).catch(function(){return new Response('',{status:504,statusText:'offline'});});
+    if(self.navigator.onLine===false)return copie;
+    return limite(enLigne(),6000).then(function(v){return v===copie.headers.get('x-ct')?copie:limite(nouvelle(),30000);}).catch(function(){return copie;});});}
+/* l'appli déjà ouverte demande la nouvelle version : elle est prise en arrière-plan, et s'ouvrira d'un coup */
+self.addEventListener('message',function(e){var p=e.ports&&e.ports[0];if(!e.data||e.data.ct!=='maj')return;
+  e.waitUntil(Promise.all([enLigne(),gardee()]).then(function(a){if(a[1]&&a[1].headers.get('x-ct')===a[0])return;return prends().then(range);}).catch(function(){}).then(function(){if(p)p.postMessage(1);}));});
+
 self.addEventListener('install',function(e){
-  e.waitUntil(caches.open(SHELL).then(function(c){return c.addAll(['./','./manifest.webmanifest','./icon-192.png','./icon-512.png']);}).then(function(){return self.skipWaiting();}));
+  e.waitUntil(prends().then(range).then(function(){return caches.open(SHELL);}).then(function(c){return c.addAll(['./manifest.webmanifest','./icon-192.png','./icon-512.png']);}).then(function(){return self.skipWaiting();}));
 });
-self.addEventListener('activate',function(e){
-  e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return [SHELL,IMG,CIMG,API,LIB,ASSETS,'cine-notif'].indexOf(k)<0;}).map(function(k){return caches.delete(k);}));}).then(function(){return self.clients.claim();}));
+/* les vieilles copies du site sont supprimées, et une appli encore ouverte sur l'ancienne version passe toute seule à la nouvelle */
+function repond(c){return new Promise(function(ok){var m=new MessageChannel();m.port1.onmessage=function(){ok(true);};setTimeout(function(){ok(false);},4000);c.postMessage({ct:'la'},[m.port2]);});}
+self.addEventListener('activate',function(e){var vieux=false;
+  e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return [SHELL,IMG,CIMG,API,LIB,ASSETS,'cine-notif'].indexOf(k)<0;}).map(function(k){if(/^shell-/.test(k))vieux=true;return caches.delete(k);}));}).then(function(){return self.clients.claim();})
+    .then(function(){return vieux?self.clients.matchAll({type:'window'}):[];}).then(function(L){L.forEach(function(c){repond(c).then(function(r){if(!r)return c.navigate(c.url);}).catch(function(){});});}));
 });
 function trim(name,max){caches.open(name).then(function(c){c.keys().then(function(ks){if(ks.length>max){for(var i=0;i<ks.length-max;i++)c.delete(ks[i]);}});});}
 function networkFirst(req,name,timeout,max,ign){var mo=ign?{ignoreSearch:true}:undefined;
@@ -50,9 +89,9 @@ self.addEventListener('fetch',function(e){
   var u=new URL(req.url);
   // Jamais de cache pour la connexion / la synchro des comptes
   if(/firestore\.googleapis|identitytoolkit|securetoken|firebaseinstallations|googleapis\.com\/(identity|token)|ntfy\.sh|workers\.dev/.test(u.host+u.pathname))return;
-  /* sans réseau, l'appli s'ouvre toujours : la page demandée, sinon la page d'accueil gardée à l'installation (« / » et « /index.html » sont la même) */
-  if(req.mode==='navigate'||(u.origin===location.origin&&/\/(index\.html)?$/.test(u.pathname))){e.respondWith(networkFirst(req,SHELL,4000,0,true).then(function(r){
-    if(r.status!==504)return r;return caches.match('./').then(function(a){return a||caches.match('./index.html');}).then(function(a){return a||r;});}));return;}
+  /* « / » et « /index.html » sont la même page */
+  if(u.origin===location.origin&&u.pathname.replace(/index\.html$/,'')===new URL(PAGE).pathname){if(/[?&](tete|maj)=/.test(u.search))return;e.respondWith(page(e,req));return;}
+  if(req.mode==='navigate'){e.respondWith(networkFirst(req,SHELL,8000,0,true).then(function(r){return r.status!==504?r:gardee().then(function(a){return a||r;});}));return;}
   if(u.origin===location.origin&&/\/(cc|nocta)\//.test(u.pathname)){e.respondWith(cacheFirst(req,ASSETS,400));return;}
   if(u.origin===location.origin){e.respondWith(swr(req,SHELL));return;}
   if(req.destination==='video')return;   /* ▶ Mon Netflix : une vidéo ne passe jamais par le cache */
