@@ -1,6 +1,6 @@
 /* Mon Ciné Tracker — service worker : appli installable + consultable sans réseau */
-var V='v16';
-/* modèles 3D, textures et scripts de cc/ : gardés une fois pour toutes (ils ne changent qu'avec un ?v= ou un nouveau nom de fichier).
+var V='v17';
+/* modèles 3D, textures et scripts de cc/ et de nocta/ (▶ Mon Netflix) : gardés une fois pour toutes (ils ne changent qu'avec un ?v= ou un nouveau nom de fichier).
    Avant, chaque visite les retéléchargeait en arrière-plan (≈3 Mo). Si un fichier de cc/ est modifié sans changer son nom ni son ?v=, monter ASSETS. */
 var ASSETS='assets-1';
 var SHELL='shell-'+V, IMG='img-'+V, CIMG='cimg-'+V, API='api-'+V, LIB='lib-'+V;
@@ -46,11 +46,12 @@ function swr(req,name){
 }
 self.addEventListener('fetch',function(e){
   var req=e.request;if(req.method!=='GET')return;
+  if(req.headers.has('range'))return;   /* un morceau de film : jamais par le cache */
   var u=new URL(req.url);
   // Jamais de cache pour la connexion / la synchro des comptes
   if(/firestore\.googleapis|identitytoolkit|securetoken|firebaseinstallations|googleapis\.com\/(identity|token)|ntfy\.sh|workers\.dev/.test(u.host+u.pathname))return;
   if(req.mode==='navigate'||(u.origin===location.origin&&/\/(index\.html)?$/.test(u.pathname))){e.respondWith(networkFirst(req,SHELL,4000,0,true));return;}
-  if(u.origin===location.origin&&/\/cc\//.test(u.pathname)){e.respondWith(cacheFirst(req,ASSETS,400));return;}
+  if(u.origin===location.origin&&/\/(cc|nocta)\//.test(u.pathname)){e.respondWith(cacheFirst(req,ASSETS,400));return;}
   if(u.origin===location.origin){e.respondWith(swr(req,SHELL));return;}
   if(req.destination==='video')return;   /* ▶ Mon Netflix : une vidéo ne passe jamais par le cache */
   if(u.host==='image.tmdb.org'){if(req.mode==='cors'){e.respondWith(corsImg(req));return;}e.respondWith(cacheFirst(req,IMG,600));return;}
