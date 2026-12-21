@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="4a8fd61a03ad">
+<meta charset="UTF-8"><meta name="ct-version" content="74f3158577e0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
 <title>Mon Ciné Tracker ✦</title>
@@ -31986,7 +31986,7 @@ var NF22={on:false,b:null,o:null,v:null,h:null,app:null,cur:null,add:null,addAt:
 var NF22_PK='nf22Pend|'+STR16_K;   /* progression pas encore envoyée : sur cet appareil seulement, par compte */
 var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Mon Netflix ouvert à ce compte ? les autres profils ? (copie sur l'appareil, pour marcher sans réseau) */
 var NF22_VK='nf22Vus|'+STR16_K;    /* films et épisodes finis, pas encore cochés dans ta collection */
-var NF22_V='4';                    /* à monter quand un fichier de nocta/ change */
+var NF22_V='5';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
 function nf22Is(){return !!(NF22.o&&NF22.o.style.display!=='none');}                                      /* le lecteur est-il à l'écran ? */
@@ -32055,6 +32055,19 @@ function nf22Pont(){return {cle:TMDB,
     q=items.filter(function(i){return i.tmdbId&&i.status!=='a_voir'&&!(+i.rating>0&&+i.rating<3);}).sort(function(a,b){return String(b.lastEpDate||b.watchedDate||'').localeCompare(String(a.lastEpDate||a.watchedDate||''));});
     q.slice(0,8).concat(q.filter(function(i){return i.fav||+i.rating>=4;}).slice(0,6)).forEach(function(i){add(i.tmdbType==='tv'?'tv':'movie',i.tmdbId,i.title);});return L;},
   fiche:function(k){var i=nf22P().id==='moi'&&nf22Of(k);return i?i.id:0;},
+  /* les sagas : ce que CE profil a fini (2), commencé (1) ou seulement mis dans sa liste (0) */
+  etats:function(){var p=nf22P(),o={},F;function n(s){return /^(termine|vu)$/.test(s)?2:s==='a_voir'?0:1;}
+    if(p.id==='moi'){items.forEach(function(i){var k=friendKey(i);if(k)o[k]=Math.max(o[k]||0,n(i.status));});return o;}
+    F=nf22LogDe(p).plus;Object.keys(F).forEach(function(k){if(!F[k].non)o[k]=0;});nf22PubL(p,function(){return true;}).forEach(function(i){o[i.k]=n(i.s);});return o;},
+  /* toute une saga d'un coup dans « À voir » (avec « Annuler ») */
+  ajouteSaga:function(nom,L){var p=nf22P(),U=null,d=Date.now(),n;if(p.id!=='moi'&&!p.u)return 'Cette liste se change depuis le compte de '+p.n;
+    L=L.filter(function(t){return t&&!nf22Dans(p,t.id);});n=L.length;if(!n)return 'Tu as déjà toute cette saga';
+    if(p.id!=='moi'){L.forEach(function(t){nf22Plus(p,t);});return n+' titre'+(n>1?'s':'')+' ajouté'+(n>1?'s':'')+' à la liste de '+p.n;}
+    try{U=imp21Begin(imp21SagaLb(nom),'saga');}catch(_){}
+    L.slice().reverse().forEach(function(t,i){while(items.some(function(x){return x.id===d+i;}))d+=1000;
+      items.unshift({id:d+i,title:t.n,year:t.y||'',type:t.mt==='tv'?'serie':'film',status:'a_voir',rating:0,fav:false,tags:['📚 '+nom],review:'',personalNotes:'',quote:'',poster:t.aff?'https://image.tmdb.org/t/p/w500'+t.aff:'',director:'',cast:'',watchedDate:'',addedAt:d+i,synopsis:t.syn||'',seriesStatus:'',nbSeasons:0,tmdbId:t.tid,tmdbType:t.mt,releaseFull:t.date||'',progress:null,lastEpDate:null,runtime:0,epRuntime:0,tmdbRating:t.note||0,rewatchCount:0});});
+    sv();try{renderAll();}catch(_){}try{imp21End(U,{noSnack:true});}catch(_){}
+    return '📚 '+n+' titre'+(n>1?'s':'')+' de « '+nom+' » dans « À voir »';},
   basculeListe:function(t){var p=nf22P();if(p.u)return nf22Plus(p,t);if(p.id!=='moi')return 'Cette liste se change depuis le compte de '+p.n;var it=nf22Of(t.id);
     if(it){if(it.status!=='a_voir')return '« '+t.n+' » est déjà dans ta collection';items=items.filter(function(i){return i!==it;});sv();try{renderAll();}catch(_){}return 'Retiré de ta liste';}
     if(socOwnedKey(t.id))return '« '+t.n+' » est déjà dans tes envies';

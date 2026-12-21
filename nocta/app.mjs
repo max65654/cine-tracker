@@ -62,7 +62,7 @@ export async function monter(hote, B) {
   const rc = await fetch(new URL('style.css' + new URL(import.meta.url).search, new URL('.', import.meta.url))); if (!rc.ok) throw new Error('style');
   const css = await rc.text(), S = hote.shadowRoot || hote.attachShadow({ mode: 'open' }), moi = () => { try { return B.nom() || ''; } catch { return ''; } };
   if (!document.getElementById('nocta-fonts')) { const l = document.createElement('link'); l.id = 'nocta-fonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Archivo+Black&family=Bebas+Neue&family=Anton&display=swap'; document.head.appendChild(l); }
-  const ONG = [['accueil', 'Accueil'], ['series', 'Séries'], ['films', 'Films'], ['ma-liste', 'Ma liste'], ['hors-ligne', 'Mes téléchargements'], ['nouveautes', 'Nouveautés'], ['langues', 'Langues']];
+  const ONG = [['accueil', 'Accueil'], ['series', 'Séries'], ['films', 'Films'], ['sagas', 'Sagas'], ['ma-liste', 'Ma liste'], ['hors-ligne', 'Mes téléchargements'], ['nouveautes', 'Nouveautés'], ['langues', 'Langues']];
   const quel = () => B.profs().find(p => p.on) || { id: 'moi', n: moi(), c: 0 };
   S.innerHTML = `<style>${css}</style><div id="app"><header id="nav"><a class="logo" data-go="accueil" role="button" tabindex="0" aria-label="NOCTA, accueil">NOCTA</a>
     <nav class="tabs" id="tabs">${ONG.map(([k, n]) => `<a data-go="${k}" role="button" tabindex="0">${n}</a>`).join('')}</nav>
@@ -149,6 +149,29 @@ export async function monter(hote, B) {
   const lesTops = () => tops ||= fetch('tops.json?n=' + Math.floor(Date.now() / 9e5), { cache: 'no-cache' }).then(r => r.json()).catch(() => { tops = null; return {}; });
   const top10 = mt => fixe(() => lesTops().then(j => ((j.nfday || {})[mt === 'tv' ? 'tv' : 'films'] || []).slice(0, 10).map(r => { const t = titre(r, mt); if (t) t.rang = r.r; return t; }).filter(Boolean)));
 
+  /* ---------- les sagas (demandé le 21/12/2026) : films, séries et dessins animés mélangés ; la liste vient de scripts/sagas.mjs ---------- */
+  const GSG = [['heros', 'Super-héros'], ['sf', 'Science-fiction'], ['fanta', 'Magie et aventure'], ['action', 'Action et espions'], ['anim', 'Dessins animés'], ['manga', 'Animés japonais'], ['police', 'Policiers et thrillers'], ['series', 'Séries et leurs suites'], ['horreur', 'Horreur'], ['comedie', 'Comédies'], ['drame', 'Drames et romances'], ['autres', 'Et aussi']];
+  const simple = s => sans(s).replace(/[^a-z0-9]+/g, ' ').trim(), nomC = n => String(n || '').replace(/\s*[-–:(]*\s*(saga|collection|trilogie|anthologie)\)?\s*$/i, '').trim();
+  const SG = new Map(); let sgs = null;
+  const prepSg = s => { s.k = s.l.map(x => (x[0] ? 'tv_' : 'movie_') + x[1]); s.m = simple(s.n); SG.set(s.i, s); return s; };
+  const lesSagas = () => sgs ||= fetch(new URL('sagas.json' + new URL(import.meta.url).search, new URL('.', import.meta.url))).then(r => { if (!r.ok) throw new Error('sagas'); return r.json(); }).then(j => j.s.map(prepSg)).catch(e => { sgs = null; throw e; });
+  /* une saga par son nom d'ici, ou directement depuis TMDB (c + numéro) */
+  const uneSaga = async id => {
+    const L = await lesSagas().catch(() => []); if (SG.has(id)) return SG.get(id); const n = +String(id).slice(1), s = L.find(x => (x.c || []).includes(n)); if (s) return s;
+    const c = await api('collection/' + n), P = (c.parts || []).filter(r => r.title && (r.poster_path || r.backdrop_path)).sort((a, b) => (a.release_date || '9999').localeCompare(b.release_date || '9999'));
+    return prepSg({ i: 'c' + n, n: nomC(c.name), g: 'autres', p: 0, f: c.backdrop_path || '', c: [n], l: P.map(r => [0, r.id, r.title, r.release_date || '', r.poster_path || '', r.backdrop_path || '', (r.genre_ids || []).includes(16) ? 1 : 0]) });
+  };
+  /* où en est CE profil : b.reste = ce qui est sorti et qu'il n'a pas encore vu */
+  const bilan = (s, E) => { const j = jour(); let vus = 0, sortis = 0, cours = 0; s.l.forEach((x, i) => { const e = E[s.k[i]]; if ((x[3] && x[3] <= j) || e > 0) { sortis++; if (e === 2) vus++; else if (e === 1) cours++; } }); return { vus, cours, sortis, reste: sortis - vus }; };
+  const nb = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`, combienSg = s => { const v = s.l.filter(x => x[0]).length, f = s.l.length - v; return [f && nb(f, 'film'), v && nb(v, 'série')].filter(Boolean).join(' · '); };
+  const ditSg = (s, b) => b.vus && !b.reste ? 'Tu as tout vu' : b.vus || b.cours ? `Il te reste ${b.reste} sur ${b.sortis}` : combienSg(s);
+  /* un seul titre pour la recherche : la saga passe devant, ses titres ne sont plus éparpillés dans les résultats */
+  async function sagasPour(texte) {
+    const k = simple(texte); if (k.length < 3) return []; const L = await lesSagas().catch(() => []), dans = (a, b) => (' ' + a + ' ').includes(' ' + b + ' ');
+    const A = L.filter(s => s.m.startsWith(k) || (' ' + s.m).includes(' ' + k) || (s.m.length > 3 && dans(k, s.m))).sort((a, b) => (b.m === k) - (a.m === k) || b.m.startsWith(k) - a.m.startsWith(k) || b.p - a.p).slice(0, 3); if (A.length || k.length < 4) return A;
+    const c = (((await api('search/collection', { query: texte }).catch(() => null)) || {}).results || []).find(r => simple(r.name).includes(k)), s = c && await uneSaga('c' + c.id).catch(() => null); return s && s.l.filter(x => x[3]).length > 1 ? [s] : [];
+  }
+
   /* ---------- fragments ---------- */
   const aListe = t => B.dansListe(t.id);
   const btnListe = t => `<button class="circ${aListe(t) ? ' on' : ''}" data-liste="${t.id}" title="${aListe(t) ? 'Dans ta liste' : 'Ajouter à Ma liste'}" aria-label="${aListe(t) ? 'Dans ta liste' : 'Ajouter à Ma liste'}">${aListe(t) ? I.check : I.plus}</button>`;
@@ -171,6 +194,23 @@ export async function monter(hote, B) {
   const badge = t => t.bientot ? `<span class="bdg">${esc(dateFr(t.date))}</span>` : vfC(t) === 0 ? '<span class="bdg gr">Pas de VF</span>' : auCine(t) ? '<span class="bdg gr">Au cinéma</span>' : neuf(t) ? '<span class="bdg">Nouveauté</span>' : '';
   const dit = t => esc('Voir la fiche de ' + t.n);
   const carteL = t => `<div class="card" data-id="${t.id}" data-name="${esc(t.n)}" tabindex="0" role="button" aria-label="${dit(t)}">${im(visu(t))}${t.rang ? '<span class="t10">TOP<b>10</b></span>' : ''}<span class="lb">${esc(t.n)}</span>${badge(t)}</div>`;
+  const carteSg = (s, E) => { const b = bilan(s, E), fini = b.vus && !b.reste; return `<div class="card sg" data-va="saga:${esc(s.i)}" data-name="${esc(s.n)}" tabindex="0" role="button" aria-label="Saga ${esc(s.n)}">${im(s.f ? IMG + 'w780' + s.f : '')}<span class="lb">${esc(s.n)}<small>${ditSg(s, b)}</small></span>${fini ? '<span class="bdg ok">✓ Finie</span>' : ''}${b.vus ? `<span class="pg"><i style="width:${Math.round(b.vus / b.sortis * 100)}%"></i></span>` : ''}</div>`; };
+  /* les titres d'une saga, numérotés dans l'ordre de sortie */
+  const titresSg = (s, E) => { const j = jour(); return s.l.map((x, i) => { const t = titre({ id: x[1], media_type: x[0] ? 'tv' : 'movie', title: x[2], release_date: x[3], poster_path: x[4], backdrop_path: x[5] }); return t && { t, n: i + 1, e: E[t.id], an: x[6], plus: !(x[3] && x[3] <= j) && !(E[t.id] > 0) }; }).filter(Boolean); };
+  const carteN = x => `<div class="card sgt${x.e === 2 ? ' vu' : ''}" data-id="${x.t.id}" data-name="${esc(x.t.n)}" tabindex="0" role="button" aria-label="${dit(x.t)}">${im(visu(x.t))}<span class="lb">${x.n}. ${esc(x.t.n)}<small>${x.an ? (x.t.mt === 'tv' ? 'Série animée' : 'Dessin animé') : typeL(x.t)}${x.t.y ? ' · ' + esc(x.t.y) : ''}</small></span>${x.e === 2 ? '<span class="bdg ok">✓ Vu</span>' : x.plus ? `<span class="bdg gr">${x.t.date ? esc(dateFr(x.t.date)) : 'Pas encore de date'}</span>` : x.e === 1 ? '<span class="bdg">En cours</span>' : x.e === 0 || aListe(x.t) ? '<span class="bdg gr">Dans ta liste</span>' : ''}</div>`;
+  const btnSg = (s, L) => { const n = L.filter(x => x.e == null && !aListe(x.t)).length; return n ? `<button class="btn g sq" data-sgplus="${esc(s.i)}">${I.plus} ${n === L.length ? 'Ajouter toute la saga' : `Ajouter ${n > 1 ? `les ${n} qui manquent` : 'celui qui manque'}`}</button>` : `<span class="sgok">${I.check} Toute la saga est chez toi</span>`; };
+  function pageSaga(s) {
+    const E = B.etats(), b = bilan(s, E), L = titresSg(s, E), reste = L.filter(x => !x.plus && x.e !== 2), vus = L.filter(x => x.e === 2), plus = L.filter(x => x.plus), suiv = reste.find(x => x.e === 1) || reste[0], fini = b.vus && !b.reste;
+    const sec = (n, A) => A.length ? `<section class="sgs"><h2>${n}<small>${A.length}</small></h2><div class="grid">${A.map(carteN).join('')}</div></section>` : '';
+    return `<section class="sgh">${s.f ? `<img alt="" src="${IMG}w1280${s.f}">` : ''}${ret}<div class="in"><h1>${esc(s.n)}</h1><p>${b.vus || b.cours ? `<b>${b.vus} vu${b.vus > 1 ? 's' : ''} sur ${b.sortis}</b> · ${fini ? 'tu as tout vu 🎉' : 'il te reste ' + nb(b.reste, 'titre') + ' à regarder'}` : `<b>${combienSg(s)}</b>`}${plus.length ? ` · ${plus.length} à venir` : ''}</p>${b.vus ? `<span class="pg"><i style="width:${Math.round(b.vus / b.sortis * 100)}%"></i></span>` : ''}<div class="btns">${suiv ? `<button class="btn w sq" data-play="${suiv.t.id}">${I.play}<span>${suiv.e === 1 ? 'Reprendre' : 'Regarder'} ${esc(suiv.t.n)}</span></button>` : ''}${btnSg(s, L)}</div></div></section>`
+      + sec(vus.length ? 'Il te reste à regarder' : 'Toute la saga, dans l’ordre de sortie', reste) + sec('Bientôt', plus) + sec('Déjà vus', vus);
+  }
+  /* dans la recherche : un bloc par saga, avec tous ses titres dedans */
+  const blocSg = s => { const E = B.etats(), L = titresSg(s, E); return `<section class="sgb"><div class="hd2"><div><span class="k">Saga</span><h2>${esc(s.n)}</h2><p>${[combienSg(s), ditSg(s, bilan(s, E))].filter((x, i, a) => a.indexOf(x) === i).join(' · ')}</p></div><button class="btn w sq" data-va="saga:${esc(s.i)}">Voir la saga</button>${btnSg(s, L)}</div>${rail(L.map(carteN).join(''))}</section>`; };
+  function ajouteSg(id, b) { b.disabled = true; uneSaga(id).then(s => { const y = hote.scrollTop; toast(B.ajouteSaga(s.n, titresSg(s, {}).map(x => x.t))); const v = $('#sgv'), r = b.isConnected && b.closest('.sgb'); if (v) v.innerHTML = pageSaga(s); else if (r) { r.outerHTML = blocSg(s); anime2($('#sgr')); } hote.scrollTop = y; }).catch(() => { b.disabled = false; toast('📶 Je n’y arrive pas, réessaie dans un instant'); }); }
+  const pasSg = '<p class="empty">📶 Les sagas ne chargent pas. <button class="btn w sq" data-encore>Réessayer</button></p>';
+  const triSg = (s, b) => b.vus / b.sortis + Math.log10(s.p + 1) / 6;   /* presque finies et connues d'abord */
+  const mesSg = (L, E, fini) => L.map(s => [s, bilan(s, E)]).filter(([, b]) => fini ? b.vus && !b.reste : (b.vus || b.cours) && b.reste).sort((x, y) => triSg(...y) - triSg(...x)).map(x => x[0]);
   const carteP = t => `<div class="card port" data-id="${t.id}" data-name="${esc(t.n)}" tabindex="0" role="button" aria-label="${dit(t)}">${im(t.aff ? IMG + 'w342' + t.aff : visu(t))}${badge(t)}</div>`;
   const carteT = (t, i) => `<div class="card top" data-id="${t.id}" data-name="${esc(t.n)}" tabindex="0" role="button" aria-label="N°${i + 1} : ${esc(t.n)}"><svg class="num" viewBox="0 0 130 190" aria-hidden="true"><text x="${i === 9 ? -4 : 14}" y="176"${i === 9 ? ' style="font-size:150px;letter-spacing:-14px"' : ''}>${i + 1}</text></svg><div class="pw">${im(t.aff ? IMG + 'w342' + t.aff : visu(t))}</div></div>`;
   /* cartes venues du tracker / de Stremio (reprise, séries en cours, hors ligne) */
@@ -277,7 +317,7 @@ export async function monter(hote, B) {
       const a = fr && (fr.rating || fr.certification); t.age = a ? (/^\d+$/.test(a) ? a + '+' : a) : '';
       const qui = L => L.map(c => ({ id: c.id, n: c.name })); t.cast = qui(((d.credits || {}).cast || []).slice(0, 14)); t.acteurs = t.cast.map(c => c.n); t.par = qui(t.mt === 'tv' ? d.created_by || [] : ((d.credits || {}).crew || []).filter(c => c.job === 'Director')); t.tags = tagsDe(t, d);
       t.videos = ((d.videos || {}).results || []).filter(v => v.site === 'YouTube').sort((a, b) => (b.iso_639_1 === 'fr') - (a.iso_639_1 === 'fr') || (b.type === 'Trailer') - (a.type === 'Trailer')).slice(0, 6);
-      t.sim = propre(((d.recommendations || {}).results || []).map(r => titre(r, t.mt))).slice(0, 18); t.tt = (d.external_ids || {}).imdb_id || ''; t.vo = d.original_language; t.phrase = d.tagline || ''; return t;
+      t.sim = propre(((d.recommendations || {}).results || []).map(r => titre(r, t.mt))).slice(0, 18); t.tt = (d.external_ids || {}).imdb_id || ''; t.vo = d.original_language; t.phrase = d.tagline || ''; t.coll = d.belongs_to_collection || null; return t;
     }).catch(e => { t.det = null; throw e; });
   }
 
@@ -304,6 +344,8 @@ export async function monter(hote, B) {
   /* les pages qu'on ouvre depuis une tuile, un tag, un genre ou un nom */
   const SOUS = {
     univ(id) { const u = UNIVERS.find(x => x.id === id); if (!u) return P.accueil(); return `<section class="uh" id="uh" style="background:${u.bg}">${logoU(u)}${ret}</section>` + u.r.map((r, i) => rangee(r[0], sourceU(r), { min: 1, t: i ? '' : 'P', tout: /^(movie|tv)$/.test(r[1]) ? 1 : 0 })).join(''); },
+    saga(id) { const z = tour; uneSaga(id).then(s => { const v = $('#sgv'); if (z === tour && v) v.innerHTML = pageSaga(s); }).catch(() => { const v = $('#sgv'); if (z === tour && v) v.innerHTML = tete('Saga') + pasSg; }); return `<div id="sgv">${tete('Saga')}<div class="spin"></div></div>`; },
+    sagasde(k) { const z = tour, n = k === 'cours' ? 'Sagas commencées' : k === 'finies' ? 'Sagas finies' : 'Sagas : ' + (GSG.find(x => x[0] === k) || [0, ''])[1]; lesSagas().then(L => { const v = $('#sgl'), E = B.etats(); if (z === tour && v) v.innerHTML = `<div class="grid">${(k === 'cours' || k === 'finies' ? mesSg(L, E, k === 'finies') : L.filter(s => s.g === k)).map(s => carteSg(s, E)).join('')}</div>`; }).catch(() => { const v = $('#sgl'); if (z === tour && v) v.innerHTML = pasSg; }); return tete(n) + '<div id="sgl"><div class="spin"></div></div>'; },
     tag: n => tete(n) + grille(tagSrc(n)), genre: id => tete(NG[id] || 'Genre') + grille(genreSrc(id)),
     pers(id, n) { api('person/' + id).then(p => { const e = $('#pph'); if (e && p.profile_path) { e.innerHTML = im(IMG + 'w185' + p.profile_path, n); e.hidden = false; } }).catch(() => { }); return `<div class="phead">${ret}<span class="ph" id="pph" hidden></span><h1>${esc(n)}</h1></div>` + grille(persSrc(id)); }
   };
@@ -321,6 +363,12 @@ export async function monter(hote, B) {
         + rangee('Cinéma français', decouvre('movie', { with_original_language: 'fr' }), { tout: 1 }) + rangee('Les grands classiques', decouvre('movie', { sort_by: 'vote_average.desc', 'vote_count.gte': 2500, 'primary_release_date.lte': '1999-12-31' }), { t: 'P', tout: 1 }) + rangeesG('tv');
     },
     series: () => type('tv'), films: () => type('movie'),
+    sagas() {
+      const z = tour, sec = (n, k, A, E) => A.length ? `<section class="row" data-sgr="${k}"><h2>${esc(n)}${A.length > 6 ? `<span class="ex" data-va="sagasde:${k}">Tout voir (${A.length}) ›</span>` : ''}</h2>${rail(A.slice(0, 24).map(s => carteSg(s, E)).join(''))}</section>` : '';
+      lesSagas().then(L => { const v = $('#sgl'), E = B.etats(); if (z !== tour || !v) return; v.innerHTML = sec('Tu les as commencées : ce qu’il te reste à voir', 'cours', mesSg(L, E), E) + GSG.map(([k, n]) => sec(n, k, L.filter(s => s.g === k), E)).join('') + sec('Sagas finies', 'finies', mesSg(L, E, 1), E); anime2(v); })
+        .catch(() => { const v = $('#sgl'); if (z === tour && v) v.innerHTML = pasSg; });
+      return '<div class="phead"><h1>Sagas</h1><span class="s1">Films, séries et dessins animés, dans l’ordre</span></div><div id="sgl"><div class="spin"></div></div>';
+    },
     nouveautes: () => `<div class="phead"><h1>Nouveautés les plus regardées</h1></div>` + rangee('Vient de sortir en français', nouvelles, { min: 1, tout: 1 }) + rangee('Sorties récentes', decouvre('movie', { 'primary_release_date.lte': jour(), 'primary_release_date.gte': new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10), 'vote_count.gte': 15 }), { tout: 1 }) + rangee('Nouvelles séries', decouvre('tv', { 'first_air_date.lte': jour(), 'first_air_date.gte': new Date(Date.now() - 150 * 864e5).toISOString().slice(0, 10), 'vote_count.gte': 8 }), { tout: 1 })
       + rangee('Top 10 des séries aujourd’hui : France', top10('tv'), { t: 'T' }) + rangee('Top 10 des films aujourd’hui : France', top10('movie'), { t: 'T' }) + rangee('Nouveaux épisodes', page('tv/on_the_air', {}, 'tv')) + rangee('Encore au cinéma : bonne version dans un mois environ', fixe(() => sorties().then(() => [...CINE.values()].map(x => titre({ ...x, release_date: '' }, 'movie')).filter(t => t && t.n && t.syn && !nonLatin.test(t.n) && t.dos && auCine(t))))) + rangee('Valent bien l’attente', decouvre('movie', { 'primary_release_date.gte': new Date(Date.now() + 864e5).toISOString().slice(0, 10), 'vote_count.gte': 0, region: 'FR' })),
     'ma-liste': () => `<div class="phead"><h1>Ma liste</h1></div>` + grille(listeImg(), 'Ta liste est vide. Appuie sur <b>+</b> sur un film pour le retrouver ici.'),
@@ -330,11 +378,14 @@ export async function monter(hote, B) {
     recherche() {
       if (!q) return '<p class="empty" style="padding-top:30px">Tape un titre, un genre ou le nom d’une personne.</p>';
       const nq = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(), k = nq(q), gm = Object.entries(GF).find(([, n]) => k.length > 2 && nq(n).startsWith(k)), gt = Object.entries(GS).find(([, n]) => k.length > 2 && nq(n).startsWith(k));
+      const z = tour, sg = sagasPour(q), kq = simple(q), cachees = sg.then(A => new Set(A.filter(s => s.m.includes(kq)).flatMap(s => s.k)), () => new Set());
+      sg.then(A => { const v = $('#sgr'), g = $('.grid[data-r]', vue); if (z !== tour || !v || !A.length) return; v.innerHTML = A.map(blocSg).join(''); anime2(v); if (g && R.has(g.dataset.r)) { R.get(g.dataset.r).vide = ''; const e = $('.empty', g); if (e) e.remove(); } }).catch(() => { });
       const cherche = n => api('search/multi', { query: q, page: n, include_adult: 'false' }).then(async j => { const L = [], gens = []; (j.results || []).forEach(r => { if (r.media_type === 'person') gens.push(r); else L.push(titre(r)); });
         if (n === 1) for (const g of gens.slice(0, 2)) { try { const c = await api(`person/${g.id}/combined_credits`); L.push(...(c.cast || []).concat((c.crew || []).filter(x => x.job === 'Director')).filter(x => (x.vote_count || 0) > 80).sort((a, b) => b.vote_count - a.vote_count).slice(0, 40).map(r => titre(r))); } catch { L.push(...(g.known_for || []).map(r => titre(r))); } }
-        return { L: L.filter(t => t && t.n && (t.dos || t.aff)), fin: n >= (j.total_pages || 1) }; });
+        const non = await Promise.race([cachees, attends(2500).then(() => new Set())]);
+        return { L: L.filter(t => t && t.n && (t.dos || t.aff) && !non.has(t.id)), fin: n >= (j.total_pages || 1) }; });
       const srcs = [cherche], tg = k.length > 2 && TAGS.find(x => nq(x[0]).startsWith(k)); if (gm) srcs.push(G('movie', gm[0])); if (gt) srcs.push(G('tv', gt[0])); if (tg) srcs.push(tagSrc(tg[0]));
-      return `<div class="srel" style="padding-top:24px">Explore aussi : ${['Comédie', 'Action', 'Thriller', 'Horreur', 'Science-fiction', 'Animation'].map(g => `<button data-q="${g}">${g}</button>`).join('')}</div>` + grille(srcs.length > 1 ? melange(...srcs) : cherche, `Ta recherche de « <b>${esc(q)}</b> » n’a donné aucun résultat. Essaie d’autres mots, un genre ou un acteur.`);
+      return `<div class="srel" style="padding-top:24px">Explore aussi : ${['Comédie', 'Action', 'Thriller', 'Horreur', 'Science-fiction', 'Animation'].map(g => `<button data-q="${g}">${g}</button>`).join('')}</div><div id="sgr"></div>` + grille(srcs.length > 1 ? melange(...srcs) : cherche, `Ta recherche de « <b>${esc(q)}</b> » n’a donné aucun résultat. Essaie d’autres mots, un genre ou un acteur.`);
     }
   };
   function type(mt) {
@@ -393,7 +444,7 @@ export async function monter(hote, B) {
     const plein = !!t.acteurs, noms = L => L.map(c => lien(`pers:${c.id}:${c.n}`, c.n)).join(', '), lesG = t.gi.filter(g => NG[g]).map(g => lien('genre:' + g, NG[g])).join(', '), r = B.reprise(t), tv = t.mt === 'tv', po = tv ? B.position(t) : null;
     return `<div class="sheet${tv ? ' tv' : ''}" role="dialog" aria-modal="true" aria-label="${esc(t.n)}"><button class="x" data-ferme aria-label="Fermer">${I.close}</button><div class="mh">${t.dos ? `<img alt="" src="${IMG}w1280${t.dos}">` : ''}<div class="in">${nomH(t)}<div class="btns">${t.bientot ? `<span class="btn g sq">Sort le ${esc(dateFr(t.date))}</span>` : `<button class="btn w sq" data-play="${t.id}">${I.play} ${r || po ? 'Reprendre' : 'Lecture'}${tv ? ` S${po ? po.s : 1} ép. ${po ? po.e : 1}` : ''}</button><button class="btn g sq" data-choix="${t.id}">${I.src} Sources</button>`}${btnListe(t)}${btnNote(t)}${t.bientot ? '' : tv ? `<button class="circ" data-versep title="Télécharger des épisodes" aria-label="Télécharger des épisodes">${I.dl}</button>` : btnDl(t, 'circ')}</div></div></div>
       <div class="mb"><div class="cols"><div><div class="meta">${neuf(t) ? '<span class="new">Nouveauté</span>' : ''}<span>${esc(t.y || '')}</span><span>${esc(longueur(t))}</span>${t.age ? `<span class="age">${esc(t.age)}</span>` : ''}<span class="hd" id="mq"${t.q ? '' : ' hidden'}>${esc(t.q || '')}</span><span id="mvf">${dVF(t)}</span>${t.note ? `<span>★ ${t.note.toFixed(1).replace('.', ',')}</span>` : ''}</div>${r ? `<div class="meta" style="margin-top:8px;color:#46d369">${esc(r)}</div>` : ''}${t.rang ? `<div class="meta" style="margin-top:14px;font-size:17px;font-weight:800"><span class="t10b">TOP 10</span>N°${t.rang} des ${t.mt === 'tv' ? 'séries' : 'films'} aujourd’hui</div>` : ''}<p>${esc(t.syn || 'Pas de résumé en français.')}</p>${t.tags && t.tags.length ? `<div class="tgs">${t.tags.map(x => `<button data-va="tag:${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}</div>
-        <div class="side">${plein && t.cast.length ? `<div><span class="k">Distribution : </span>${noms(t.cast.slice(0, 4))}</div>` : ''}${lesG ? `<div><span class="k">Genres : </span>${lesG}</div>` : ''}${t.phrase ? `<div><span class="k">En une phrase : </span>${esc(t.phrase)}</div>` : ''}${B.fiche(t.id) ? `<div><button class="lien" data-fiche="${B.fiche(t.id)}">Voir ma fiche du tracker ›</button></div>` : ''}</div></div>
+        <div class="side">${plein && t.cast.length ? `<div><span class="k">Distribution : </span>${noms(t.cast.slice(0, 4))}</div>` : ''}${lesG ? `<div><span class="k">Genres : </span>${lesG}</div>` : ''}<div id="sgf" hidden></div>${t.phrase ? `<div><span class="k">En une phrase : </span>${esc(t.phrase)}</div>` : ''}${B.fiche(t.id) ? `<div><button class="lien" data-fiche="${B.fiche(t.id)}">Voir ma fiche du tracker ›</button></div>` : ''}</div></div>
       ${t.mt === 'tv' && plein && t.liste.length ? `<section class="sec" id="epsec"></section>` : ''}
       ${plein && t.sim.length ? `<section class="sec"><h3>Titres similaires</h3><div class="sim cut" id="sim">${t.sim.map(similaire).join('')}</div><div class="morebar"><button class="circ more" id="simmore" aria-label="Afficher plus">${I.chev}</button></div></section>` : ''}
       ${plein && t.videos.length ? `<section class="sec"><h3>Bandes-annonces et plus</h3><div class="trl">${t.videos.map(v => `<button data-yt="${esc(v.key)}"><div class="im">${im('https://i.ytimg.com/vi/' + v.key + '/hqdefault.jpg')}<span class="pl">${I.play}</span></div>${esc(v.name)}</button>`).join('')}</div></section>` : ''}
@@ -420,12 +471,14 @@ export async function monter(hote, B) {
     const t = id ? titre({ id, media_type: mt, name: k.name, poster_path: (String(k.poster || '').match(/\/t\/p\/\w+(\/[\w-]+\.\w+)/) || [])[1] || '' }) : null;
     if (!t) { toast('📶 Je ne trouve pas la fiche de ce titre, réessaie dans un instant'); return; } if (k.tt) t.tt ||= k.tt; ouvre(t.id);
   }
+  /* « Saga : … » dans la fiche */
+  function sagaDe(t) { lesSagas().catch(() => []).then(L => { const A = L.filter(s => s.k.includes(t.id)).sort((a, b) => a.l.length - b.l.length).slice(0, 2).map(s => [s.i, s.n]), e = $('#sgf'); if (!A.length && t.coll) A.push(['c' + t.coll.id, nomC(t.coll.name)]); if (mT !== t || !e || !A.length) return; e.innerHTML = '<span class="k">Saga : </span>' + A.map(([i, n]) => lien('saga:' + i, n)).join(', '); e.hidden = false; }); }
   /* la bande-annonce passe en fond de la fiche, sans le son au départ, une seule fois et pas plus d'une minute et demie */
   function bandeAnnonce(t) { clearTimeout(baT); const v = (t.videos || []).filter(x => /Trailer|Teaser/.test(x.type)).slice(0, 3).map(x => x.key); baT = setTimeout(() => { if (mT === t && !modal.hidden) fondVideo($('.mh', modal), v, { max: 90, son: sonBA }); }, 700); }
   function ouvre(id) {
     const t = T.get(id); if (!t) return; cacheHover(); fermeMenus(); clearTimeout(baT); mT = t; modal.innerHTML = fiche(t); modal.hidden = false; modal.scrollTop = 0; $('.x', modal).focus({ preventScroll: true });
     if (!t.bientot) Promise.resolve(B.sources(carteDe(t))).then(q => { if (!q) return; t.q = q.q; vfNote(t, q); if (mT === t && $('#mvf')) $('#mvf').innerHTML = dVF(t); const e = $('#mq'); if (mT === t && e && q.q) { e.textContent = q.q; e.hidden = false; e.title = q.n + (q.n > 1 ? ' sources prêtes' : ' source prête'); } }).catch(() => { });
-    const suite = () => { bandeAnnonce(t); const c = B.position(t); if (t.mt === 'tv' && $('#epsec')) episodes(t, (c && t.liste.some(x => x.season_number === c.s) && c.s) || t.liste[0].season_number); };
+    const suite = () => { bandeAnnonce(t); sagaDe(t); const c = B.position(t); if (t.mt === 'tv' && $('#epsec')) episodes(t, (c && t.liste.some(x => x.season_number === c.s) && c.s) || t.liste[0].season_number); };
     if (t.acteurs) suite(); else details(t).then(() => { if (mT === t) { modal.innerHTML = fiche(t); suite(); } }).catch(() => { const s = $('.mb .spin', modal); if (s) s.outerHTML = '<p class="empty">📶 Le reste de la fiche ne charge pas, réessaie dans un instant.</p>'; });
   }
   function ferme() { clearTimeout(baT); modal.hidden = true; modal.innerHTML = ''; mT = null; }
@@ -480,6 +533,7 @@ export async function monter(hote, B) {
     if (!c('.ddl') && $('#gpop')) $('#gpop').hidden = true;
     if ((x = c('[data-ddl]'))) { const p = x.nextElementSibling, o = p.hidden; p.hidden = !o; x.setAttribute('aria-expanded', o); if (o) { const s = $('.on', p); if (s) p.scrollTop = s.offsetTop - p.clientHeight / 2 + 20; } return; } fermeDd();
     if (c('[data-ret]')) return revient();
+    if ((x = c('[data-sgplus]'))) return ajouteSg(x.dataset.sgplus, x);
     if ((x = c('[data-va]'))) return va(x.dataset.va);
     if (e.target === chx || c('[data-cferme]')) return fermeChoix();
     if ((x = c('[data-pris]'))) { const o = cO, i = +x.dataset.pris; fermeChoix(); return o && o.prend(i); }
