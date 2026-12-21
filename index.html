@@ -3282,7 +3282,7 @@ window.CINE_CLOUD={
 (function(){
 'use strict';
 /* 🟣 lecteur Stremio intégré : il passe en premier pour le bouton Retour (stp20Pop, en fin de script) */
-window.addEventListener('popstate',function(e){stp20Pop(e);});
+window.addEventListener('popstate',function(e){if(stp20Pop(e)!==true&&NF22)nf22Pop(e);});
 /* ====== 📰 NA19 · une actu parle-t-elle VRAIMENT de ce titre ? (demandé le 18/12/2026) ======
    Avant, un article était rattaché à un de tes titres (avec ton affiche) dès que le nom apparaissait quelque part,
    même dans le résumé : homonymes (« the body positivity »), spin-offs, suites, les films au lieu de la série, jeux vidéo, pièces…
@@ -8401,7 +8401,7 @@ function showNextDiscover(){
     +reason
     +'<div class="sug-actions"><button class="sug-trailer">▶️ Bande-annonce</button><button class="sug-add">➕ Ajouter à «&nbsp;À voir&nbsp;»</button><button class="sug-another">🔄 Une autre</button></div>'
     +'</div></div>';
-  box.querySelector('.sug-trailer').addEventListener('click',function(){openTrailer(it);});
+  box.querySelector('.sug-trailer').addEventListener('click',function(){openTrailer(it);});try{nf22Btns(box.querySelector('.sug-trailer'),it.tmdbType==='tv'||it.type==='serie'?'tv':'movie',it.tmdbId,it.title,it);}catch(_){}
   box.querySelector('.sug-another').addEventListener('click',function(){showNextDiscover();});
   box.querySelector('.sug-add').addEventListener('click',function(){
     items.unshift({id:Date.now()+Math.floor(Math.random()*999),title:it.title,year:it.year,type:it.type,status:'a_voir',rating:0,fav:false,tags:[],review:'',personalNotes:'',quote:'',poster:it.poster,director:'',cast:'',watchedDate:'',addedAt:Date.now(),synopsis:it.synopsis||'',seriesStatus:'',nbSeasons:0,tmdbId:it.tmdbId,tmdbType:it.tmdbType,progress:null,lastEpDate:null,runtime:0,epRuntime:0,tmdbRating:it.tmdbRating||0,rewatchCount:0});
@@ -21832,11 +21832,13 @@ function str16Index(){var C={},W={};(items||[]).forEach(function(i){if(i&&i.tmdb
   (wishlist||[]).forEach(function(w){if(w&&w.tmdbId){var k=(w.tmdbType==='tv'?'tv':'movie')+'_'+w.tmdbId;if(!W[k])W[k]=w;}});return {C:C,W:W};}
 var STR16_OUTST={en_cours:1,a_voir:1,en_pause:1};
 /* ---------- le plan : ce qui doit passer d'un côté à l'autre ---------- */
+/* lancé sans être vraiment regardé (moins de ~10 minutes) : jamais ajouté tout seul, jamais « En cours » */
+function str16Vrai(x){var s=x.state||{},w=s.overallTimeWatched||0;return s.timesWatched>0||s.flaggedWatched>0||!!s.watched||!w||w>=Math.min(6e5,(s.duration||24e5)*.25);}
 function str16Plan(o){o=o||{};var prog=o.prog||function(){};
   var P={inFilm:[],inProg:[],inEps:[],inAdd:[],outAdd:[],outFilm:[],outEps:[],pairs:[],nolink:0};
   return str16Lib(o.full?0:60000).then(function(lib){var K=STR16C.k,X=str16Index();
     var S=Object.keys(lib).map(function(id){return lib[id];}).filter(function(x){if(!x||!/^tt\d+$/.test(x._id)||(x.type!=='movie'&&x.type!=='series'))return false;if(stp20Other(x))return false;   /* 👥 regardé par Clément (ou un autre compte) sur ton Stremio */var s=x.state||{};
-      return !x.removed||(s.timesWatched>0||s.flaggedWatched>0||!!s.watched||(s.timeOffset||0)>=180000);});
+      return !x.removed||((s.timesWatched>0||s.flaggedWatched>0||!!s.watched||(s.timeOffset||0)>=180000)&&str16Vrai(x));});
     prog('Je retrouve tes titres Stremio',0,S.length);
     return str16Pool(S,5,function(x){return str16Find(x._id,x.type).then(function(m){x._m=m;});},function(d,n){prog('Je retrouve tes titres Stremio',d,n);}).then(function(){
       var byKey={};S.forEach(function(x){if(x._m)byKey[x._m.t+'_'+x._m.id]=x;});
@@ -21853,12 +21855,12 @@ function str16Plan(o){o=o||{};var prog=o.prog||function(){};
         S.forEach(function(x){var m=x._m;if(!m)return;var key=m.t+'_'+m.id,it=X.C[key],kk=K[x._id]||{},s=x.state||{};
           if(x.type==='movie'||m.t==='movie'){var seen=str16FilmSeen(x);
             if(it){if(seen&&!(kk.f&1)&&it.status!=='termine')P.inFilm.push({x:x,it:it});
-              else if(!seen&&(s.timeOffset||0)>0&&it.status==='a_voir'&&!kk.p)P.inProg.push({x:x,it:it});
+              else if(!seen&&(s.timeOffset||0)>0&&str16Vrai(x)&&it.status==='a_voir'&&!kk.p)P.inProg.push({x:x,it:it});
               if(!seen&&it.status==='termine'&&!(kk.f&1))P.outFilm.push({x:x,it:it});}
-            else if(!X.W[key]&&!kk.a)P.inAdd.push({x:x,m:m,st:seen?'termine':((s.timeOffset||0)>0?'en_cours':'a_voir')});
+            else if(!X.W[key]&&!kk.a)P.inAdd.push({x:x,m:m,st:seen?'termine':((s.timeOffset||0)>0&&str16Vrai(x)?'en_cours':'a_voir')});
             return;}
-          if(it){P.pairs.push({x:x,it:it,tt:x._id});if((it.status==='a_voir'||it.status==='en_pause')&&!kk.p&&((s.timeOffset||0)>0||!!s.watched||(s.timesWatched||0)>0))P.inProg.push({x:x,it:it});}
-          else if(!X.W[key]&&!kk.a)P.inAdd.push({x:x,m:m,st:(s.watched||(s.timesWatched||0)>0||(s.timeOffset||0)>0)?'en_cours':'a_voir'});});
+          if(it){P.pairs.push({x:x,it:it,tt:x._id});if((it.status==='a_voir'||it.status==='en_pause')&&!kk.p&&(((s.timeOffset||0)>0&&str16Vrai(x))||!!s.watched||(s.timesWatched||0)>0))P.inProg.push({x:x,it:it});}
+          else if(!X.W[key]&&!kk.a)P.inAdd.push({x:x,m:m,st:(s.watched||(s.timesWatched||0)>0||((s.timeOffset||0)>0&&str16Vrai(x)))?'en_cours':'a_voir'});});
         /* séries présentes des deux côtés : épisode par épisode */
         var todo=o.noEps?[]:P.pairs.filter(function(p){var mm=STR16C.m[p.tt],n=str16Cnt(str16TSeen(p.it));p.n=n;return o.full||!mm||mm.x!==p.x._mtime||mm.n!==n;});
         prog('Je compare tes épisodes',0,todo.length);
@@ -31879,8 +31881,8 @@ function stp20Build(){if(STP20.o)return STP20.o;var o=document.createElement('di
    et le retour qu'on consomme nous-mêmes après ✕ / Échap ne doit rien fermer d'autre.
    Écouté tout en haut du script (avant la gestion du Retour du tracker), d'où stopImmediatePropagation */
 function stp20Pop(e){var o=STP20.o;
-  if(STP20.skip){e.stopImmediatePropagation();if(!(e.state&&e.state.stp20))STP20.skip=0;return;}
-  if(!o||o.style.display==='none')return;e.stopImmediatePropagation();stp20Close(true);}
+  if(STP20.skip){e.stopImmediatePropagation();if(!(e.state&&e.state.stp20))STP20.skip=0;return true;}
+  if(!o||o.style.display==='none')return;e.stopImmediatePropagation();stp20Close(true);return true;}
 /* U = {app, web, ok} comme str15Urls. Stremio est chargé à chaque ouverture (quelques secondes, « ⏳ Stremio se charge… ») :
    le retirer à la fermeture coupe la vidéo à coup sûr et ne laisse rien dans l'historique du bouton Retour */
 function stp20Open(U,title){if(!U||!U.web)return;
@@ -31916,7 +31918,7 @@ function stp20Close(fromBack){var o=STP20.o;if(!o||o.style.display==='none')retu
 var STP20_LOG='cineStremioPlays';
 function stp20LogGet(){try{var L=JSON.parse(localStorage.getItem(STP20_LOG)||'[]');return Array.isArray(L)?L:[];}catch(_){return [];}}
 function stp20LogMark(start){var L=stp20LogGet(),now=Date.now(),x=null;
-  if(start){x={a:now,b:now,tt:((String(STP20.U&&STP20.U.web||'')).match(/\/(tt\d+)/)||[])[1]||''};L.push(x);STP20.la=now;}
+  if(start){x={a:now,b:now,tt:((String(STP20.U&&STP20.U.web||'')).match(/\/(tt\d+)/)||[])[1]||''};var sp=nf22SeP();if(sp)x.p=sp;L.push(x);STP20.la=now;}
   else{for(var i=L.length-1;i>=0;i--)if(L[i]&&L[i].a===STP20.la){x=L[i];break;}if(!x)return;x.b=now;}
   L=L.filter(function(z){return z&&now-(+z.b||+z.a||0)<60*864e5;}).slice(-400);
   try{localStorage.setItem(STP20_LOG,JSON.stringify(L));}catch(_){}}
@@ -31929,8 +31931,9 @@ STP20.others=[];STP20.oAt=0;
 function stp20LoadOthers(force){var f=window.CineCloudPeek;if(typeof f!=='function')return Promise.resolve();
   if(!force&&STP20.oAt&&Date.now()-STP20.oAt<3e4)return Promise.resolve();
   return Promise.resolve().then(function(){return f(STP20_LOG);}).then(function(M){var all=[],now=Date.now();
-    Object.keys(M||{}).forEach(function(u){var L=[];try{L=JSON.parse(M[u])||[];}catch(_){}
-      (Array.isArray(L)?L:[]).forEach(function(p){var a=+(p&&p.a);if(!a)return;var b=+p.b||a;if(now-b<6e5)b=Math.max(b,now);all.push({a:a,b:b});});});
+    /* les séances des autres comptes (sauf ton profil choisi chez eux), et chez toi celles lancées depuis le profil d'un autre */
+    function prend(L,ici){(Array.isArray(L)?L:[]).forEach(function(p){var a=+(p&&p.a);if(!a||(ici?!p.p:p.p==='hote'))return;var b=+p.b||a;if(!ici&&now-b<6e5)b=Math.max(b,now);all.push({a:a,b:b});});}
+    Object.keys(M||{}).forEach(function(u){var L=[];try{L=JSON.parse(M[u])||[];}catch(_){}prend(L,0);});prend(stp20LogGet(),1);
     STP20.others=all;STP20.oAt=now;}).catch(function(){});}
 /* une entrée de ta bibliothèque Stremio a-t-elle été regardée pendant une séance d'un autre compte ? */
 function stp20Other(x){var O=STP20&&STP20.others;if(!O||!O.length||!x)return false;var t=Date.parse((x.state||{}).lastWatched||'')||0;if(!t)return false;
@@ -31972,13 +31975,11 @@ str16BtnLbl=function(b){var c=b&&b._s16;if(!c)return;var x=c.tt&&STR16.lib&&STR1
    Une page à toi : tu cliques sur une affiche, le film se lance tout de suite, sans passer par Stremio.
    Les sources viennent des addons DÉJÀ installés sur le compte Stremio relié au tracker (🟣) : rien n'est ajouté ni conseillé.
    · la page (recherche, catalogue) → nocta/app.mjs   · le son des films (Dolby, DTS) → nocta/son.mjs   · les films gardés hors ligne → nocta/garde.js
-   · le lecteur, le choix de la source (4K d'abord) et ta progression → ici. Clément : rien ne change. */
+   · le lecteur, le choix de la source (4K d'abord) et ta progression → ici. Les profils (toi, Clément…) → nf22-p. */
 var NF22={on:false,b:null,o:null,v:null,h:null,app:null,cur:null,add:null,addAt:0,sess:0,list:[],alt:[],idx:-1,alti:-1,tries:0,start:0,ok:false,skip:0,after:null,fl:null,sc:{},cw:[],ld:0,dg:{},dlc:{}};
 var NF22_PK='nf22Pend|'+STR16_K;   /* progression pas encore envoyée : sur cet appareil seulement, par compte */
-var NF22_V='1';                    /* à monter quand un fichier de nocta/ change */
-function nf22Me(){try{if(window.CineConfig&&window.CineConfig.isAdmin&&window.CineConfig.isAdmin())return true;}catch(_){}
-  /* sans réseau, le compte peut tarder à répondre : cet appareil est déjà connu comme le tien */
-  try{return navigator.onLine===false&&localStorage.getItem('ctMaintAdm')==='1';}catch(_){return false;}}
+var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Mon Netflix ouvert à ce compte ? les autres profils ? (copie sur l'appareil, pour marcher sans réseau) */
+var NF22_V='2';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
 function nf22Is(){return !!(NF22.o&&NF22.o.style.display!=='none');}                                      /* le lecteur est-il à l'écran ? */
@@ -31991,13 +31992,13 @@ function nf22Imp(p){return Promise.resolve().then(function(){return new Function
 function nf22Eng(){return NF22.eng||(NF22.eng=nf22Imp('son.mjs').catch(function(e){NF22.eng=null;throw e;}));}
 
 /* ---------- l'onglet et la page (compte admin seulement) ---------- */
-function nf22Check(){var me=nf22Me();if(me===NF22.on)return me;NF22.on=me;document.documentElement.classList.toggle('nf22-me',me);
+function nf22Check(){var me=nf22Me();document.documentElement.classList.toggle('nf22-me',me&&(nf22Adm()||str16On()));if(me===NF22.on)return me;NF22.on=me;
   var nav=document.querySelector('header nav'),b=NF22.b;
   if(me&&!b&&nav){b=NF22.b=document.createElement('button');b.type='button';b.className='nav-btn';b.dataset.view='netflix';b.textContent='▶ Mon Netflix';
     var f=nav.querySelector('.nav-btn');nav.insertBefore(b,f?f.nextSibling:null);b.onclick=nf22Show;
     nav.addEventListener('click',function(e){var x=e.target.closest&&e.target.closest('.nav-btn');if(x&&x!==b)b.classList.remove('active');},true);}
   if(b){b.style.display=me?'':'none';if(!me&&b.classList.contains('active')){var l=nav.querySelector('[data-view="library"]');if(l)l.click();}}
-  if(NF22.h)nf22Sync();if(me){nf22Flush();setTimeout(nf22DlBoot,4000);}return me;}
+  if(NF22.h)nf22Sync();if(me){nf22Tout();setTimeout(nf22DlBoot,4000);}nf22Hors();return me;}
 function nf22View(){var v=document.getElementById('view-netflix');if(v)return v;
   v=document.createElement('div');v.id='view-netflix';v.style.display='none';v.style.minHeight='60vh';
   var ref=document.getElementById('view-library');ref.parentNode.insertBefore(v,ref);views.netflix='view-netflix';
@@ -32005,7 +32006,11 @@ function nf22View(){var v=document.getElementById('view-netflix');if(v)return v;
   h.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-nfb]');if(!b)return;if(b.dataset.nfb==='quit')nf22Quit();else nf22Mount();});
   new MutationObserver(nf22Sync).observe(v,{attributes:true,attributeFilter:['style']});return v;}
 /* la page plein écran suit l'onglet : n'importe quel autre onglet du tracker la referme */
-function nf22Sync(){var on=nf22Vis()&&NF22.on;NF22.h.style.display=on?'':'none';document.documentElement.classList.toggle('nf22-page',on);}
+function nf22Sync(){var on=nf22Vis()&&NF22.on;NF22.h.style.display=on?'':'none';document.documentElement.classList.toggle('nf22-page',on);nf22Hors();}
+/* 📶 sans réseau : l'appli s'ouvre quand même, avec un gros bouton vers les téléchargements (demandé le 21/12/2026) */
+function nf22Hors(){var b=document.getElementById('nf22-hors'),n;if(navigator.onLine!==false||!NF22.on||nf22Vis()||nf22Is()){if(b)b.remove();return;}
+  if(!b){b=document.createElement('button');b.id='nf22-hors';b.type='button';b.onclick=function(){nf22Show();nf22Mount().then(function(A){if(A)A.aller('hors-ligne');});};document.body.appendChild(b);}
+  n=nf22Dls().filter(function(g){return g.fini;}).length;b.innerHTML='📶 Pas de réseau<b>⬇ Mes téléchargements'+(n?' ('+n+')':'')+'</b>';}
 function nf22Show(){if(!nf22Check())return;var v=nf22View(),a=document.querySelector('header nav .nav-btn.active');if(a&&a!==NF22.b)NF22.prev=a.dataset.view;
   document.querySelectorAll('header nav .nav-btn').forEach(function(x){x.classList.toggle('active',x===NF22.b);});try{sfx.nav();}catch(_){}
   Object.keys(views).forEach(function(k){var e=document.getElementById(views[k]);if(e)e.style.display='none';});
@@ -32024,38 +32029,53 @@ function nf22Of(k){return items.find(function(i){return friendKey(i)===k;});}
 function nf22Pos(t){return NF22.cw.find(function(c){return (t.tt&&c.tt===t.tt)||(c.tmdb&&+c.tmdb===+t.tid&&(c.type==='series')===(t.mt==='tv'));});}
 function nf22Img(i){var m=String(i.poster||'').match(/\/t\/p\/\w+(\/[\w-]+\.\w+)/);return m?m[1]:'';}
 function nf22Pont(){return {cle:TMDB,
-  nom:function(){var n='';try{n=profName();}catch(_){}return n==='Mon profil'?'':String(n||'').trim();},
+  nom:function(){var n=nf22P().n;return n==='Moi'?'':n;},
+  /* 👥 « Qui est-ce ? » */
+  profs:function(){var p=nf22P();return nf22Profs().map(function(x){return {id:x.id,n:x.n,c:x.c,on:x.id===p.id};});},
+  choisi:function(){return !!NF22.p;},prendre:function(id){nf22PSet(id);return Promise.resolve();},
+  /* pour toi (admin) : les autres comptes du tracker, et à qui « Mon Netflix » est ouvert */
+  comptes:function(){var N=window.CineNfx;return nf22Adm()&&N&&navigator.onLine!==false?N.autres().map(function(u){return {uid:u.uid,n:u.n,on:!!u.nfx};}):null;},
+  ouvrirA:function(uid,oui){return window.CineNfx.ouvre(uid,oui?{n:nf22Nom()||'Max',h:str16On()?nf22Hash(STR16.auth.e):''}:false);},
   visible:function(){return nf22Vis()&&!nf22Is()&&!document.querySelector('.modal-overlay.show');},
-  dansListe:function(k){return socOwnedKey(k);},
-  maListe:function(){return items.filter(function(i){return i.status==='a_voir'&&i.tmdbId;}).sort(function(a,b){return (b.addedAt||0)-(a.addedAt||0);}).map(function(i){return {mt:i.tmdbType==='tv'?'tv':'movie',tid:+i.tmdbId,n:i.title,aff:nf22Img(i),y:i.year||''};});},
-  favoris:function(){return items.filter(function(i){return i.tmdbId&&(i.fav||+i.rating>=4);}).sort(function(a,b){return String(b.watchedDate||'').localeCompare(String(a.watchedDate||''))||(b.addedAt||0)-(a.addedAt||0);}).slice(0,12).map(function(i){return {mt:i.tmdbType==='tv'?'tv':'movie',tid:+i.tmdbId};});},
-  dernier:function(){var i=items.filter(function(x){return x.tmdbId&&x.status!=='a_voir'&&(x.watchedDate||x.lastEpDate);}).sort(function(a,b){return String(b.watchedDate||b.lastEpDate).localeCompare(String(a.watchedDate||a.lastEpDate));})[0];return i?{mt:i.tmdbType==='tv'?'tv':'movie',tid:+i.tmdbId,n:i.title}:null;},
-  fiche:function(k){var i=nf22Of(k);return i?i.id:0;},
-  basculeListe:function(t){var it=nf22Of(t.id);
+  dansListe:function(k){return nf22Dans(nf22P(),k);},
+  maListe:function(){var p=nf22P();return (p.u?Promise.all([nf22Pub(p.u),nf22LogLit(p)]):Promise.resolve()).then(function(){return nf22Liste(p);});},
+  favoris:function(){var p=nf22P();if(p.id!=='moi')return nf22PubL(p,function(i){return i.r>=4;}).slice(0,12);return items.filter(function(i){return i.tmdbId&&(i.fav||+i.rating>=4);}).sort(function(a,b){return String(b.watchedDate||'').localeCompare(String(a.watchedDate||''))||(b.addedAt||0)-(a.addedAt||0);}).slice(0,12).map(function(i){return {mt:i.tmdbType==='tv'?'tv':'movie',tid:+i.tmdbId};});},
+  dernier:function(){var p=nf22P();if(p.id!=='moi')return nf22PubL(p,function(i){return i.s!=='a_voir'&&i.d;}).sort(function(a,b){return String(b.d).localeCompare(String(a.d));})[0]||null;var i=items.filter(function(x){return x.tmdbId&&x.status!=='a_voir'&&(x.watchedDate||x.lastEpDate);}).sort(function(a,b){return String(b.watchedDate||b.lastEpDate).localeCompare(String(a.watchedDate||a.lastEpDate));})[0];return i?{mt:i.tmdbType==='tv'?'tv':'movie',tid:+i.tmdbId,n:i.title}:null;},
+  fiche:function(k){var i=nf22P().id==='moi'&&nf22Of(k);return i?i.id:0;},
+  basculeListe:function(t){var p=nf22P();if(p.u)return nf22Plus(p,t);if(p.id!=='moi')return 'Cette liste se change depuis le compte de '+p.n;var it=nf22Of(t.id);
     if(it){if(it.status!=='a_voir')return '« '+t.n+' » est déjà dans ta collection';items=items.filter(function(i){return i!==it;});sv();try{renderAll();}catch(_){}return 'Retiré de ta liste';}
     if(socOwnedKey(t.id))return '« '+t.n+' » est déjà dans tes envies';
     _fyIndex[t.id]={id:t.tid,title:t.n,release_date:t.date||'',poster_path:t.aff||'',overview:t.syn||'',vote_average:t.note||0};fyAdd(t.id);return 'Ajouté à ta liste';},
   reprise:function(t){var c=nf22Pos(t);return c?c.sub:'';},
-  position:function(t){var c=nf22Pos(t),se=c&&nf22SE(c.vid),i=nf22Of(t.id),p=i&&i.status==='en_cours'&&i.progress;return se||(p&&+p.e?{s:+p.s||1,e:+p.e}:null);},
-  sources:function(c){if(!str16On()||navigator.onLine===false)return Promise.resolve(null);return nf22Id(c).then(function(){return nf22Streams(c);}).then(function(z){return z.none||z.net?null:{n:z.d.length,x:z.x.length,q:z.d.length?nf22Lab(z.d[0]).q:''};});},
-  jouer:function(c,o){o=o||{};if(o.garder||o.choix)nf22Choix(c,o.garder);else nf22Go(c);},
+  position:function(t){var c=nf22Pos(t),se=c&&nf22SE(c.vid),i=nf22P().id==='moi'&&nf22Of(t.id),p=i&&i.status==='en_cours'&&i.progress;return se||(p&&+p.e?{s:+p.s||1,e:+p.e}:null);},
+  /* les épisodes déjà vus par CE profil */
+  vus:function(t,s){var o={},p=nf22P(),i=p.id==='moi'&&nf22Of(t.id),F=p.s?nf22Pend(null,p):nf22LogDe(p).f;if(i)((episodes[i.id]||{})[s]||[]).forEach(function(e,n){if(e&&e.seen)o[n+1]=1;});
+    Object.keys(F).forEach(function(tt){var x=F[tt];if(x.type==='series'&&+x.tmdb===+t.tid)Object.keys(x.eps||{}).forEach(function(k){var q=k.split(':');if(+q[0]===+s)o[q[1]]=1;});});return o;},
+  trouver:function(c){return str16Find(c.tt,c.type);},
+  sources:function(c){c.p=nf22P().id;if(!str16On()||navigator.onLine===false)return Promise.resolve(null);return nf22Id(c).then(function(){return nf22Streams(c);}).then(function(z){return z.none||z.net?null:{n:z.d.length,x:z.x.length,q:z.d.length?nf22Lab(z.d[0]).q:''};});},
+  saison:function(c,L){c.p=nf22P().id;return nf22Saison(c,L);},
+  jouer:function(c0,o){var c={},k;for(k in c0)c[k]=c0[k];o=o||{};c.p=nf22P().id;if(o.garder||o.choix)nf22Choix(c,o.garder);else nf22Go(c);},
   gardes:nf22DlList,jouerGarde:nf22DlPlay,jeter:nf22DlDel,place:function(){var e=NF22.pl;return e&&e.quota?'Place libre : '+nf22Oct(Math.max(0,e.quota-e.usage))+'.':'';},
   sheet:function(id){openModal(id);},compte:function(){return str16On()?'Relié à '+(STR16.auth.e||'ton compte Stremio'):'';},lier:function(){str16Open();},
-  rafraichir:function(){STR16.libAt=0;nf22Data();},quitter:nf22Quit};}
+  rafraichir:function(){STR16.libAt=0;NF22.lg={};nf22Data();},quitter:nf22Quit};}
 
-/* tes rangées à toi : films lancés sur Stremio (pas ceux de Clément), séries en cours */
-function nf22Data(){var A=NF22.app,run=NF22.run=(NF22.run||0)+1;if(!A)return Promise.resolve();nf22PlaceMaj();
-  var doing=function(skip){return items.filter(function(i){return i.status==='en_cours'&&i.tmdbType==='tv'&&i.tmdbId&&!skip[i.id];}).sort(function(a,b){return String(b.lastEpDate||'').localeCompare(String(a.lastEpDate||''));}).slice(0,30).map(function(i){var p=i.progress||{},s=+p.s||1,e=+p.e||1;return {name:i.title,poster:i.poster,item:i.id,tmdb:i.tmdbId,type:'series',s:s,e:e,sub:'S'+s+' · ép. '+e};});};
-  var link={t:'🟣 Ton compte Stremio n\'est pas encore relié sur cet appareil. Relie-le une fois : tes addons et tes films en cours arrivent ici.',b:'Relier mon compte Stremio',a:'link'};
-  if(!str16On()){NF22.cw=[];A.donnees({reprendre:[],encours:doing({}),msg:link});return Promise.resolve();}
-  return Promise.all([stp20LoadOthers(true),nf22Try(function(){return str16Lib(15000);},3)]).then(function(R){if(run!==NF22.run)return;var lib=R[1],skip={};
-    NF22.cw=Object.keys(lib).map(function(k){return lib[k];}).filter(function(x){var s=x.state||{};return (x.type==='movie'||x.type==='series')&&/^tt\d+$/.test(x._id)&&(!x.removed||x.temp)&&(s.timeOffset||0)>0&&!stp20Other(x);})
-      .sort(function(a,b){return String((b.state||{}).lastWatched||'').localeCompare(String((a.state||{}).lastWatched||''));}).slice(0,30).map(function(x){var s=x.state,se=x.type==='series'?nf22SE(s.video_id):null,it=nf22Item(x._id);if(it)skip[it]=1;
-        return {tt:x._id,type:x.type,name:x.name||x._id,poster:x.poster||'https://images.metahub.space/poster/medium/'+x._id+'/img',dos:'https://images.metahub.space/background/medium/'+x._id+'/img',vid:x.type==='movie'?x._id:(s.video_id||x._id+':1:1'),start:s.timeOffset/1000,item:it,tmdb:(STR16T[x._id]||[])[1]||0,pc:s.duration?Math.max(2,Math.min(100,Math.round(s.timeOffset/s.duration*100))):0,
-          sub:(se?'S'+se.s+' · ép. '+se.e+' · ':'')+(s.duration>s.timeOffset?'reste '+str16Dur(s.duration-s.timeOffset):str16Dur(s.timeOffset))};});
-    A.donnees({reprendre:NF22.cw,encours:doing(skip),msg:null});
-  },function(){if(run!==NF22.run)return;
-    A.donnees({reprendre:[],encours:doing({}),msg:navigator.onLine===false?{t:'📶 Pas de réseau : tes films gardés sur cet appareil marchent quand même.',b:'Voir mes films hors ligne',a:'off'}:str16On()?{t:'📶 Stremio ne répond pas pour l\'instant.',b:'Réessayer',a:'again'}:link});});}
+/* les rangées du profil choisi : films commencés (les tiens : ton compte Stremio, sans ceux de Clément) et séries en cours */
+function nf22Data(){var A=NF22.app,run=NF22.run=(NF22.run||0)+1,P=nf22P(),moi=P.id==='moi';if(!A)return Promise.resolve();nf22PlaceMaj();
+  function doing(skip){if(!moi)return nf22PubL(P,function(i){return i.s==='en_cours'&&/^tv_/.test(i.k)&&!skip[i.k];}).slice(0,30).map(function(i){return {name:i.n,poster:i.aff?'https://image.tmdb.org/t/p/w500'+i.aff:'',tmdb:i.tid,type:'series',fiche:1,sub:'En cours'};});
+    return items.filter(function(i){return i.status==='en_cours'&&i.tmdbType==='tv'&&i.tmdbId&&!skip[i.id];}).sort(function(a,b){return String(b.lastEpDate||'').localeCompare(String(a.lastEpDate||''));}).slice(0,30).map(function(i){var p=i.progress||{},s=+p.s||1,e=+p.e||1;return {name:i.title,poster:i.poster,item:i.id,tmdb:i.tmdbId,type:'series',s:s,e:e,fiche:1,sub:'S'+s+' · ép. '+e};});}
+  var acc=!nf22Adm()&&nf22Acc(),off={t:'📶 Pas de réseau : tes téléchargements marchent quand même.',b:'Voir mes téléchargements',a:'off'},
+    link=navigator.onLine===false?off:acc&&acc.n?{t:'🟣 Relie le compte Stremio de '+acc.n+' sur cet appareil, une seule fois : les films se lancent ensuite en un clic. Ce que tu regardes va dans ton tracker à toi.',b:'Relier le compte Stremio',a:'link'}:{t:'🟣 Ton compte Stremio n\'est pas encore relié sur cet appareil. Relie-le une fois : tes addons et tes films en cours arrivent ici.',b:'Relier mon compte Stremio',a:'link'};
+  function pose(msg){var k={};NF22.cw.forEach(function(c){if(c.item)k[c.item]=1;if(c.tmdb)k['tv_'+c.tmdb]=1;});A.donnees({reprendre:NF22.cw,encours:doing(k),msg:msg||null});}
+  if(!P.s){var vite=function(){NF22.cw=nf22CwL(nf22LogDe(P),moi);pose(!str16On()?link:navigator.onLine===false?off:null);};vite();
+    return Promise.all([nf22LogLit(P),P.u?nf22Pub(P.u):null]).then(function(){if(run===NF22.run)vite();});}
+  if(!str16On()){NF22.cw=[];pose(link);return Promise.resolve();}
+  return Promise.all([stp20LoadOthers(true),nf22Try(function(){return str16Lib(15000);},3)]).then(function(R){if(run!==NF22.run)return;var lib=R[1];
+    NF22.cw=Object.keys(lib).map(function(k){return lib[k];}).filter(function(x){var s=x.state||{};return (x.type==='movie'||x.type==='series')&&/^tt\d+$/.test(x._id)&&(!x.removed||x.temp)&&(s.timeOffset||0)>0&&!(moi&&stp20Other(x));})
+      .sort(function(a,b){return String((b.state||{}).lastWatched||'').localeCompare(String((a.state||{}).lastWatched||''));}).slice(0,30).map(function(x){var s=x.state;
+        return {tt:x._id,type:x.type,name:x.name||x._id,poster:x.poster||nf22Meta('poster',x._id),dos:nf22Meta('background',x._id),vid:x.type==='movie'?x._id:(s.video_id||x._id+':1:1'),start:s.timeOffset/1000,item:moi?nf22Item(x._id):0,tmdb:(STR16T[x._id]||[])[1]||0,
+          pc:nf22Pc(s.timeOffset,s.duration),sub:nf22Sub(x.type==='series'?nf22SE(s.video_id):null,s.timeOffset,s.duration||0)};});
+    pose();
+  },function(){if(run!==NF22.run)return;pose(navigator.onLine===false?off:str16On()?{t:'📶 Stremio ne répond pas pour l\'instant.',b:'Réessayer',a:'again'}:link);});}
 
 /* ---------- les sources de TES addons ---------- */
 function nf22Try(f,n){return f().catch(function(e){if(n<=1||(e&&e.message==='off'))throw e;return nf22Wait(1500).then(function(){return nf22Try(f,n-1);});});}
@@ -32109,21 +32129,133 @@ function nf22Late(K,C){if(!NF22.cur||NF22.key!==K||NF22.idx<0)return;var c=NF22.
 /* de quel titre parle-t-on ? identifiant IMDb, et pour une série l'épisode où tu en es */
 function nf22Id(c){return (c.tt?Promise.resolve(c.tt):str15Imdb(c.type==='series'?'tv':'movie',c.tmdb)).then(function(tt){if(!tt)throw new Error('id');c.tt=tt;
   if(c.type!=='series'){c.vid=tt;return c;}if(c.s&&c.e){c.vid=tt+':'+c.s+':'+c.e;return c;}if(nf22SE(c.vid))return c;
-  return Promise.race([str16On()?str16Lib(15000).catch(function(){}):Promise.resolve(),nf22Wait(2500)]).then(function(){var x=STR16.lib&&STR16.lib[tt],s=(x&&!stp20Other(x)&&x.state)||{},it=c.tmdb&&nf22Of('tv_'+c.tmdb),p=(it&&it.status==='en_cours'&&it.progress)||{};
-    c.vid=nf22SE(s.video_id)?s.video_id:tt+':'+(+p.s||1)+':'+(+p.e||1);return c;});});}
-/* « Sources » ou « Garder hors ligne » depuis une fiche : la liste s'ouvre dans la page */
+  return nf22Ou(c).then(function(v){c.vid=v;return c;});});}
+/* « Sources » ou « Télécharger » depuis une fiche : la liste s'ouvre dans la page */
 function nf22Choix(c0,garder){var A=NF22.app,c={},L=[];if(!A||nf22Block(c0.name))return;if(!str16On()){nf22Toast('🟣 Relie d\'abord ton compte Stremio');str16Open();return;}for(var k in c0)c[k]=c0[k];
-  if(garder&&!(navigator.storage&&navigator.storage.getDirectory&&window.Worker)){nf22Toast('Ce navigateur ne sait pas garder de films dans un site');return;}
-  A.choix({titre:c.name,sous:garder?'Quelle version garder sur cet appareil ?':'Choisis ta source, la 4K est en haut',prend:function(i){if(garder)nf22DlAdd(c,L[i],L);else nf22Go(c,L[i]);},
+  if(garder&&!(navigator.storage&&navigator.storage.getDirectory&&window.Worker)){nf22Toast('Ce navigateur ne sait pas télécharger de films dans un site');return;}
+  A.choix({titre:c.name,sous:garder?'Quelle version télécharger ? La première est la bonne dans presque tous les cas':'Choisis ta source, la 4K est en haut',prend:function(i){if(garder)nf22DlAdd(c,L[i]);else nf22Go(c,L[i]);},
     attente:nf22Id(c).then(function(){return nf22Streams(c);}).then(function(z){var se=nf22SE(c.vid);L=garder?nf22DlTri(z.d):z.d.concat(z.x);
       return {titre:c.name+(se?' · S'+se.s+' ép. '+se.e:''),lignes:L.map(function(y,i){var l=nf22Lab(y);return {q:l.q,t:l.t||(garder?'Taille inconnue':''),d:l.d+(nf22Web(y.s)?'':' · seulement avec le lecteur de Stremio'),reco:!!garder&&i===0};}),
-        vide:z.net?'📶 Tes addons ne répondent pas, réessaie dans un instant.':z.none?'Aucun addon de ton compte Stremio ne donne de source pour ce titre.':garder&&z.x.length?'Pour ce titre, tes addons ne donnent que des torrents : impossible à garder dans un site.':'Tes addons n\'ont trouvé aucune source pour ce titre.'};})});}
+        vide:z.net?'📶 Tes addons ne répondent pas, réessaie dans un instant.':z.none?'Aucun addon de ton compte Stremio ne donne de source pour ce titre.':garder&&z.x.length?'Pour ce titre, tes addons ne donnent que des torrents : impossible à télécharger dans un site.':'Tes addons n\'ont trouvé aucune source pour ce titre.'};})});}
+
+/* ---------- les profils « Qui regarde ? » (demandé le 21/12/2026) ----------
+   · ton profil : la reprise vient de ton compte Stremio, et ce que tu regardes va dans TON tracker
+   · le profil d'un autre compte du tracker (Clément) : tout est rangé dans SON compte, puis dans SON tracker ; rien ne va dans ton Stremio ni dans ton tracker
+   · chez lui, avec ton Stremio relié : pareil, et ta bibliothèque Stremio n'est jamais copiée dans son tracker (elle sert seulement à lire les films) */
+function nf22J(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(_){return null;}}
+function nf22JS(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(_){}}
+function nf22Nom(){var n='';try{n=profName();}catch(_){}return n==='Mon profil'?'':String(n||'').trim();}
+function nf22Adm(){try{if(window.CineConfig&&window.CineConfig.isAdmin&&window.CineConfig.isAdmin())return true;}catch(_){}
+  /* sans réseau, le compte peut tarder à répondre : cet appareil est déjà connu comme le tien */
+  try{return navigator.onLine===false&&localStorage.getItem('ctMaintAdm')==='1';}catch(_){return false;}}
+/* un compte à qui l'admin a ouvert Mon Netflix : {n:nom du propriétaire, h:empreinte de son compte Stremio} (gardé ici pour marcher sans réseau) */
+function nf22Acc(){var m=null,a,k;try{m=window.CineNfx&&window.CineNfx.moi();}catch(_){}if(!m)return nf22J(NF22_AK);a=m.nfx||null;k=JSON.stringify(a);if(NF22.ak!==k){NF22.ak=k;nf22JS(NF22_AK,a);}return a;}
+function nf22Me(){return nf22Adm()||!!nf22Acc();}
+function nf22Hash(s){s=String(s||'').trim().toLowerCase();if(!s)return '';var h=2166136261,i;for(i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
+/* le Stremio relié ici est-il celui du propriétaire (et pas le sien) ? */
+function nf22Part(){if(nf22Adm())return false;var a=nf22Acc(),e;if(!a||!str16On())return false;e=STR16.auth.e;return e&&a.h?nf22Hash(e)===a.h:!STR16C.first;}
+function nf22Autres(){var L=null,a,k;try{L=window.CineNfx&&window.CineNfx.autres();}catch(_){}if(!L||!L.length)return nf22J(NF22_UK)||[];   /* liste pas encore arrivée : la dernière connue */
+  a=L.filter(function(u){return u.nfx;}).map(function(u){return {uid:u.uid,n:u.n};});k=JSON.stringify(a);if(NF22.uk!==k){NF22.uk=k;nf22JS(NF22_UK,a);}return a;}
+/* s:1 = sa progression vit dans le compte Stremio relié ; u = compte (d'un autre) où elle est rangée ; ni l'un ni l'autre = dans ce compte-ci */
+function nf22Profs(){var n=nf22Nom(),a,p;if(nf22Adm())return [{id:'moi',n:n||'Moi',s:1,c:0}].concat(nf22Autres().map(function(u,i){return {id:u.uid,n:u.n,u:u.uid,c:i+1};}));
+  a=nf22Acc()||{};p=nf22Part();return [{id:'moi',n:n||'Moi',s:str16On()&&!p?1:0,c:1}].concat(p&&a.n?[{id:'hote',n:a.n,s:1,c:0}]:[]);}
+function nf22P(k){var L=nf22Profs();k=k||NF22.p;return L.find(function(p){return p.id===k;})||L[0];}
+function nf22PSet(id){if(nf22P().id!==id)NF22.cw=[];NF22.p=id;try{sessionStorage.setItem('nf22Prof',id);}catch(_){}}
+try{NF22.p=sessionStorage.getItem('nf22Prof')||'';}catch(_){}
+/* l'admin ouvre la page à Clément tout seul ; pour un autre compte : « Ajouter » sur l'écran des profils */
+function nf22Ouvre(){var N=window.CineNfx;if(!N||!nf22Adm())return;var v={n:nf22Nom()||'Max',h:str16On()?nf22Hash(STR16.auth.e):''},F=NF22.ou=NF22.ou||{};
+  N.autres().forEach(function(u){var x=u.nfx;if(F[u.uid]||x===false||(!x&&!/cl[eé]m(?!ence)/i.test(u.n+' '+(u.m||''))))return;if(x&&x.n&&(!v.h||x.h===v.h))return;
+    F[u.uid]=1;N.ouvre(u.uid,x&&!v.h?{n:v.n,h:x.h||''}:v).catch(function(){F[u.uid]=0;});});}
+window.addEventListener('cine-nfx',function(){nf22Check();nf22Ouvre();nf22Tout();if(NF22.app)NF22.app.profils();});
+
+/* ---------- le carnet d'un profil sans compte Stremio à lui : {f:{tt:{type,name,tmdb,vid,t,d,w,seen,eps,at}},plus:{titres mis dans sa liste}} ---------- */
+function nf22LogV(s){var j=s;if(typeof s==='string')try{j=JSON.parse(s||'null');}catch(_){j=null;}j=j&&typeof j==='object'?j:{};j.f=j.f||{};j.plus=j.plus||{};j.pl=j.pl||{};return j;}
+function nf22LogAdd(F,tt,p){var e=F[tt]||(F[tt]={w:0,seen:0,eps:{},at:0}),k;e.w=(e.w||0)+(p.w||0);e.seen=(e.seen||0)+(p.seen||0);e.eps=e.eps||{};for(k in (p.eps||{}))e.eps[k]=1;
+  if((p.at||0)>=(e.at||0))['type','name','tmdb','vid','t','d','at'].forEach(function(q){if(p[q]!=null)e[q]=p[q];});return e;}
+/* a = le carnet du compte, b = ce qui y a été ajouté depuis un appareil de l'admin (jamais compté deux fois) */
+function nf22Fus(a,b){var o=nf22LogV(JSON.stringify(a));Object.keys(b.f).forEach(function(tt){var y=b.f[tt],x=o.f[tt]||{},p={},k,e;for(k in y)p[k]=y[k];p.w=Math.max(0,(y.w||0)-(x.iw||0));p.seen=Math.max(0,(y.seen||0)-(x.is||0));e=nf22LogAdd(o.f,tt,p);e.iw=y.w||0;e.is=y.seen||0;});
+  Object.keys(b.plus).forEach(function(k){o.plus[k]=b.plus[k];});return o;}
+function nf22LogTri(L){var k=Object.keys(L.f);if(k.length>200)k.sort(function(a,b){return (L.f[a].at||0)-(L.f[b].at||0);}).slice(0,k.length-200).forEach(function(tt){delete L.f[tt];});return L;}
+function nf22LogMoi(){var s=null;try{s=localStorage.getItem('cineNfx');}catch(_){}return nf22LogV(s);}
+function nf22LogPut(L){try{var s=JSON.stringify(nf22LogTri(L));if(s!==localStorage.getItem('cineNfx'))localStorage.setItem('cineNfx',s);}catch(_){}}   /* clé « cine… » : sauvegardée en ligne avec le reste du compte */
+/* le carnet d'un autre compte : relu en ligne (30 s de mémoire), sinon la dernière copie de cet appareil */
+function nf22LogLit(p){var G=NF22.lg=NF22.lg||{},N=window.CineNfx;if(!p.u||!N||navigator.onLine===false||Date.now()-(G[p.u]||0)<3e4)return Promise.resolve();
+  return Promise.all([N.lit(p.u,'cineNfx'),N.lit(p.u,'cineNfxIn')]).then(function(A){G[p.u]=Date.now();nf22JS('nf22Log|'+p.u,{a:nf22LogV(A[0]),b:nf22LogV(A[1])});},function(){});}
+function nf22LogDe(p){var o,c,m=nf22Pend(null,p);if(p.u){c=nf22J('nf22Log|'+p.u)||{};o=nf22Fus(nf22LogV(c.a),nf22LogV(c.b));}else o=nf22LogMoi();
+  Object.keys(m).forEach(function(tt){if(tt.charAt(0)==='+')o.plus[tt.slice(1)]=m[tt];else nf22LogAdd(o.f,tt,m[tt]);});return o;}
+/* pas encore rangé : sur cet appareil seulement, un tiroir par profil */
+function nf22Pend(m,p){var K=NF22_PK+(p&&p.u?'|'+p.u:p&&!p.s?'|c':'');try{if(!m)return JSON.parse(localStorage.getItem(K)||'{}')||{};if(Object.keys(m).length)localStorage.setItem(K,JSON.stringify(m));else localStorage.removeItem(K);}catch(_){}return m||{};}
+/* une fois rangé en ligne, on retire du tiroir ce qui est parti (et seulement ça) */
+function nf22Parti(m,p){var n=nf22Pend(null,p);Object.keys(m).forEach(function(tt){var a=n[tt],b=m[tt];if(!a)return;if(a.at===b.at)delete n[tt];else{a.w=Math.max(0,(a.w||0)-(b.w||0));a.seen=Math.max(0,(a.seen||0)-(b.seen||0));}});return nf22Pend(n,p);}
+/* chaque progression au bon endroit : compte Stremio, compte de l'autre profil, ou carnet de ce compte */
+function nf22Envoi(p,vite){if(p.s)return nf22Flush();var E=NF22.ev=NF22.ev||{};if(!vite&&Date.now()-(E[p.id]||0)<45000)return Promise.resolve();E[p.id]=Date.now();return p.u?nf22Send(p):nf22Carnet();}
+function nf22Carnet(){var N=window.CineNfx;if(!N||!N.pret())return Promise.resolve();   /* sans réseau, ou compte pas encore à jour : ça reste dans le tiroir de l'appareil, rien ne peut l'écraser */
+  var p={id:'moi'},m=nf22Pend(null,p),k=Object.keys(m),L;if(k.length){L=nf22LogMoi();k.forEach(function(tt){nf22LogAdd(L.f,tt,m[tt]);});nf22LogPut(L);nf22Pend({},p);}return Promise.resolve();}
+function nf22Send(p){var S=NF22.sd=NF22.sd||{},N=window.CineNfx,m=nf22Pend(null,p),k=Object.keys(m),o,bad=false;if(S[p.u])return S[p.u];if(!k.length||!N)return Promise.resolve();
+  return S[p.u]=N.ecrit(p.u,'cineNfxIn',function(v){o=nf22LogV(v);k.forEach(function(tt){if(tt.charAt(0)==='+')o.plus[tt.slice(1)]=m[tt];else nf22LogAdd(o.f,tt,m[tt]);});return JSON.stringify(nf22LogTri(o));})
+    .then(function(){var c=nf22J('nf22Log|'+p.u)||{};c.b=o;nf22JS('nf22Log|'+p.u,c);nf22Parti(m,p);},function(){bad=true;})
+    .then(function(){S[p.u]=null;if(Object.keys(nf22Pend(null,p)).length)setTimeout(function(){nf22Send(p);},bad?30000:nf22Is()?45000:1500);});}
+function nf22Tout(){nf22Flush();if(nf22Adm())nf22Autres().forEach(function(u){nf22Send({id:u.uid,u:u.uid});});else if(nf22Acc()&&!nf22Is())nf22Carnet().then(function(){return nf22Recu();});}
+
+/* ---------- du carnet au tracker de ce compte : « En cours » après ~10 minutes vraiment regardées, « Vu » à la fin, épisodes finis cochés ---------- */
+function nf22Vrai(w,d){return (w||0)>=Math.min(6e5,(d||24e5)*.25);}
+function nf22Reste(e){var ke=e.ke||{},n=e.type==='series'?Object.keys(e.eps||{}).some(function(k){return !ke[k];}):e.seen>0&&!((e.k||0)&2);return n||(!((e.k||0)&1)&&nf22Vrai(e.w,e.d));}
+function nf22Recu(force){var N=window.CineNfx;if(nf22Adm()||!nf22Acc())return Promise.resolve();if(!N||navigator.onLine===false||(!force&&Date.now()-(NF22.rAt||0)<12e4))return nf22Notes();if(NF22.rp)return NF22.rp;
+  return NF22.rp=N.lit('','cineNfxIn').then(function(s){NF22.rAt=Date.now();if(s&&s!==NF22.rs){NF22.rs=s;nf22LogPut(nf22Fus(nf22LogMoi(),nf22LogV(s)));}},function(){}).then(function(){NF22.rp=null;return nf22Notes();});}
+function nf22Notes(){if(NF22.np)return NF22.np;if(nf22Adm()||!nf22Acc()||nf22Is())return Promise.resolve();
+  var L=nf22LogMoi(),T=Object.keys(L.f).filter(function(tt){return nf22Reste(L.f[tt]);}),A=Object.keys(L.plus).filter(function(k){return (L.plus[k].at||0)>(L.pl[k]||0);}),R=[];if(!T.length&&!A.length)return Promise.resolve();
+  function sauve(f){var M=nf22LogMoi();f(M);nf22LogPut(M);}
+  A.forEach(function(k){var x=L.plus[k];if(!x.non&&!socOwnedKey(k)){_fyIndex[k]={id:+k.split('_')[1],title:x.n,poster_path:x.aff||'',release_date:x.y?x.y+'-01-01':''};fyAdd(k);}sauve(function(M){M.pl[k]=x.at;});});
+  var t0=typeof STR19!=='undefined';if(t0)STR19.collect=true;
+  return NF22.np=T.reduce(function(q,tt){return q.then(function(){return nf22Note(tt,L.f[tt],R,sauve);}).catch(function(){});},Promise.resolve()).then(function(){NF22.np=null;if(t0)STR19.collect=false;
+    if(R.length){try{sv();renderAll();}catch(_){}nf22Toast('▶ '+(R.length>1?R.length+' titres rangés':'« '+R[0]+' » rangé')+' dans ton tracker');}if(t0)try{str19Rate();}catch(_){}});}
+function nf22Note(tt,e,R,sauve){var tv=e.type==='series',vu=!tv&&e.seen>0,E=tv?str16Minus(e.eps||{},e.ke||{}):{},jour=str16Day(new Date(e.at||Date.now()).toISOString());
+  function fait(){sauve(function(M){var x=M.f[tt];if(!x)return;x.k=(x.k||0)|1|(vu?2:0);x.ke=str16Union(x.ke||{},E);});}
+  return (+e.tmdb?Promise.resolve({t:tv?'tv':'movie',id:+e.tmdb}):str16Find(tt,e.type)).then(function(m){if(!m||!m.id)return;var k=m.t+'_'+m.id,it=nf22Of(k);
+    if(!it&&((e.k||0)&1)){fait();return;}   /* déjà rangé puis supprimé par la personne : on ne le remet pas */
+    return (it?Promise.resolve(it):str16Tmdb(m.t,m.id).then(function(d){if(!d)return null;it=nf22Of(k);if(it)return it;it=str16NewItem({name:e.name,state:{lastWatched:new Date(e.at||Date.now()).toISOString()}},m,vu?'termine':'en_cours',d);it.tags=['▶ Mon Netflix'];items.unshift(it);
+        var n=wishlist.length;wishlist=wishlist.filter(function(w){return !(String(w.tmdbId)===String(m.id)&&(w.tmdbType==='tv')===(m.t==='tv'));});if(wishlist.length!==n)try{svW();renderWishGrid();}catch(_){}return it;})).then(function(z){if(!z)return;
+      if(vu){if(z.status!=='termine'){z.status='termine';delete z.autoPaused;}if(!z.watchedDate)z.watchedDate=jour;}else if(z.status==='a_voir'||z.status==='en_pause'){z.status='en_cours';delete z.autoPaused;}
+      return (str16Cnt(E)?str16LoadSeasons(z,E).then(function(){if(str16MarkEps(z,E,jour))svE();}):Promise.resolve()).then(function(){fait();R.push(z.title);});});});}
+
+/* ---------- ce que la page montre pour le profil choisi ---------- */
+function nf22Sub(se,t,d){return (se?'S'+se.s+' · ép. '+se.e+' · ':'')+(t<1000?'à suivre':d>t?'reste '+str16Dur(d-t):str16Dur(t));}
+function nf22Pc(t,d){return d&&t>=1000?Math.max(2,Math.min(100,Math.round(t/d*100))):0;}
+function nf22Meta(q,tt){return 'https://images.metahub.space/'+q+'/medium/'+tt+'/img';}
+function nf22CwL(L,moi){return Object.keys(L.f).map(function(tt){var e=L.f[tt];e.tt=tt;return e;}).filter(function(e){return e.t>0&&e.vid;}).sort(function(a,b){return b.at-a.at;}).slice(0,30).map(function(e){
+  return {tt:e.tt,type:e.type,name:e.name||e.tt,poster:nf22Meta('poster',e.tt),dos:nf22Meta('background',e.tt),vid:e.vid,start:e.t/1000,item:moi?nf22Item(e.tt):0,tmdb:+e.tmdb||(STR16T[e.tt]||[])[1]||0,pc:nf22Pc(e.t,e.d),sub:nf22Sub(e.type==='series'?nf22SE(e.vid):null,e.t,e.d)};});}
+/* le profil public d'un autre compte (sa collection), pour sa liste et ses séries en cours */
+function nf22Pub(u){var C=NF22.pu;if(C&&Date.now()-C.at<3e5)return Promise.resolve(C[u]||null);if(!window.CineCloudPub)return Promise.resolve(null);
+  return Promise.resolve().then(function(){return window.CineCloudPub.list();}).then(function(L){C=NF22.pu={at:Date.now()};(L||[]).forEach(function(x){C[String(x.id).replace(/^u:/,'')]=x;});return C[u]||null;},function(){return null;});}
+function nf22PubL(p,f){var x=p.u&&NF22.pu&&NF22.pu[p.u];return ((x&&x.items)||[]).filter(function(i){return /^(tv|movie)_\d+$/.test(i.k||'')&&f(i);}).map(function(i){var k=i.k.split('_');return {k:i.k,mt:k[0],tid:+k[1],n:i.t||'',aff:i.p?'/'+String(i.p).split('/').pop():'',y:'',r:+i.r||0,d:i.d||'',s:i.s};});}
+function nf22Liste(p){if(p.id==='moi')return items.filter(function(i){return i.status==='a_voir'&&i.tmdbId;}).sort(function(a,b){return (b.addedAt||0)-(a.addedAt||0);}).map(function(i){return {mt:i.tmdbType==='tv'?'tv':'movie',tid:+i.tmdbId,n:i.title,aff:nf22Img(i),y:i.year||''};});
+  if(!p.u)return [];var P=nf22LogDe(p).plus,L=nf22PubL(p,function(i){return i.s==='a_voir'&&!(P[i.k]&&P[i.k].non);}),deja={};L.forEach(function(i){deja[i.k]=1;});
+  return Object.keys(P).filter(function(k){return !P[k].non&&!deja[k];}).sort(function(a,b){return P[b].at-P[a].at;}).map(function(k){var q=k.split('_');return {mt:q[0],tid:+q[1],n:P[k].n,aff:P[k].aff||'',y:P[k].y||''};}).concat(L);}
+/* + sur le profil d'un autre : va dans SA liste, jamais dans la tienne */
+function nf22Plus(p,t){var m=nf22Pend(null,p),non=nf22Dans(p,t.id),x=nf22PubL(p,function(i){return i.k===t.id;})[0];if(x&&x.s!=='a_voir')return '« '+t.n+' » est déjà dans la collection de '+p.n;
+  if(non&&x)return 'Déjà dans sa collection : '+p.n+' peut l\'enlever depuis son compte';
+  m['+'+t.id]={n:t.n,aff:t.aff||'',y:t.y||'',at:Date.now(),non:non?1:0};nf22Pend(m,p);nf22Envoi(p,1);return non?'Retiré de la liste de '+p.n:'Ajouté à la liste de '+p.n;}
+function nf22Dans(p,k){if(p.id==='moi')return socOwnedKey(k);if(!p.u)return false;var x=nf22LogDe(p).plus[k];return x?!x.non:nf22PubL(p,function(i){return i.k===k;}).length>0;}
+/* l'épisode où en est ce profil */
+function nf22Ou(c){var p=nf22P(c.p),it=p.id==='moi'&&c.tmdb&&nf22Of('tv_'+c.tmdb),g=(it&&it.status==='en_cours'&&it.progress)||{},d=c.tt+':'+(+g.s||1)+':'+(+g.e||1);
+  return Promise.race([p.s?(str16On()?str16Lib(15000).catch(function(){}):Promise.resolve()):nf22LogLit(p),nf22Wait(2500)]).then(function(){var x,v;
+    if(p.s){x=STR16.lib&&STR16.lib[c.tt];x=(x&&!(p.id==='moi'&&stp20Other(x))&&x.state)||{};v=x.timeOffset>0||!g.e?x.video_id:'';var q=nf22Pend(null,p)[c.tt];if(q&&q.t>0&&q.at>(Date.parse(x.lastWatched||'')||0))v=q.vid;}else{x=nf22LogDe(p).f[c.tt]||{};v=x.t>0||!g.e?x.vid:'';}return nf22SE(v)?v:d;});}
+
+/* ---------- la synchro Stremio ↔ tracker ne doit jamais mélanger deux personnes ---------- */
+(function(){var oA=str16Auto,oC=str19Cw,oP=str16Preview,oH=str16LoginHtml;
+  str16Auto=function(){if(nf22Part())return;return oA.apply(this,arguments);};
+  str19Cw=function(){return nf22Part()?[]:oC.apply(this,arguments);};   /* « En ce moment sur Stremio » : pas les films du propriétaire chez Clément */
+  str16Preview=function(o){if(!nf22Part())return oP.apply(this,arguments);var b=o.querySelector('#str16-plan'),q=o.querySelector('.str16-opts'),f=o.querySelector('.str16-foot');if(q)q.remove();if(f)f.remove();
+    if(b)b.innerHTML='<div class="str16-done">✅ C\'est prêt pour « ▶ Mon Netflix »<small>Ce compte Stremio sert seulement à lire les films. Ce que tu regardes va dans TON tracker, et rien de sa bibliothèque n\'est copié chez toi.</small></div>';};
+  str16LoginHtml=function(){var h=oH.apply(this,arguments),a=!nf22Adm()&&nf22Acc();return a&&a.n?h.replace(/<div class="soc-t">[\s\S]*?<\/div>/,'<div class="soc-t">Relie le compte Stremio de <b>'+esc(a.n)+'</b> (une seule fois sur cet appareil) pour lire les films dans « ▶ Mon Netflix ». Ce que tu regardes ira dans ton tracker à toi. Avec ton propre compte Stremio, ça marche aussi.</div>'):h;};})();
+/* une séance dans la fenêtre Stremio lancée depuis un autre profil : notée à son nom */
+function nf22SeP(){var p=NF22.sp;NF22.sp='';return !p||p==='moi'?'':p;}
 
 /* ---------- le lecteur (mêmes commandes que NOCTA) ---------- */
 var NF22_I={x:'M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z',pp:'M6 4l15 8-15 8z',pz:'M6 4h4v16H6zM14 4h4v16h-4z',r10:'M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z',f10:'M12 5V1l5 5-5 5V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z',
   mu:'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z',mz:'M16.5 12A4.5 4.5 0 0 0 14 8v2.2l2.5 2.5V12zm2.5 0c0 .9-.2 1.8-.5 2.6l1.5 1.5A9 9 0 0 0 14 3.2v2.1a7 7 0 0 1 5 6.7zM4.3 3L3 4.3 7.7 9H3v6h4l5 5v-6.7l4.3 4.3c-.7.5-1.4.9-2.3 1.2v2.1a9 9 0 0 0 3.7-1.8l2 2 1.3-1.3-9-9L4.3 3zM12 4L9.9 6.1 12 8.2V4z',
   nx:'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z',eps:'M3 8h14v12H3zM6 4h15v12h-2V6H6z',src:'M4 5h16v3H4zm0 5.5h16v3H4zM4 16h10v3H4zm13-1l5 3-5 3z',aud:'M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z',
-  spd:'M20.4 8.6l-1.3 1.9A8 8 0 0 1 18.9 18H5.1A8 8 0 0 1 15.5 5.4l1.9-1.3A10 10 0 0 0 3.4 19a2 2 0 0 0 1.7 1h13.8a2 2 0 0 0 1.7-1 10 10 0 0 0-.2-10.4zM10.6 15.4a2 2 0 0 0 2.8 0l5.7-8.5-8.5 5.7a2 2 0 0 0 0 2.8z',fs:'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z'};
+  spd:'M20.4 8.6l-1.3 1.9A8 8 0 0 1 18.9 18H5.1A8 8 0 0 1 15.5 5.4l1.9-1.3A10 10 0 0 0 3.4 19a2 2 0 0 0 1.7 1h13.8a2 2 0 0 0 1.7-1 10 10 0 0 0-.2-10.4zM10.6 15.4a2 2 0 0 0 2.8 0l5.7-8.5-8.5 5.7a2 2 0 0 0 0 2.8z',dl:'M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM4 18h16v2H4z',fs:'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z'};
 function nf22Ic(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+NF22_I[k]+'"/>'+(k==='r10'||k==='f10'?'<text x="12" y="16.3" font-size="6.5" text-anchor="middle" font-weight="800">10</text>':'')+'</svg>';}
 function nf22El(q){return NF22.o.querySelector(q);}
 function nf22Clock(s){s=Math.max(0,Math.floor(s||0));var h=Math.floor(s/3600),m=Math.floor(s/60)%60,z=function(n){return (n<10?'0':'')+n;};return (h?h+':'+z(m):m)+':'+z(s%60);}
@@ -32134,7 +32266,7 @@ function nf22Build(){if(NF22.o)return NF22.o;var o=NF22.o=document.createElement
     +'<div class="nf22-top">'+B('x','Retour (Échap)')+'<b></b><span class="nf22-q"></span></div><button type="button" class="nf22-hint" data-a="hint" style="display:none"></button><div class="nf22-pan" style="display:none"></div>'
     +'<div class="nf22-bot"><div class="nf22-seek"><input type="range" min="0" max="1" step="any" value="0" aria-label="Position dans le film"><span>0:00</span></div><div class="nf22-ctl">'
     +B('pp','Lecture')+B('r10','Reculer de 10 secondes')+B('f10','Avancer de 10 secondes')+'<span class="nf22-vol">'+B('mu','Couper le son')+'<input type="range" min="0" max="1" step=".05" aria-label="Volume"></span><span class="nf22-tt"></span>'
-    +B('nx','Épisode suivant')+B('eps','Épisodes')+B('src','Choisir la source','<em>Sources</em>','nf22-w')+B('aud','Langue du son')+B('spd','Vitesse de lecture')+B('fs','Plein écran')+'</div></div>';
+    +B('nx','Épisode suivant')+B('eps','Épisodes')+B('src','Choisir la source','<em>Sources</em>','nf22-w')+B('dl','Télécharger','<em>Télécharger</em>','nf22-w')+B('aud','Langue du son')+B('spd','Vitesse de lecture')+B('fs','Plein écran')+'</div></div>';
   document.body.appendChild(o);var v=NF22.v=o.querySelector('video'),st=o.querySelector('.nf22-st'),sk=o.querySelector('.nf22-seek input'),vo=o.querySelector('.nf22-vol input'),tap=o.querySelector('.nf22-tap'),idle,pt='mouse',last=0,drag=false;
   function wake(){o.classList.remove('nf22-idle');clearTimeout(idle);idle=setTimeout(function(){if(!v.paused&&NF22.ok&&!drag&&nf22El('.nf22-pan').style.display==='none')o.classList.add('nf22-idle');},3000);}
   NF22.wake=wake;try{v.volume=Math.max(.2,Math.min(1,+localStorage.getItem('nf22Vol')||1));}catch(_){}
@@ -32157,7 +32289,7 @@ function nf22Build(){if(NF22.o)return NF22.o;var o=NF22.o=document.createElement
   v.addEventListener('playing',function(){if(!NF22.cur)return;NF22.ok=true;NF22.ini=false;NF22.tries=0;NF22.ko=0;NF22.last=v.currentTime;if(NF22.t1==null)NF22.t1=v.currentTime;clearTimeout(NF22.ldT);clearTimeout(NF22.stT);nf22Say('');wake();});
   v.addEventListener('waiting',function(){if(!NF22.cur||!NF22.ok)return;clearTimeout(NF22.stT);nf22Say(navigator.onLine===false&&!NF22.loc?'📶 Connexion coupée : je reprends dès qu\'elle revient.':'⏳ Ça charge…');if(!v.seeking&&!NF22.loc)nf22Rame();
     NF22.stT=setTimeout(function(){if(NF22.cur&&!v.paused&&v.readyState<3&&(navigator.onLine!==false||NF22.loc))nf22Bad(2);},25000);});
-  v.addEventListener('timeupdate',function(){ui();if(!NF22.cur||!NF22.ok||v.paused||v.seeking)return;if(v.readyState>2&&st.style.display!=='none'&&st.dataset.k==='w')nf22Say('');if(Date.now()-(NF22.svAt||0)>10000)nf22Save();
+  v.addEventListener('timeupdate',function(){ui();if(!NF22.cur||!NF22.ok||v.paused||v.seeking)return;var dt=v.currentTime-NF22.lt;NF22.lt=v.currentTime;if(dt>0&&dt<3)NF22.vu+=dt*1000;if(v.readyState>2&&st.style.display!=='none'&&st.dataset.k==='w')nf22Say('');if(Date.now()-(NF22.svAt||0)>10000)nf22Save();
     /* le site de la source interdit de lire le fichier, et son format de son est inconnu du navigateur : film muet → une autre source */
     if(!NF22.snd&&NF22.t1!=null&&v.currentTime-NF22.t1>3){NF22.snd=true;if(NF22.plain&&!NF22.inf&&v.webkitAudioDecodedByteCount===0&&v.webkitVideoDecodedByteCount>0)nf22Muet();}});
   v.addEventListener('pause',function(){if(NF22.cur&&NF22.ok&&!v.ended)nf22Save();});
@@ -32170,6 +32302,7 @@ function nf22Act(a,b){var v=NF22.v,o=NF22.o,c=NF22.cur,n=b?+b.dataset.n:0;
   if(a==='x')nf22Close();else if(a==='pp')nf22Toggle();else if(a==='r10')nf22Skip(-10);else if(a==='f10')nf22Skip(10);
   else if(a==='mu'){v.muted=!v.muted;if(!v.muted&&v.volume<.05)v.volume=.8;}
   else if(a==='src'||a==='aud'||a==='spd'||a==='eps')nf22Pan(a);
+  else if(a==='dl'){if(c)nf22DlAuto(c);}
   else if(a==='pick')nf22Pick(n);else if(a==='alt'){nf22Pan('');NF22.alti=n-1;nf22Stremio();}else if(a==='stx')nf22Stremio();
   else if(a==='pis')nf22Piste(n);else if(a==='vit'){NF22.rate=v.playbackRate=+b.dataset.n;nf22Pan('');}
   else if(a==='epi'){var se=b.dataset.n.split(':');nf22Pan('');nf22Save();nf22Go(nf22Ep(c,+se[0],+se[1]));}
@@ -32177,7 +32310,7 @@ function nf22Act(a,b){var v=NF22.v,o=NF22.o,c=NF22.cur,n=b?+b.dataset.n:0;
   else if(a==='hint'){var f=NF22.hf;nf22Hint('');if(f)f();}
   else if(a==='again'){if(c){if(c.vid)delete NF22.sc[c.type+'/'+c.vid];nf22Go(c);}}
   else if(a==='play'){nf22Say('');v.play().catch(function(){});}
-  else if(a==='page'){nf22Close(false,function(){stp20Open({web:'https://web.stremio.com/#/detail/'+c.type+'/'+c.tt+'/'+encodeURIComponent(c.vid)},c.name);});}
+  else if(a==='page'){nf22Close(false,function(){NF22.sp=c.p;stp20Open({web:'https://web.stremio.com/#/detail/'+c.type+'/'+c.tt+'/'+encodeURIComponent(c.vid)},c.name);});}
   else if(a==='fs'){if(document.fullscreenElement)document.exitFullscreen().catch(function(){});else if(o.requestFullscreen)o.requestFullscreen().then(function(){try{screen.orientation.lock('landscape').catch(function(){});}catch(_){}}).catch(function(){});else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();}}
 function nf22At(){return NF22.ok&&NF22.v.currentTime>0?NF22.v.currentTime:NF22.start;}
 /* où commencer : reprise au début d'un film presque fini, mais jamais de retour en arrière quand on change juste de source */
@@ -32190,7 +32323,7 @@ function nf22Hint(t,f){var h=nf22El('.nf22-hint');clearTimeout(NF22.hT);NF22.hf=
 function nf22Off(){NF22.ld++;if(NF22.br){try{NF22.br.fin();}catch(_){}NF22.br=null;}if(NF22.bu){URL.revokeObjectURL(NF22.bu);NF22.bu='';}NF22.inf=null;var v=NF22.v;try{v.pause();v.removeAttribute('src');v.load();}catch(_){}}
 function nf22Stop(){NF22.sess++;['ldT','stT','rtT','nxT'].forEach(function(k){clearTimeout(NF22[k]);});NF22.ok=false;nf22Off();}
 /* ouvre l'écran noir du lecteur pour ce titre (tout de suite au clic, avant de connaître les sources) */
-function nf22Begin(c){var o=nf22Build(),was=nf22Is();if(was)nf22Save();NF22.cur=null;nf22Stop();NF22.cur=c;NF22.start=c.start||0;NF22.ini=true;NF22.counted=false;NF22.net=NF22.wait=false;NF22.list=[];NF22.alt=[];NF22.idx=NF22.alti=-1;NF22.svAt=Date.now();NF22.piste=null;NF22.loc='';NF22.key='';NF22.mn=NF22.ko=0;NF22.rm=[];NF22.rate=1;
+function nf22Begin(c){var o=nf22Build(),was=nf22Is();if(was)nf22Save();NF22.cur=null;nf22Stop();c.p=c.p||nf22P().id;var qui=c.p+'|'+(c.tt||c.tmdb);if(NF22.qui!==qui){NF22.qui=qui;NF22.vu=0;NF22.deja=false;}NF22.lt=NaN;NF22.cur=c;NF22.start=c.start||0;NF22.ini=true;NF22.counted=false;NF22.net=NF22.wait=false;NF22.list=[];NF22.alt=[];NF22.idx=NF22.alti=-1;NF22.svAt=Date.now();NF22.piste=null;NF22.loc='';NF22.key='';NF22.mn=NF22.ko=0;NF22.rm=[];NF22.rate=1;
   var se=c.type==='series'?(nf22SE(c.vid)||c):null;nf22El('.nf22-top b').textContent=NF22.ttl=c.name+(se&&se.s?' · S'+se.s+' ép. '+se.e:'');nf22El('.nf22-tt').innerHTML='<b>'+esc(c.name)+'</b>'+(se&&se.s?' S'+se.s+' · É'+se.e:'');nf22El('.nf22-q').textContent='';nf22Pan('');nf22Hint('');NF22.v.muted=false;
   ['nx','eps'].forEach(function(k){nf22El('[data-a="'+k+'"]').style.display=se?'':'none';});nf22El('.nf22-seek input').value=0;nf22El('.nf22-seek span').textContent='0:00';o.classList.remove('nf22-idle');
   o.style.display='';document.documentElement.classList.add('nf22-on');if(!was)try{history.pushState({cine:'o',nf22:1},'');}catch(_){}try{bgvEval();}catch(_){}}
@@ -32200,13 +32333,15 @@ function nf22Go(c,src){if(!c||!nf22Check()||nf22Block(c.name))return;if(c.tt&&(c
   nf22Begin(c);nf22Say('⏳ Je lance « '+c.name+' »…');var ss=NF22.sess;
   nf22Id(c).then(function(){if(ss===NF22.sess)nf22Play(c,src);},function(){if(ss===NF22.sess)nf22Say('😕 Je ne trouve pas ce titre. Vérifie la connexion, puis réessaie.',[['again','🔄 Réessayer']]);});}
 function nf22Play(c,src){if(!c||!/^tt\d+$/.test(c.tt||'')||!nf22Check()||nf22Block(c.name))return;
-  c.vid=c.vid||(c.type==='series'?c.tt+':1:1':c.tt);var g=nf22DlBy(c.vid,1),loc=!!(g&&!src&&(c.local||navigator.onLine===false||!str16On()));
+  c.p=c.p||nf22P().id;var P=nf22P(c.p);c.vid=c.vid||(c.type==='series'?c.tt+':1:1':c.tt);var g=nf22DlBy(c.vid,1),loc=!!(g&&!src&&(c.local||navigator.onLine===false||!str16On()));
   if(!loc&&!str16On()){nf22Close();nf22Toast('🟣 Relie d\'abord ton compte Stremio');str16Open();return;}
   nf22Begin(c);nf22Say('⏳ Je lance « '+c.name+' »…');var ss=NF22.sess;if(loc)NF22.loc=g.id;else nf22DlHalt();
   /* reprendre au bon endroit : la position la plus récente (compte Stremio, pas encore envoyée depuis cet appareil, ou film gardé ici) */
-  var pos=Promise.race([str16On()?str16Lib(15000).catch(function(){}):Promise.resolve(),nf22Wait(2500)]).then(function(){if(c.zero)return;var x=STR16.lib&&STR16.lib[c.tt],s=(x&&!stp20Other(x)&&x.state)||{},p=nf22Pend()[c.tt],at=0;
+  var pos=Promise.race([P.s?(str16On()?str16Lib(15000).catch(function(){}):Promise.resolve()):nf22LogLit(P),nf22Wait(2500)]).then(function(){var s={},p,x,q=g&&nf22GPos(g,P),at=0;if(ss!==NF22.sess)return;
+    if(P.s){x=STR16.lib&&STR16.lib[c.tt];if(x&&!(P.id==='moi'&&stp20Other(x)))s=x.state||{};p=nf22Pend(null,P)[c.tt];}else p=nf22LogDe(P).f[c.tt];
+    if(p||s.timeOffset>0||s.timesWatched>0||s.overallTimeWatched>0)NF22.deja=true;if(c.zero)return;   /* déjà commencé : la suite est notée tout de suite */
     function best(t,a){if(a>=at){at=a;NF22.start=t>0?t:0;}}
-    if(s.timeOffset>0&&(c.type==='movie'||s.video_id===c.vid))best(s.timeOffset/1000,Date.parse(s.lastWatched||'')||1);if(p&&p.vid===c.vid)best(p.t/1000,p.at);if(g&&g.at2)best(g.t,g.at2);});
+    if(s.timeOffset>0&&(c.type==='movie'||s.video_id===c.vid))best(s.timeOffset/1000,Date.parse(s.lastWatched||'')||1);if(p&&p.vid===c.vid&&p.at)best(p.t/1000,p.at);if(q)best(q.t,q.at);});
   if(loc){Promise.all([nf22DlFile(g),pos]).then(function(A){if(ss!==NF22.sess)return;NF22.list=[nf22LocZ(g,A[0])];nf22Next();},function(){if(ss===NF22.sess)nf22Say('😕 Je ne retrouve plus ce film sur cet appareil.',[['x','Fermer']]);});return;}
   NF22.key=c.type+'/'+c.vid;
   Promise.all([nf22Streams(c),pos,g?nf22DlFile(g).catch(function(){}):null]).then(function(A){if(ss!==NF22.sess)return;var R=A[0];
@@ -32239,7 +32374,7 @@ function nf22Bad(code){NF22.start=nf22At();clearTimeout(NF22.ldT);clearTimeout(N
 function nf22Next(){NF22.tries=0;NF22.piste=null;clearTimeout(NF22.rtT);var L=NF22.list,n,j;
   if(NF22.ko<12)for(n=1;n<=L.length;n++){j=(NF22.idx+n)%L.length;if(!L[j].bad&&!L[j].mute){NF22.idx=j;return nf22Load();}}
   nf22Stop();NF22.ko=0;var m=L.some(function(z){return z.mute;});if(!L.length&&NF22.alt.length)return nf22Stremio();
-  nf22Say(m?'🔇 Les sites de tes sources interdisent de lire leur son dans une autre page.':NF22.loc?'😕 Ce film gardé ne se lit pas sur cet appareil.':'😕 Aucune de tes sources ne répond pour l\'instant.',(NF22.loc?[]:[['src','Choisir une source'],['again','🔄 Réessayer']]).concat(NF22.alt.length?[['stx','Lecteur de Stremio']]:[['x','Retour']]));}
+  nf22Say(m?'🔇 Les sites de tes sources interdisent de lire leur son dans une autre page.':NF22.loc?'😕 Ce téléchargement ne se lit pas sur cet appareil.':'😕 Aucune de tes sources ne répond pour l\'instant.',(NF22.loc?[]:[['src','Choisir une source'],['again','🔄 Réessayer']]).concat(NF22.alt.length?[['stx','Lecteur de Stremio']]:[['x','Retour']]));}
 /* film muet sans pouvoir lire le fichier : on cherche une source avec du son, à la même seconde */
 function nf22Muet(){var z=NF22.list[NF22.idx];if(!z)return;z.mute=1;NF22.mn++;NF22.start=nf22At();
   if(NF22.mn<=4&&NF22.list.some(function(y){return !y.bad&&!y.mute;})){nf22Next();nf22Hint('🔇 Pas de son sur cette source, j\'en prends une autre');return;}
@@ -32261,7 +32396,7 @@ function nf22Pan(k,keep){var p=nf22El('.nf22-pan'),v=NF22.v,h='';if(!k||(!keep&&
   else if(k==='spd')h='<h5>Vitesse de lecture</h5>'+[.5,.75,1,1.25,1.5,2].map(function(r){return row('vit',r,Math.abs(v.playbackRate-r)<.01,r===1?'1x (normale)':String(r).replace('.',',')+'x');}).join('');
   p.dataset.k=k;p.style.display='';if(k==='eps')nf22PanEps();else{p.innerHTML=h;if(!keep){var on=p.querySelector('.on');p.scrollTop=on?Math.max(0,on.offsetTop-90):0;}}}
 function nf22Lng(a){var n='';if(a.l&&!/^(und|mis|zxx|mul)$/.test(a.l))try{n=new Intl.DisplayNames(['fr'],{type:'language'}).of(Intl.getCanonicalLocales(a.l)[0]);}catch(_){n=a.l;}n=n||(a.fr?'français':'langue non précisée');return n.charAt(0).toUpperCase()+n.slice(1);}
-function nf22Ep(c,s,e){return {tt:c.tt,type:'series',name:c.name,poster:c.poster,dos:c.dos,item:c.item,tmdb:c.tmdb,vid:c.tt+':'+s+':'+e,s:s,e:e};}
+function nf22Ep(c,s,e){return {p:c.p,tt:c.tt,type:'series',name:c.name,poster:c.poster,dos:c.dos,item:c.item,tmdb:c.tmdb,vid:c.tt+':'+s+':'+e,s:s,e:e};}
 function nf22PanEps(s){var p=nf22El('.nf22-pan'),c=NF22.cur,se=nf22SE(c&&c.vid)||{s:1,e:1},ss=NF22.sess;s=s||se.s;p.innerHTML='<h5>Épisodes</h5><p>⏳</p>';
   str16Videos(c.tt).catch(function(){return null;}).then(function(V){if(ss!==NF22.sess||p.dataset.k!=='eps')return;var S=[],L=(V||[]).filter(function(x){if(x.s>0&&S.indexOf(x.s)<0)S.push(x.s);return x.s===s&&x.e>0;});
     p.innerHTML='<h5>'+(S.length>1?'<select class="nf22-sea" aria-label="Saison">'+S.map(function(n){return '<option value="'+n+'"'+(n===s?' selected':'')+'>Saison '+n+'</option>';}).join('')+'</select>':'Saison '+s)+'</h5>'
@@ -32275,41 +32410,43 @@ function nf22Stremio(){var c=NF22.cur,L=NF22.alt,i=++NF22.alti,z=L[i],ss=NF22.se
   if(!z){nf22Say('😕 Aucune de tes sources ne marche pour l\'instant.',[['again','🔄 Réessayer'],['page','Ouvrir sa page Stremio']]);return;}
   Promise.resolve().then(function(){return nf22Enc(z.s);}).then(function(p){if(ss!==NF22.sess)return;
     var U={web:'https://web.stremio.com/#/player/'+[p,z.a.transportUrl,'https://v3-cinemeta.strem.io/manifest.json',c.type,c.tt,c.vid].map(encodeURIComponent).join('/')};
-    var go=function(){stp20Open(U,c.name);nf22Alt(c,L,i);};if(nf22Is())nf22Close(false,go);else go();
+    var go=function(){NF22.sp=c.p;stp20Open(U,c.name);nf22Alt(c,L,i);};if(nf22Is())nf22Close(false,go);else go();
   }).catch(function(){if(ss===NF22.sess)nf22Say('😕 Ce navigateur ne peut pas ouvrir cette source directement.',[['page','Ouvrir sa page Stremio']]);});}
 /* dans la fenêtre Stremio : bouton « Autre source » (la première peut être morte) */
 function nf22Alt(c,L,i){var bar=STP20.o&&STP20.o.querySelector('.stp20-bar');if(!bar)return;var b=bar.querySelector('.nf22-alt');if(b)b.remove();if(i+1>=L.length)return;
   b=document.createElement('button');b.type='button';b.className='nf22-alt';b.textContent='⏭ Autre source';b.onclick=function(e){e.stopPropagation();NF22.cur=c;NF22.alt=L;NF22.alti=i;nf22Stremio();};bar.insertBefore(b,bar.querySelector('[data-a="fs"]'));}
 (function(){var oC=stp20Close;stp20Close=function(){var b=STP20.o&&STP20.o.querySelector('.nf22-alt');if(b)b.remove();var r=oC.apply(this,arguments);nf22Again();return r;};window.CineStremio.close=function(){stp20Close();};})();
 function nf22Again(){if(nf22Vis())setTimeout(function(){if(!nf22Is())nf22Data();},1500);}
-function nf22NextEp(now){var c=NF22.cur,se=c&&c.type==='series'&&nf22SE(c.vid),ss=NF22.sess;if(!se){nf22Close();return;}NF22.v.pause();
-  nf22Say('⏳ Épisode suivant…');str16Videos(c.tt).catch(function(){return null;}).then(function(V){if(ss!==NF22.sess)return;
-    function after(x){return x.s>0&&(x.s>se.s||(x.s===se.s&&x.e>se.e));}function by(a,b){return a.s-b.s||a.e-b.e;}
-    var n=(V||[]).filter(function(x){return after(x)&&!(Date.parse(x.r||'')>Date.now())&&!(x.r>Date.now());}).sort(by)[0];
-    if(!n||navigator.onLine===false){var k=nf22Dls().filter(function(g){return g.fini&&g.card.tt===c.tt;}).map(function(g){return nf22SE(g.card.vid);}).filter(function(x){return x&&after(x);}).sort(by)[0];n=k||n;}
+/* l'épisode d'après (déjà sorti) ; sans réseau : le prochain épisode téléchargé */
+function nf22Suivant(c){var se=nf22SE(c&&c.vid);if(!se)return Promise.resolve(null);function after(x){return x.s>0&&(x.s>se.s||(x.s===se.s&&x.e>se.e));}function by(a,b){return a.s-b.s||a.e-b.e;}
+  return str16Videos(c.tt).catch(function(){return null;}).then(function(V){var n=(V||[]).filter(function(x){return after(x)&&!(Date.parse(x.r||'')>Date.now())&&!(x.r>Date.now());}).sort(by)[0];
+    if(!n||navigator.onLine===false){var k=nf22Dls().filter(function(g){return g.fini&&g.card.tt===c.tt;}).map(function(g){return nf22SE(g.card.vid);}).filter(function(x){return x&&after(x);}).sort(by)[0];n=k||n;}return n||null;});}
+function nf22NextEp(now){var c=NF22.cur,ss=NF22.sess;if(!c||c.type!=='series'||!nf22SE(c.vid)){nf22Close();return;}NF22.v.pause();
+  nf22Say('⏳ Épisode suivant…');nf22Suivant(c).then(function(n){if(ss!==NF22.sess)return;
     if(!n){nf22Say('✅ Pas d\'épisode suivant pour « '+c.name+' » pour l\'instant.',[['x','Fermer']]);return;}
     NF22.nx=nf22Ep(c,n.s,n.e);NF22.nx.zero=1;NF22.nx.local=c.local;if(now)return nf22Go(NF22.nx);
     nf22Say('Épisode suivant : S'+n.s+' ép. '+n.e+' dans 8 secondes',[['ep','▶ Maintenant'],['x','Arrêter']]);NF22.nxT=setTimeout(function(){if(ss===NF22.sess)nf22Go(NF22.nx);},8000);});}
 function nf22Close(back,after){if(!nf22Is()){if(after)after();return;}
-  nf22Save();NF22.cur=null;NF22.wait=NF22.net=false;nf22Stop();if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});
+  nf22Save();var P=NF22.cur?nf22P(NF22.cur.p):null,env=P&&!P.s?nf22Envoi(P,1):0;NF22.cur=null;NF22.wait=NF22.net=false;nf22Stop();if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});
   NF22.o.style.display='none';document.documentElement.classList.remove('nf22-on');NF22.after=after||null;NF22.loc='';
   if(!back&&history.state&&history.state.nf22){NF22.skip=1;history.back();NF22.afT=setTimeout(nf22After,800);}else nf22After();
   try{bgvEval();}catch(_){}setTimeout(nf22DlRun,1500);
-  if(!after)Promise.resolve(NF22.fl).then(function(){try{if(str16On()){STR16.libAt=0;str16Auto();}}catch(_){}nf22Again();});}
+  if(!after)Promise.resolve(env||NF22.fl).then(function(){try{if(str16On()){STR16.libAt=0;str16Auto();}}catch(_){}if(P&&!P.s&&!P.u)nf22Recu();nf22Again();});}
 function nf22After(){clearTimeout(NF22.afT);NF22.skip=0;var f=NF22.after;NF22.after=null;if(f)f();}
 /* bouton Retour : ferme le film, puis la fiche ouverte, puis la page */
-window.addEventListener('popstate',function(e){if(NF22.skip){e.stopImmediatePropagation();nf22After();return;}if(nf22Is()){e.stopImmediatePropagation();nf22Close(true);return;}
+function nf22Pop(e){if(NF22.skip){e.stopImmediatePropagation();nf22After();return;}if(nf22Is()){e.stopImmediatePropagation();nf22Close(true);return;}
   if(!NF22.on||!nf22Vis()||(STP20.o&&STP20.o.style.display!=='none'))return;var top=document.querySelector('.modal-overlay.show,.soc-ov,.fd-ov,.saga-ov,.cc-ov,.poffer-ov,.defi-ov,.cc-match,.pbig');
   var back=function(){try{history.pushState({cine:'v',v:'netflix'},'');}catch(_){}};if(top){if(!window.matchMedia('(max-width:760px)').matches&&!window.matchMedia('(display-mode:standalone)').matches){back();document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));}return;}
   if(!NF22.quit&&NF22.app&&NF22.app.retour()){e.stopImmediatePropagation();back();return;}
-  setTimeout(function(){NF22.quit=0;if(nf22Vis()&&!nf22Is())nf22Leave();},0);},true);
+  setTimeout(function(){NF22.quit=0;if(nf22Vis()&&!nf22Is())nf22Leave();},0);}   /* appelée par l'écouteur tout en haut du script : avant celui du tracker */
 document.addEventListener('keydown',function(e){var k=e.key;if(!nf22Is()){if(k==='Escape'&&NF22.on&&NF22.app&&nf22Vis()&&!document.querySelector('.modal-overlay.show,.soc-ov')&&NF22.app.retour()){e.preventDefault();e.stopImmediatePropagation();}return;}
   var v=NF22.v,t=e.target;if(k==='Escape'){if(!document.fullscreenElement){e.preventDefault();e.stopImmediatePropagation();if(nf22El('.nf22-pan').style.display!=='none')nf22Pan('');else nf22Close();}return;}
   if(t.tagName==='SELECT'||(k===' '&&t.closest&&t.closest('button')))return;
   if(k===' '||k==='k'){e.preventDefault();nf22Toggle();}else if(k==='ArrowRight')nf22Skip(10);else if(k==='ArrowLeft')nf22Skip(-10);else if(k==='ArrowUp')v.volume=Math.min(1,v.volume+.1);else if(k==='ArrowDown')v.volume=Math.max(0,v.volume-.1);
   else if(k==='f'||k==='m')nf22Act(k==='f'?'fs':'mu');else return;e.preventDefault();e.stopImmediatePropagation();NF22.wake();},true);
 window.addEventListener('offline',function(){nf22DlUi();if(nf22Is()&&NF22.cur&&!NF22.loc&&NF22.v.readyState<3)nf22Say('📶 Connexion coupée : je reprends dès qu\'elle revient.');});
-window.addEventListener('online',function(){nf22Flush();nf22DlRun();if(!nf22Is()){if(nf22Vis())nf22Data();return;}if(!NF22.cur||NF22.loc)return;
+window.addEventListener('offline',nf22Hors);
+window.addEventListener('online',function(){nf22Hors();nf22Tout();nf22DlRun();if(!nf22Is()){if(nf22Vis())nf22Data();return;}if(!NF22.cur||NF22.loc)return;
   if(NF22.net){NF22.net=false;nf22Go(NF22.cur);}else if(NF22.wait||(NF22.ok&&!NF22.v.paused&&NF22.v.readyState<3)){NF22.start=nf22At();NF22.wait=false;nf22Load();}});
 /* la synchro (cartes « note l'épisode »…) attend la fin du film */
 (function(){var oA=str16Auto;str16Auto=function(){if(nf22Is())return;return oA.apply(this,arguments);};})();
@@ -32329,14 +32466,29 @@ function nf22PlaceMaj(){try{navigator.storage.estimate().then(function(e){NF22.p
 function nf22DlTri(L){function n(z){var q=nf22Q(z.s),b=nf22Size(z.s)/1e9,r=q===1080?3:q===720?2:q>1080?1:q===900?0:q===1?-20:-1;if(b)r+=b<.25?-2:b<=3?3:b<=5?2:b<=9?0:b<=20?-2:-4;if(nf22Pref()==='fr'&&nf22Vf(nf22Txt(z.s)))r+=2.5;return r;}
   return L.filter(function(z){return !z.file;}).sort(function(a,b){return n(b)-n(a)||nf22Size(a.s)-nf22Size(b.s);});}
 /* ce que la page affiche */
-function nf22DlList(){return nf22Dls().sort(function(a,b){return (b.at||0)-(a.at||0);}).map(function(g){var c={},k,se=nf22SE(g.card.vid);for(k in g.card)c[k]=g.card[k];if(c.type==='series'&&se)c.name+=' · S'+se.s+' ép. '+se.e;
-  return {id:g.id,card:c,fini:!!g.fini,total:g.total||0,got:g.got||0,actif:NF22.dlc.id===g.id,err:g.err||'',q:g.q||'',vu:g.t>60&&g.d?Math.min(100,Math.round(g.t/g.d*100)):0};});}
-function nf22DlAdd(c,z){var ex=nf22DlBy(c.vid),b=nf22Size(z.s);if(ex){nf22Toast(ex.fini?'« '+c.name+' » est déjà sur cet appareil':'« '+c.name+' » est déjà en route');if(!ex.fini)nf22DlPlay(ex.id,1);return;}
-  Promise.resolve().then(function(){return navigator.storage.estimate();}).catch(function(){return {};}).then(function(e){var libre=e.quota?e.quota-e.usage:0;
-    if(b&&libre&&b>libre*.97){nf22Toast('Pas assez de place : il faut '+nf22Oct(b)+', il reste '+nf22Oct(libre)+'. Prends une version plus légère.');return;}
+function nf22GK(P){return P.id==='moi'?STR16_K:P.id;}
+function nf22GPos(g,P){return (g.ps||{})[nf22GK(P)]||(P.id==='moi'&&g.at2?{t:g.t,d:g.d,at:g.at2}:null);}   /* où en est CE profil dans un film téléchargé */
+function nf22DlList(){var P=nf22P();return nf22Dls().sort(function(a,b){return (b.at||0)-(a.at||0);}).map(function(g){var c={},k,q=nf22GPos(g,P)||{},se=nf22SE(g.card.vid);for(k in g.card)c[k]=g.card[k];if(c.type==='series'&&se)c.name+=' · S'+se.s+' ép. '+se.e;
+  return {id:g.id,card:c,fini:!!g.fini,total:g.total||0,got:g.got||0,actif:NF22.dlc.id===g.id,pause:!!g.pause,err:g.err||'',q:g.q||'',vu:q.t>60&&q.d?Math.min(100,Math.round(q.t/q.d*100)):0};});}
+function nf22DlSait(){if(!str16On()){nf22Toast('🟣 Relie d\'abord le compte Stremio');str16Open();return false;}if(navigator.storage&&navigator.storage.getDirectory&&window.Worker)return true;nf22Toast('Ce navigateur ne sait pas télécharger de films dans un site');return false;}
+/* rend 1 si c'est ajouté, 0 sinon, -1 s'il n'y a plus de place */
+function nf22DlAdd(c,z,muet){var ex=nf22DlBy(c.vid),b=z?nf22Size(z.s):0,se=nf22SE(c.vid),nom='« '+c.name+(c.type==='series'&&se?' · S'+se.s+' ép. '+se.e:'')+' »';
+  if(ex||!z){if(ex&&!muet)nf22Toast(nom+(ex.fini?' est déjà téléchargé':' est déjà en route'));if(ex&&!ex.fini&&(ex.pause||ex.err))nf22DlPlay(ex.id,1);return Promise.resolve(0);}
+  return Promise.resolve().then(function(){return navigator.storage.estimate();}).catch(function(){return {};}).then(function(e){
+    var file=nf22Dls().reduce(function(a,g){return a+(g.fini?0:Math.max(0,(g.total||0)-(g.got||0)));},0),libre=e.quota?e.quota-e.usage-file:0;
+    if(b&&e.quota&&b>libre*.97){nf22Toast('Pas assez de place : il faut '+nf22Oct(b)+', il reste '+nf22Oct(Math.max(0,libre))+'. Prends une version plus légère ou supprime un téléchargement.');return -1;}
     var g={id:c.vid.replace(/:/g,'-')+'-'+Date.now().toString(36),card:{},q:nf22Lab(z).q,nom:nf22DlNom(z),url:z.s.url,got:0,total:b,fini:0,err:'',at:Date.now()};['tt','type','name','poster','dos','vid','tmdb','s','e','item'].forEach(function(k){if(c[k])g.card[k]=c[k];});
     nf22DlPut(nf22Dls().concat(g));try{if(navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(_){}
-    nf22DlPre();nf22Toast('📥 « '+c.name+' » se garde dans ton site'+(b?' ('+nf22Oct(b)+')':'')+'. Laisse le site ouvert.');nf22DlUi();nf22DlRun();});}
+    nf22DlPre();if(!muet)nf22Toast(nf22Is()&&!NF22.loc?'⬇ '+nom+' : ça se télécharge dès que tu fermes le film':'⬇ '+nom+' se télécharge dans ton site'+(b?' ('+nf22Oct(b)+')':'')+'. Laisse le site ouvert.');nf22DlUi();nf22DlRun();return 1;});}
+/* « Télécharger » sans rien demander : la version conseillée (légère, 1080p, en français) */
+function nf22DlAuto(c0,muet){var c={},k;if(!c0||nf22Block(c0.name)||!nf22DlSait())return Promise.resolve(0);for(k in c0)c[k]=c0[k];if(!muet)nf22Toast('⏳ Je prépare le téléchargement de « '+c.name+' »…');
+  return nf22Id(c).then(function(){if(nf22DlBy(c.vid))return nf22DlAdd(c,null,muet);return nf22Streams(c).then(function(z){var L=nf22DlTri(z.d);if(L[0])return nf22DlAdd(c,L[0],muet);
+      if(!muet)nf22Toast(z.net?'📶 Tes addons ne répondent pas, réessaie dans un instant.':z.x.length?'Pour ce titre, tes addons ne donnent que des torrents : impossible à télécharger dans un site.':'Tes addons n\'ont trouvé aucune source pour ce titre.');return 0;});})
+    .catch(function(){if(!muet)nf22Toast('📶 Je n\'arrive pas à joindre tes addons, réessaie dans un instant.');return 0;});}
+/* « Télécharger la saison » : les épisodes se mettent à la file, un par un */
+function nf22Saison(c0,L){if(!L||!L.length||!nf22DlSait()||!confirm('Télécharger '+L.length+' épisode'+(L.length>1?'s':'')+' de « '+c0.name+' » sur cet appareil ? Ils se téléchargent un par un.'))return Promise.resolve(0);var n=0,stop=false;nf22Toast('⏳ Je prépare '+L.length+' épisodes…');
+  return L.reduce(function(q,x){return q.then(function(){if(stop)return;var c={},k;for(k in c0)c[k]=c0[k];c.s=x.s;c.e=x.e;c.vid='';return nf22DlAuto(c,1).then(function(r){if(r>0)n++;if(r<0)stop=true;});});},Promise.resolve())
+    .then(function(){if(n||!stop)nf22Toast(n?'⬇ '+n+' épisode'+(n>1?'s':'')+' dans tes téléchargements':'Aucun de ces épisodes n\'a de source téléchargeable');return n;});}
 /* sans réseau, la page et le moteur de son doivent déjà être là */
 function nf22DlPre(){if(navigator.onLine===false)return;['app.mjs','style.css','son.mjs','garde.js'].map(nf22Url).concat(['mediabunny.min.mjs','mediabunny-ac3.min.mjs','mediabunny-dts.min.mjs'].map(function(p){return new URL('nocta/'+p,document.baseURI).href;})).forEach(function(u){fetch(u).catch(function(){});});}
 /* un seul film à la fois, jamais pendant que tu regardes un film en ligne (toute la Wi-Fi pour le film) */
@@ -32349,20 +32501,20 @@ function nf22DlHalt(){var D=NF22.dlc;if(D.id&&D.w)D.w.postMessage({op:'stop'});}
 function nf22DlMsg(e){var m=e.data,D=NF22.dlc,g=nf22DlGet(m.id),s;
   if(m.t==='av'){if(g)nf22DlSet(m.id,{got:m.got,total:m.total||g.total,re:0,neuf:0});nf22DlUi();return;}
   if(g){if(m.got!=null)nf22DlSet(m.id,{got:m.got});
-    if(m.t==='fini'){nf22DlSet(m.id,{total:m.total,fini:1,err:'',neuf:0,re:0});nf22PlaceMaj();nf22Toast('📥 « '+g.card.name+' » est gardé : tu peux le regarder sans réseau');}
-    else if(m.t==='plein'){nf22DlSet(m.id,{err:'Plus de place sur cet appareil'});nf22Toast('Plus de place sur cet appareil : supprime un film gardé');}
+    if(m.t==='fini'){nf22DlSet(m.id,{total:m.total,fini:1,err:'',neuf:0,re:0});nf22PlaceMaj();nf22Toast('✅ « '+g.card.name+' » est téléchargé : tu peux le regarder sans réseau');}
+    else if(m.t==='plein'){nf22DlSet(m.id,{err:'Plus de place sur cet appareil'});nf22Toast('Plus de place sur cet appareil : supprime un téléchargement');}
     else if(m.t==='lien'||m.t==='refus')D.suite=m.t;
-    else if(m.t==='err')nf22DlSet(m.id,{err:'Ce navigateur n\'arrive pas à le garder'});}
+    else if(m.t==='err')nf22DlSet(m.id,{err:'Ce navigateur n\'arrive pas à le télécharger'});}
   if(m.t==='ailleurs'){D.id='';nf22DlTard(6e4);}   /* déjà en route dans un autre onglet */
   if(m.t==='libre'){s=D.suite;D.id=D.suite='';if(D.del===m.id){D.del='';nf22DlRm(m.id).then(nf22DlRun);return;}if(s&&g)nf22DlLien(g,s);else setTimeout(nf22DlRun,400);}
   nf22DlUi();}
 /* lien expiré : on redemande le même fichier à tes addons ; site qui interdit la copie : on prend une autre version */
 function nf22DlLien(g,s){var D=NF22.dlc,n=(g.re||0)+1,no=(g.no||[]).concat(s==='refus'?[g.nom]:[]);
-  if(n>8){nf22DlSet(g.id,{err:'Aucune source ne se laisse garder pour l\'instant',re:0,no:[]});nf22DlUi();nf22DlRun();return;}
+  if(n>8){nf22DlSet(g.id,{err:'Aucune source ne se laisse télécharger pour l\'instant',re:0,no:[]});nf22DlUi();nf22DlRun();return;}
   nf22DlSet(g.id,{re:n,no:no});D.id=g.id;
   nf22Wait(s==='refus'?0:Math.min(60000,2000*n)).then(function(){delete NF22.sc[g.card.type+'/'+g.card.vid];return nf22Streams(g.card);}).then(function(R){if(R.net){nf22DlTard(6e4);return;}
     var L=nf22DlTri(R.d),z=s!=='refus'&&L.find(function(y){return nf22DlNom(y)===g.nom;}),neuf=!z;z=z||L.find(function(y){return nf22DlNom(y)!==g.nom&&no.indexOf(nf22DlNom(y))<0;});
-    if(!z)nf22DlSet(g.id,{err:s==='refus'?'Les sites de tes sources interdisent de le garder':'Plus de source pour ce titre',re:0,no:[]});
+    if(!z)nf22DlSet(g.id,{err:s==='refus'?'Les sites de tes sources interdisent de le télécharger':'Plus de source pour ce titre',re:0,no:[]});
     else nf22DlSet(g.id,neuf?{url:z.s.url,nom:nf22DlNom(z),q:nf22Lab(z).q,got:0,total:nf22Size(z.s),neuf:1}:{url:z.s.url});
   },function(){nf22DlTard(6e4);}).then(function(){if(D.id===g.id)D.id='';if(D.del===g.id){D.del='';nf22DlRm(g.id);}nf22DlUi();setTimeout(nf22DlRun,300);});}
 function nf22DlRm(id){return nf22DlDir().then(function(d){return d.removeEntry(id);}).catch(function(){}).then(function(){nf22DlPut(nf22Dls().filter(function(x){return x.id!==id;}));nf22DlUi();nf22PlaceMaj();});}
@@ -32376,12 +32528,19 @@ function nf22DlPlay(id,go){var g=nf22DlGet(id),c={},k;if(!g)return;
 function nf22DlBoot(){if(!NF22.on)return;var L=nf22Dls();if(L.length)nf22DlPre();L.forEach(function(g){if(g.fini)nf22DlFile(g).catch(function(e){if(e&&(e.name==='NotFoundError'||e.message==='vide')){nf22DlSet(g.id,{fini:0,got:0,neuf:1,err:'Effacé par le navigateur, clique pour le reprendre'});nf22DlUi();}});});nf22DlRun();}
 
 /* ---------- la progression : notée d'abord sur l'appareil, puis envoyée au compte Stremio (renvoyée si la Wi-Fi a coupé) ---------- */
-function nf22Pend(m){try{if(!m)return JSON.parse(localStorage.getItem(NF22_PK)||'{}')||{};if(Object.keys(m).length)localStorage.setItem(NF22_PK,JSON.stringify(m));else localStorage.removeItem(NF22_PK);}catch(_){}return m||{};}
-function nf22Save(){var c=NF22.cur,v=NF22.v;if(!c||!NF22.ok||!(v.duration>0)||!isFinite(v.duration))return;var t=v.currentTime,d=v.duration,m=nf22Pend(),old=m[c.tt]||{},w=t-(NF22.last||0),g=nf22DlBy(c.vid);NF22.last=t;NF22.svAt=Date.now();
-  var p={tt:c.tt,type:c.type,name:c.name,vid:c.vid,t:Math.round(t*1000),d:Math.round(d*1000),w:(old.w||0)+(w>0&&w<60?Math.round(w*1000):0),seen:old.seen||0,eps:old.eps||{},at:Date.now()};
-  if(t/d>=.9){p.t=0;if(!NF22.counted){NF22.counted=true;p.seen++;var se=nf22SE(c.vid);if(c.type==='series'&&se)p.eps[se.s+':'+se.e]=1;}}
-  m[c.tt]=p;nf22Pend(m);if(g)nf22DlSet(g.id,{t:p.t/1000,d:p.d/1000,at2:p.at});nf22Flush();}
-function nf22Mut(p){return function(c){var s=c.state;c.removed=false;c.temp=false;
+/* lancer un titre ne le range nulle part : rien n'est noté avant ~2 minutes regardées, et il n'entre dans ta bibliothèque (donc dans ton tracker) qu'après ~10 minutes (nf22Vrai) */
+function nf22Deb(d){return Math.min(12e4,d*.05);}
+function nf22Save(){var c=NF22.cur,v=NF22.v;if(!c||!NF22.ok||!(v.duration>0)||!isFinite(v.duration))return;
+  var P=nf22P(c.p),t=v.currentTime,d=v.duration,m=nf22Pend(null,P),old=m[c.tt],g=nf22DlBy(c.vid),se=nf22SE(c.vid),vu=Math.round(NF22.vu||0),p,ps;NF22.svAt=Date.now();
+  if(!old&&!NF22.deja&&t/d<.9&&vu<nf22Deb(d*1000))return;
+  old=old||{};NF22.deja=true;NF22.vu=0;
+  p={tt:c.tt,type:c.type,name:c.name,vid:c.vid,t:Math.round(t*1000),d:Math.round(d*1000),w:(old.w||0)+vu,seen:old.seen||0,eps:old.eps||{},at:Date.now()};if(+c.tmdb)p.tmdb=+c.tmdb;
+  if(t/d>=.9){p.t=0;if(!NF22.counted){NF22.counted=true;p.seen++;if(c.type==='series'&&se){p.eps[se.s+':'+se.e]=1;nf22Suivant(c).then(function(n){if(n)NF22.apres={de:c.vid,vid:c.tt+':'+n.s+':'+n.e};});}}
+    if(NF22.apres&&NF22.apres.de===c.vid){p.vid=NF22.apres.vid;p.t=1;}}   /* épisode fini : le suivant attend dans « Reprendre » */
+  m[c.tt]=p;nf22Pend(m,P);if(g){ps=g.ps||{};ps[nf22GK(P)]={t:p.vid===c.vid?p.t/1000:0,d:d,at:p.at};nf22DlSet(g.id,{ps:ps});}
+  nf22Envoi(P);}
+function nf22Mut(p){return function(c,had){var s=c.state,vrai=p.seen>0||Object.keys(p.eps||{}).length>0||nf22Vrai((s.overallTimeWatched||0)+p.w,p.d);
+  if(vrai)c.removed=c.temp=false;else if(!had)c.removed=c.temp=true;else if(c.removed)c.temp=true;   /* à peine commencé : dans « Reprendre », pas dans la bibliothèque */
   if(p.seen){s.timesWatched=(s.timesWatched||0)+p.seen;if(p.type==='movie')s.flaggedWatched=1;}
   s.timeWatched=(s.video_id===p.vid?(s.timeWatched||0):0)+p.w;s.overallTimeWatched=(s.overallTimeWatched||0)+p.w;
   if((Date.parse(s.lastWatched||'')||0)<=p.at){s.lastWatched=new Date(p.at).toISOString();s.video_id=p.vid;s.timeOffset=p.t;s.duration=p.d;}   /* sinon : tu as continué ailleurs depuis, on garde le plus récent */
@@ -32391,14 +32550,25 @@ function nf22Flush(){if(NF22.fl)return NF22.fl;var m=nf22Pend(),k=Object.keys(m)
   return NF22.fl=str16Flush(muts).then(function(){good=true;var n=nf22Pend();k.forEach(function(tt){var a=n[tt],b=m[tt];if(!a)return;if(a.at===b.at)delete n[tt];else{a.w=Math.max(0,a.w-b.w);a.seen=Math.max(0,a.seen-b.seen);}});nf22Pend(n);},function(){})
     .then(function(){NF22.fl=null;if(Object.keys(nf22Pend()).length)NF22.flT=setTimeout(nf22Flush,good?1000:20000);});}
 function nf22Hide(){if(nf22Is())nf22Save();}
-window.addEventListener('pagehide',nf22Hide);document.addEventListener('visibilitychange',function(){if(document.hidden)nf22Hide();else{nf22Flush();nf22DlRun();}});
+window.addEventListener('pagehide',nf22Hide);document.addEventListener('visibilitychange',function(){if(document.hidden)nf22Hide();else{nf22Tout();nf22DlRun();}});
 
 /* « Tu en es là » (fenêtre 🟣) lance aussi directement, pour toi */
-(function(){var oA=str17App;str17App=function(U,title){var m=nf22Check()&&U&&String(U.web||'').match(/#\/detail\/(movie|series)\/(tt\d+)(?:\/([^/?]+))?/);if(!m)return oA.apply(this,arguments);
-  var s=((STR16.lib||{})[m[2]]||{}).state||{};nf22Play({tt:m[2],type:m[1],vid:m[3]?decodeURIComponent(m[3]):(m[1]==='series'?s.video_id||'':m[2]),name:title||m[2]});};})();
-window.CineNetflix={play:nf22Play,open:nf22Show,close:nf22Close,refresh:function(){nf22Check();return Promise.resolve(NF22.on);}};
+(function(){var oA=str17App;str17App=function(U,title){var m=nf22Check()&&(nf22Adm()||str16On())&&U&&String(U.web||'').match(/#\/detail\/(movie|series)\/(tt\d+)(?:\/([^/?]+))?/);if(!m)return oA.apply(this,arguments);
+  var s=((STR16.lib||{})[m[2]]||{}).state||{};nf22Play({p:'moi',tt:m[2],type:m[1],vid:m[3]?decodeURIComponent(m[3]):(m[1]==='series'?s.video_id||'':m[2]),name:title||m[2]});};})();
+/* ---------- « ▶ Regarder », « ⬇ Télécharger », « 📺 Saisons et épisodes » dans toutes les fiches du tracker ---------- */
+function nf22Futur(type,id){if(type==='tv')return false;var k='movie_'+id,j=todayStr(),r=null,w=wishlist.find(function(x){return String(x.tmdbId)===String(id)&&x.tmdbType!=='tv';});if(nf22Of(k))return false;if(w)return !w.releaseDate||w.releaseDate>j;
+  try{r=_fyIndex[k]||findCatItem(k);}catch(_){}return !!(r&&r.release_date>j);}
+function nf22Btns(after,type,id,title,x){if(!after||!after.parentNode||!+id||!nf22Check()||!(nf22Adm()||str16On()))return;type=type==='tv'?'tv':'movie';x=x||{};
+  if(after.parentNode.querySelector('.nf22-fb')||x.locked||nf22Futur(type,id)||(window.CineZeroSpoil&&window.CineZeroSpoil.hit(title)))return;
+  function b(t,f,k){var e=document.createElement('button');e.type='button';e.className=(after.className||'')+' nf22-fb'+(k||'');e.textContent=t;e.onclick=function(ev){ev.preventDefault();ev.stopPropagation();f({p:'moi',tmdb:+id,type:type==='tv'?'series':'movie',tt:'',name:title,poster:x.poster||'',item:x.id||0});};after.parentNode.insertBefore(e,after);}
+  b('▶ Regarder',function(c){nf22Go(c);},' nf22-f1');if(type==='tv')b('📺 Saisons et épisodes',nf22Voir);else b('⬇ Télécharger',function(c){nf22DlAuto(c);});}
+/* ouvre la fiche « Mon Netflix » d'un titre depuis le tracker */
+function nf22Voir(c){try{closeModal();}catch(_){}try{closeWishModal();}catch(_){}document.querySelectorAll('.modal-overlay.show').forEach(function(o){o.classList.remove('show');});document.querySelectorAll('.soc-ov').forEach(function(o){o.remove();});
+  nf22Show();nf22Mount().then(function(A){if(A)A.ouvrir(c);});}
+(function(){var oI=str15Inject;str15Inject=function(after,type,id,title){var r=oI.apply(this,arguments);try{nf22Btns(after,type,id,title,(after&&/^m-/.test(after.id||'')&&nf22Of((type==='tv'?'tv':'movie')+'_'+id))||null);}catch(_){}return r;};})();
+window.CineNetflix={boutons:nf22Btns,play:nf22Play,open:nf22Show,close:nf22Close,refresh:function(){nf22Check();return Promise.resolve(NF22.on);}};
 (function(){var n=0,iv=setInterval(function(){if(nf22Check()||++n>150)clearInterval(iv);},2000);nf22Check();window.addEventListener('focus',nf22Check);})();
-(function(){var st=document.createElement('style');st.textContent='html.nf22-me .str19-wrap{display:none!important}html.nf22-on,html.nf22-on body,html.nf22-page,html.nf22-page body{overflow:hidden}'
+(function(){var st=document.createElement('style');st.textContent='html.nf22-me .str19-wrap,html.nf22-me .str19-row{display:none!important}.nf22-f1{background:#e5173f!important;color:#fff!important}#nf22-hors{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);padding:8px 8px 8px 16px;border:0;border-radius:999px;background:#141414;color:#fff;font:600 14px/1.2 inherit;white-space:nowrap;box-shadow:0 6px 28px #0009;cursor:pointer}#nf22-hors b{padding:9px 15px;border-radius:999px;background:#e5173f}@media(max-width:760px){#nf22-hors{bottom:calc(84px + env(safe-area-inset-bottom))}}html.nf22-on,html.nf22-on body,html.nf22-page,html.nf22-page body{overflow:hidden}'
  +'#nocta-hote{position:fixed;inset:0;z-index:9990;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#141414;color:#fff}body:has(.modal-overlay.show) #nocta-hote{z-index:90}'
  +'.nf22-boot{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;box-sizing:border-box}.nf22-boot p{margin:0}'
  +'.nf22-spin{width:64px;height:64px;box-sizing:border-box;border-radius:50%;border:4px solid #ffffff22;border-top-color:#ff3b5c;animation:nf22s .9s linear infinite}@keyframes nf22s{to{transform:rotate(1turn)}}'
@@ -32417,7 +32587,7 @@ window.CineNetflix={play:nf22Play,open:nf22Show,close:nf22Close,refresh:function
  +'#nf22-pl .nf22-hint{position:absolute;right:clamp(10px,3vw,40px);bottom:calc(140px + env(safe-area-inset-bottom));max-width:min(420px,calc(100% - 20px));padding:12px 18px;border-radius:4px;background:#262626f2;font-size:15px;text-align:left;pointer-events:none}#nf22-pl .nf22-hint.nf22-act{background:#fff;color:#000;font-weight:800;pointer-events:auto}'
  +'.nf22-st{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:80px 24px 130px;background:#00000073;pointer-events:none}.nf22-st div{pointer-events:auto}.nf22-st p{margin:0;font-size:1.08rem;max-width:34em}'
  +'@media(max-width:760px){.nf22-tt,.nf22-w em{display:none}.nf22-ctl{gap:0;justify-content:space-between}.nf22-ctl button,#nf22-pl .nf22-ctl .nf22-w{flex:1 1 0;min-width:0;max-width:54px;padding:0;justify-content:center;font-size:27px}.nf22-bot{padding-bottom:calc(10px + env(safe-area-inset-bottom))}.nf22-vol{display:none}}'
- +'@media(max-height:480px){.nf22-bot{padding-top:20px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}.nf22-seek{margin-bottom:0}.nf22-pan{bottom:84px;max-height:calc(100% - 96px)}#nf22-pl .nf22-hint{bottom:90px}.nf22-st{padding:60px 24px 84px}}@media(prefers-reduced-motion:reduce){.nf22-spin{animation-duration:3s}.nf22-ctl button{transition:none}}';
+ +'@media(max-height:480px){.nf22-bot{padding-top:20px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}.nf22-seek{margin-bottom:0}.nf22-pan{bottom:84px;max-height:calc(100% - 96px)}#nf22-pl .nf22-hint{bottom:90px}.nf22-st{padding:60px 24px 84px}}@media(prefers-reduced-motion:reduce){.nf22-spin{animation-duration:3s}.nf22-ctl button{transition:none}}@media(max-width:480px){#nf22-pl [data-a="spd"]{display:none}}';
  document.head.appendChild(st);})();
 /* NF22 fin */
 
@@ -32473,7 +32643,8 @@ window.CineNetflix={play:nf22Play,open:nf22Show,close:nf22Close,refresh:function
   function isAdmin(){return me&&me.email&&ADMINS.indexOf(me.email.toLowerCase())>=0;}
   function init(){
     firebase.initializeApp(CFG.firebase);auth=firebase.auth();db=firebase.firestore();
-    auth.onAuthStateChanged(function(u){
+    auth.onAuthStateChanged(entre);
+    function entre(u){
       me=u;
       if(!u){showLogin();return;}
       if(uidLocal!==u.uid){rset('cineAuthUid',u.uid);pullAll(u.uid).then(function(){location.reload();});return;}
@@ -32481,15 +32652,19 @@ window.CineNetflix={play:nf22Play,open:nf22Show,close:nf22Close,refresh:function
         if(!snap.exists){return db.collection('users').doc(u.uid).set({email:u.email,name:u.displayName||'',approved:isAdmin(),requestedAt:Date.now()}).then(function(){return db.collection('users').doc(u.uid).get();});}
         return snap;
       }).then(function(snap){
-        userDoc=snap.data();
+        userDoc=snap.data();setTimeout(nfxDit,0);
         if(isAdmin()){try{localStorage.setItem('ctMaintAdm','1');}catch(_){}maintUnlock();closeOverlay();startSync(u.uid);watchRequests();maintWatch();return;}
         return db.collection('config').doc('premium').get().then(function(c){var a=c&&c.exists&&c.data()._app;return a&&typeof a.maintenance==='boolean'?a.maintenance:MAINT_DEFAULT;},function(){return false;}).then(function(mt){
           try{localStorage.removeItem('ctMaintAdm');}catch(_){}maintCache(mt);if(mt){closeOverlay();maintLock();maintWatch();return;}
           maintUnlock();
           if(!userDoc.approved){showPending();return;}
           closeOverlay();startSync(u.uid);maintWatch();});
-      }).catch(function(e){tst('☁️ Erreur serveur : '+(e&&e.message||e));});
-    });
+      }).catch(function(e){
+        /* ouverte sans réseau : l'appli marche avec ce qui est sur l'appareil, et la synchro repart toute seule quand le réseau revient */
+        if(!userDoc&&(navigator.onLine===false||/offline|unavailable|network/i.test(String(e&&(e.code+' '+e.message)||'')))){tst('📶 Pas de réseau : l\'appli marche avec ce qui est sur ton appareil');
+          var re=function(){window.removeEventListener('online',re);clearInterval(iv);if(me&&!userDoc)entre(me);},iv=setInterval(function(){if(navigator.onLine!==false)re();},30000);window.addEventListener('online',function(){setTimeout(re,1500);},{once:true});return;}
+        tst('☁️ Erreur serveur : '+(e&&e.message||e));});
+    }
   }
   function showLogin(mode){
     mode=mode||'login';
@@ -32567,6 +32742,19 @@ window.CineNetflix={play:nf22Play,open:nf22Show,close:nf22Close,refresh:function
       return db.collection('pub').get().then(function(qs){var out=[];qs.forEach(function(d){if(d.id!==me.uid){var x=d.data();out.push({id:'u:'+d.id,name:x.name||'Ami',items:x.items||[],wish:x.wish||[],t:x.t||0});}});return out;});
     },
     publishNow:function(){if(me)publishPub(me.uid);}
+  };
+  /* --- ▶ Mon Netflix à plusieurs (21/12/2026) : l'admin ouvre la page à un compte (champ « nfx » de sa fiche privée), et range dans CE compte (clé cineNfxIn) ce que son profil regarde chez lui --- */
+  function nfxDit(){try{window.dispatchEvent(new Event('cine-nfx'));}catch(_){}}
+  /* ouverte sans réseau : ce que tu changes est retenu, puis envoyé dès que le compte est de nouveau joignable */
+  var nfxOk=false,avant={};if(navigator.onLine===false)CP.onWrite.push(function(k,v){if(!nfxOk)avant[k]=v;});
+  window.CineNfx={
+    pret:function(){return nfxOk;},
+    moi:function(){return me&&userDoc?{uid:me.uid,nfx:userDoc.nfx}:null;},
+    autres:function(){return me&&isAdmin()?(allUsers||[]).filter(function(u){return u.approved&&u.uid!==me.uid;}).map(function(u){var m=String(u.email||'').split('@')[0];return {uid:u.uid,n:String(u.name||'').trim()||m||'Ami',m:m,nfx:u.nfx};}):[];},
+    ouvre:function(uid,v){return me&&isAdmin()?db.collection('users').doc(uid).update({nfx:v}):Promise.reject(new Error('non'));},
+    lit:function(uid,k){if(!me)return Promise.reject(new Error('hors ligne'));var c=kvCol(uid||me.uid);return c.doc(k).get().then(function(d){var x=d.exists?d.data()||{}:{},P=[],i;if(!x.chunks)return typeof x.v==='string'?x.v:null;for(i=0;i<x.chunks;i++)P.push(c.doc(k+'__c'+i).get());
+      return Promise.all(P).then(function(A){return A.map(function(q){return (q.data()||{}).v||'';}).join('');});});},
+    ecrit:function(uid,k,f){if(!me)return Promise.reject(new Error('hors ligne'));var r=kvCol(uid).doc(k);return db.runTransaction(function(tx){return tx.get(r).then(function(d){tx.set(r,{v:f(d.exists?(d.data()||{}).v:null),t:Date.now()});});});}
   };
   /* --- 💬 Salon : discuter entre comptes validés (temps réel) --- */
   var chatMsgs=[],chatUnsub=null,chatOpen=false;
@@ -32678,6 +32866,7 @@ window.CineNetflix={play:nf22Play,open:nf22Show,close:nf22Close,refresh:function
     var last=parseInt(rget('cineCloudSync_'+uid)||'0');
     var remote=(userDoc&&userDoc.updatedAt)||0;
     if(remote>last+5000){try{if(sessionStorage.getItem('cineCloudReloaded')!==String(remote)){sessionStorage.setItem('cineCloudReloaded',String(remote));pullAll(uid).then(function(){location.reload();});return;}}catch(_){}}
+    nfxOk=true;setTimeout(nfxDit,0);var av=Object.keys(avant);if(av.length){av.forEach(function(k){if(!(k in dirty))dirty[k]=avant[k];});avant={};setTimeout(function(){flush(uid);},1500);}
     if(!remote){for(var i=0;i<localStorage.length;i++){var rk=localStorage.key(i);var pre='u_'+uid+'__';if(rk&&rk.indexOf(pre)===0){dirty[rk.slice(pre.length)]=rget(rk);}}
       // données locales « d'avant » (profil principal sans compte) : proposées à l'import
       if(!Object.keys(dirty).length&&rget('cineItems')&&confirm('Importer dans ton compte la collection déjà présente sur cet appareil ?')){for(var j=0;j<localStorage.length;j++){var k2=localStorage.key(j);if(k2&&k2.indexOf('cine')===0&&k2.indexOf('cineCloud')!==0&&k2!=='cineAuthUid'&&k2!=='cineProfilesReg'){rset(pre+k2,rget(k2));dirty[k2]=rget(k2);}}flush(uid);setTimeout(function(){location.reload();},2500);return;}
@@ -32689,7 +32878,7 @@ window.CineNetflix={play:nf22Play,open:nf22Show,close:nf22Close,refresh:function
     db.collection('users').onSnapshot(function(qs){
       allUsers=[];qs.forEach(function(d){allUsers.push(Object.assign({uid:d.id},d.data()));});
       allUsers.sort(function(a,b){return (a.approved===b.approved)?((b.requestedAt||0)-(a.requestedAt||0)):(a.approved?1:-1);});
-      pending=allUsers.filter(function(u){return !u.approved;});
+      pending=allUsers.filter(function(u){return !u.approved;});nfxDit();
       var h=document.getElementById('hdr-avatar');if(h){var b=h.querySelector('.hdr-adm');if(!b){b=document.createElement('span');b.className='hdr-adm';h.appendChild(b);}b.textContent=pending.length?'👑'+pending.length:'';b.style.display=pending.length?'':'none';}
       if(pending.length)tst('👑 '+pending.length+' demande(s) de compte en attente (clique sur ton avatar)');
       var el=document.getElementById('pm-account');if(el)window.CineAccount.renderPanel(el);
