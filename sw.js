@@ -52,6 +52,7 @@ self.addEventListener('fetch',function(e){
   if(req.mode==='navigate'||(u.origin===location.origin&&/\/(index\.html)?$/.test(u.pathname))){e.respondWith(networkFirst(req,SHELL,4000,0,true));return;}
   if(u.origin===location.origin&&/\/cc\//.test(u.pathname)){e.respondWith(cacheFirst(req,ASSETS,400));return;}
   if(u.origin===location.origin){e.respondWith(swr(req,SHELL));return;}
+  if(req.destination==='video')return;   /* ▶ Mon Netflix : une vidéo ne passe jamais par le cache */
   if(u.host==='image.tmdb.org'){if(req.mode==='cors'){e.respondWith(corsImg(req));return;}e.respondWith(cacheFirst(req,IMG,600));return;}
   if(u.host==='api.themoviedb.org'||u.host==='api.tvmaze.com'){e.respondWith(networkFirst(req,API,6000,400));return;}
   if(/gstatic\.com|googleapis\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com/.test(u.host)){e.respondWith(swr(req,LIB));return;}
