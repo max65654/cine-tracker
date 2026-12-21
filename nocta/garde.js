@@ -7,44 +7,76 @@ const attendre = ms => new Promise(ok => setTimeout(ok, ms));
 
 onmessage = ({ data: m }) => {
   if (m.op === 'stop') { if (ab) ab.abort(); return; }
-  if (!navigator.locks) { garde(m); return; }
+  const va = m.op === 'deplace' ? deplace : garde;
+  if (!navigator.locks) { va(m); return; }
   /* un seul onglet à la fois */
-  navigator.locks.request('nf22-garde', { ifAvailable: true }, v => v ? garde(m) : dit(m.id, 'ailleurs'));
+  navigator.locks.request('nf22-garde', { ifAvailable: true }, v => v ? va(m) : dit(m.id, 'ailleurs'));
 };
 
-async function garde({ id, url, neuf }) {
+/* deux rangements possibles : dans le site (rangement privé du navigateur), ou sur ton disque dur (demandé le 21/12/2026).
+   Sur le disque, le film est en morceaux de 256 Mo : si ça coupe, rien n'est perdu, et ça passe sur tous les disques. */
+const PART = 256 * 1048576, nomP = i => String(i + 1).padStart(4, '0') + '.part';
+async function dansSite(id, neuf) {
+  const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('films', { create: true }), h = await (await d.getFileHandle(id, { create: true })).createSyncAccessHandle();
+  if (neuf) await h.truncate(0); let pos = await h.getSize();
+  return { get pos() { return pos; }, async ecrit(v) { h.write(v, { at: pos }); pos += v.length; }, async vide() { pos = 0; await h.truncate(0); }, async pousse() { await h.flush(); }, async ferme() { await h.flush(); await h.close(); } };
+}
+async function surDisque(dir, id, neuf) {
+  const du = p => p.catch(e => { e.disque = 1; throw e; });   /* une erreur du disque n'est pas une erreur de réseau */
+  if (neuf) await dir.removeEntry(id, { recursive: true }).catch(() => { });
+  let d = await du(dir.getDirectoryHandle(id, { create: true })), n = 0, pos = 0, w = null, dans = 0;
+  for (; ;) { let f; try { f = await (await d.getFileHandle(nomP(n))).getFile(); } catch { break; } if (!f.size) break; pos += f.size; n++; }
+  const clos = async () => { if (!w) return; const x = w; w = null; dans = 0; await du(x.close()); n++; };
+  return {
+    get pos() { return pos; },
+    async ecrit(v) { if (!w) w = await du(d.getFileHandle(nomP(n), { create: true }).then(h => h.createWritable())); await du(w.write(v)); pos += v.length; dans += v.length; if (dans >= PART) await clos(); },
+    async vide() { if (w) { await w.abort().catch(() => { }); w = null; dans = 0; } await du(dir.removeEntry(id, { recursive: true })); d = await du(dir.getDirectoryHandle(id, { create: true })); n = pos = 0; },
+    async pousse() { }, async ferme() { await clos(); }
+  };
+}
+/* un film déjà téléchargé dans le site passe sur le disque dur ; l'original n'est supprimé (par la page) qu'une fois la copie vérifiée */
+async function deplace({ id, dir }) {
+  ab = new AbortController(); let h = null, vu = 0;
+  try {
+    const f = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('films')).getFileHandle(id)).getFile();
+    h = await surDisque(dir, id, false); if (h.pos > f.size) await h.vide(); const rd = f.slice(h.pos).stream().getReader();
+    for (; ;) { const { done, value } = await rd.read(); if (done) break; if (ab.signal.aborted) return dit(id, 'pasbouge'); await h.ecrit(value); if (Date.now() - vu > 900) { vu = Date.now(); dit(id, 'bouge', { got: h.pos, total: f.size }); } }
+    await h.ferme(); const pos = h.pos; h = null; const k = await surDisque(dir, id, false); dit(id, k.pos === f.size && pos === f.size ? 'bougé' : 'pasbouge', { total: f.size });
+  } catch (e) { dit(id, e.name === 'QuotaExceededError' ? 'plein' : 'pasbouge', { m: String(e && e.message || e) }); }
+  finally { if (h) await h.ferme().catch(() => { }); ab = null; dit(id, 'libre'); }
+}
+
+async function garde({ id, url, neuf, dir }) {
   ab = new AbortController(); const { signal } = ab; let h = null, pos = 0, total = 0, essais = 0, lu = false, vu = 0;
   try {
-    const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('films', { create: true });
-    h = await (await d.getFileHandle(id, { create: true })).createSyncAccessHandle();
-    if (neuf) await h.truncate(0);
-    pos = await h.getSize();
+    h = await (dir ? surDisque(dir, id, neuf) : dansSite(id, neuf)); pos = h.pos;
     for (; ;) {
       try {
         const r = await fetch(url, { headers: { Range: `bytes=${pos}-` }, signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
-        if (r.status === 416 && pos) { await h.flush(); return dit(id, 'fini', { got: pos, total: pos }); }
+        if (r.status === 416 && pos) { await h.pousse(); await h.ferme(); h = null; return dit(id, 'fini', { got: pos, total: pos }); }
         if (!r.ok) return dit(id, 'lien', { http: r.status, got: pos, total });
         lu = true;
-        if (pos && r.status !== 206) { pos = 0; await h.truncate(0); }
+        if (pos && r.status !== 206) { await h.vide(); pos = 0; }
         const n = +r.headers.get('content-length') || 0; if (n) total = pos + n;
         const rd = r.body.getReader();
         for (; ;) {
           const { done, value } = await rd.read(); if (done) break;
-          h.write(value, { at: pos }); pos += value.length; essais = 0;
+          await h.ecrit(value); pos = h.pos; essais = 0;
           if (Date.now() - vu > 900) { vu = Date.now(); dit(id, 'av', { got: pos, total }); }
         }
         if (total && pos < total) throw new Error('coupé');
-        await h.flush(); return dit(id, 'fini', { got: pos, total: pos });
+        await h.ferme(); h = null; return dit(id, 'fini', { got: pos, total: pos });
       } catch (e) {
+        if (e.disque && e.name !== 'QuotaExceededError') return dit(id, 'disque', { m: e.message });
         if (signal.aborted) return dit(id, 'pause', { got: pos, total });
         if (e.name === 'QuotaExceededError') return dit(id, 'plein', { got: pos, total });
         /* jamais pu lire un seul octet alors qu'il y a du réseau : ce site interdit la copie */
         if (!lu && navigator.onLine !== false && essais >= 1) return dit(id, 'refus', { m: e.message });
         if (++essais > 40) return dit(id, 'lien', { http: 0, got: pos, total });
-        await h.flush(); await attendre(Math.min(20000, 700 * 2 ** Math.min(essais, 5)));
+        await h.pousse(); await attendre(Math.min(20000, 700 * 2 ** Math.min(essais, 5)));
         if (signal.aborted) return dit(id, 'pause', { got: pos, total });
       }
     }
-  } catch (e) { dit(id, e.name === 'QuotaExceededError' ? 'plein' : e.name === 'NoModificationAllowedError' ? 'ailleurs' : 'err', { m: String(e && e.message || e) }); }
-  finally { if (h) try { await h.flush(); await h.close(); } catch { } ab = null; dit(id, 'libre'); }
+  } catch (e) { dit(id, e.name === 'QuotaExceededError' ? 'plein' : e.disque || dir ? 'disque' : e.name === 'NoModificationAllowedError' ? 'ailleurs' : 'err', { m: String(e && e.message || e) }); }
+  finally { if (h) try { await h.ferme(); } catch { } ab = null; dit(id, 'libre'); }
 }

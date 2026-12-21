@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="9b750d92d237">
+<meta charset="UTF-8"><meta name="ct-version" content="4a8fd61a03ad">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
 <title>Mon Ciné Tracker ✦</title>
@@ -31986,7 +31986,7 @@ var NF22={on:false,b:null,o:null,v:null,h:null,app:null,cur:null,add:null,addAt:
 var NF22_PK='nf22Pend|'+STR16_K;   /* progression pas encore envoyée : sur cet appareil seulement, par compte */
 var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Mon Netflix ouvert à ce compte ? les autres profils ? (copie sur l'appareil, pour marcher sans réseau) */
 var NF22_VK='nf22Vus|'+STR16_K;    /* films et épisodes finis, pas encore cochés dans ta collection */
-var NF22_V='3';                    /* à monter quand un fichier de nocta/ change */
+var NF22_V='4';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
 function nf22Is(){return !!(NF22.o&&NF22.o.style.display!=='none');}                                      /* le lecteur est-il à l'écran ? */
@@ -32074,6 +32074,9 @@ function nf22Pont(){return {cle:TMDB,
   saison:function(c,L){c.p=nf22P().id;return nf22Saison(c,L);},
   jouer:function(c0,o){var c={},k;for(k in c0)c[k]=c0[k];o=o||{};c.p=nf22P().id;if(o.garder||o.choix)nf22Choix(c,o.garder);else nf22Go(c);},
   gardes:nf22DlList,jouerGarde:nf22DlPlay,jeter:nf22DlDel,place:function(){var e=NF22.pl;return e&&e.quota?'Place libre : '+nf22Oct(Math.max(0,e.quota-e.usage))+'.':'';},
+  /* le disque dur : son état, et les boutons de « Mes téléchargements » */
+  disque:function(){var D=NF22.dk,V=nf22DkVieux();return {sait:nf22DkSait(),nom:D?nf22DkNom(D):'',etat:D?NF22.dke||'absent':'aucun',vieux:V.length,poids:nf22Oct(V.reduce(function(a,g){return a+(g.total||0);},0)),bouge:NF22.dkb||''};},
+  disqueFait:function(k){if(k==='choisir')nf22DkChoisit();else if(k==='deplace')nf22DkDeplace();else nf22DkEtat(1).then(function(e){if(e==='ok'){nf22Toast('💽 Disque dur branché');nf22DlRun();}else nf22Toast(e==='accord'?'Chrome doit t\'autoriser à utiliser ce disque':'🔌 Je ne vois toujours pas ton disque dur');});},
   sheet:function(id){openModal(id);},compte:function(){return str16On()?'Relié à '+(STR16.auth.e||'ton compte Stremio'):'';},lier:function(){str16Open();},
   rafraichir:function(){STR16.libAt=0;NF22.lg={};nf22Data();},quitter:nf22Quit};}
 
@@ -32149,9 +32152,11 @@ function nf22Id(c){return (c.tt?Promise.resolve(c.tt):str15Imdb(c.type==='series
   if(c.type!=='series'){c.vid=tt;return c;}if(c.s&&c.e){c.vid=tt+':'+c.s+':'+c.e;return c;}if(nf22SE(c.vid))return c;
   return nf22Ou(c).then(function(v){c.vid=v;return c;});});}
 /* « Sources » ou « Télécharger » depuis une fiche : la liste s'ouvre dans la page */
-function nf22Choix(c0,garder){var A=NF22.app,c={},L=[];if(!A||nf22Block(c0.name))return;if(!str16On()){nf22Toast('🟣 Relie d\'abord ton compte Stremio');str16Open();return;}for(var k in c0)c[k]=c0[k];
+function nf22Choix(c0,garder,vu){var A=NF22.app,c={},L=[];if(!A||nf22Block(c0.name))return;if(!str16On()){nf22Toast('🟣 Relie d\'abord ton compte Stremio');str16Open();return;}for(var k in c0)c[k]=c0[k];
   if(garder&&!(navigator.storage&&navigator.storage.getDirectory&&window.Worker)){nf22Toast('Ce navigateur ne sait pas télécharger de films dans un site');return;}
-  A.choix({titre:c.name,sous:garder?'Quelle version télécharger ? La première est la bonne dans presque tous les cas':'Choisis ta source, la 4K est en haut',prend:function(i){if(garder)nf22DlAdd(c,L[i]);else nf22Go(c,L[i]);},
+  if(garder&&!vu){nf22DkPret(c.name).then(function(r){if(r)nf22Choix(c0,garder,r);});return;}   /* d'abord : où le ranger ? */
+  c.ou=vu==='site'?'site':'';
+  A.choix({titre:c.name,sous:garder?'Quelle version télécharger ? La première est la meilleure : 4K et en français quand ça existe':'Choisis ta source, la 4K est en haut',prend:function(i){if(garder)nf22DlAdd(c,L[i],0,1);else nf22Go(c,L[i]);},
     attente:nf22Id(c).then(function(){return nf22Streams(c);}).then(function(z){var se=nf22SE(c.vid);L=garder?nf22DlTri(z.d):z.d.concat(z.x);
       return {titre:c.name+(se?' · S'+se.s+' ép. '+se.e:''),lignes:L.map(function(y,i){var l=nf22Lab(y);return {q:l.q,t:l.t||(garder?'Taille inconnue':''),d:l.d+(nf22Web(y.s)?'':' · seulement avec le lecteur de Stremio'),reco:!!garder&&i===0};}),
         vide:z.net?'📶 Tes addons ne répondent pas, réessaie dans un instant.':z.none?'Aucun addon de ton compte Stremio ne donne de source pour ce titre.':garder&&z.x.length?'Pour ce titre, tes addons ne donnent que des torrents : impossible à télécharger dans un site.':'Tes addons n\'ont trouvé aucune source pour ce titre.'};})});}
@@ -32360,7 +32365,7 @@ function nf22Play(c,src){if(!c||!/^tt\d+$/.test(c.tt||'')||!nf22Check()||nf22Blo
     if(p||s.timeOffset>0||s.timesWatched>0||s.overallTimeWatched>0)NF22.deja=true;if(c.zero)return;   /* déjà commencé : la suite est notée tout de suite */
     function best(t,a){if(a>=at){at=a;NF22.start=t>0?t:0;}}
     if(s.timeOffset>0&&(c.type==='movie'||s.video_id===c.vid))best(s.timeOffset/1000,Date.parse(s.lastWatched||'')||1);if(p&&p.vid===c.vid&&p.at)best(p.t/1000,p.at);if(q)best(q.t,q.at);});
-  if(loc){Promise.all([nf22DlFile(g),pos]).then(function(A){if(ss!==NF22.sess)return;NF22.list=[nf22LocZ(g,A[0])];nf22Next();},function(){if(ss===NF22.sess)nf22Say('😕 Je ne retrouve plus ce film sur cet appareil.',[['x','Fermer']]);});return;}
+  if(loc){Promise.all([nf22DlFile(g),pos]).then(function(A){if(ss!==NF22.sess)return;NF22.list=[nf22LocZ(g,A[0])];nf22Next();},function(e){if(ss!==NF22.sess)return;if(e&&e.name==='Disque')nf22Say('🔌 Ce film est sur ton disque dur : branche-le, puis réessaie.',[['again','🔄 C\'est branché'],['x','Fermer']]);else nf22Say('😕 Je ne retrouve plus ce film sur cet appareil.',[['x','Fermer']]);});return;}
   NF22.key=c.type+'/'+c.vid;
   Promise.all([nf22Streams(c),pos,g?nf22DlFile(g).catch(function(){}):null]).then(function(A){if(ss!==NF22.sess)return;var R=A[0];
     if(R.net){nf22NoNet();return;}R.d.forEach(function(z){z.bad=0;});NF22.list=A[2]?R.d.concat(nf22LocZ(g,A[2])):R.d;NF22.alt=R.x;
@@ -32476,74 +32481,135 @@ function nf22DlGet(id){return nf22Dls().find(function(g){return g.id===id;});}
 function nf22DlSet(id,p){var L=nf22Dls(),g=L.find(function(x){return x.id===id;}),k;if(!g)return null;for(k in p)g[k]=p[k];nf22DlPut(L);return g;}
 function nf22DlBy(vid,fini){return nf22Dls().find(function(g){return g.card.vid===vid&&(!fini||g.fini);});}
 function nf22DlDir(){return navigator.storage.getDirectory().then(function(d){return d.getDirectoryHandle('films',{create:true});});}
-function nf22DlFile(g){return nf22DlDir().then(function(d){return d.getFileHandle(g.id);}).then(function(h){return h.getFile();}).then(function(f){if(!f.size)throw new Error('vide');return f;});}
+function nf22DlFile(g){if(g.ou==='disque')return nf22DkFile(g);return nf22DlDir().then(function(d){return d.getFileHandle(g.id);}).then(function(h){return h.getFile();}).then(function(f){if(!f.size)throw new Error('vide');return f;});}
 function nf22DlNom(z){var h=z.s.behaviorHints||{};return h.filename||String(z.s.title||z.s.description||z.s.name||'').split('\n')[0];}
 function nf22DlUi(){if(NF22.app)NF22.app.gardes();}
 function nf22PlaceMaj(){try{navigator.storage.estimate().then(function(e){NF22.pl=e;},function(){});}catch(_){}}
-/* à garder : d'abord une version légère en 1080p et en français (« pas un gros téléchargement »), la 4K reste au choix */
-function nf22DlTri(L){function n(z){var q=nf22Q(z.s),b=nf22Size(z.s)/1e9,r=q===1080?3:q===720?2:q>1080?1:q===900?0:q===1?-20:-1;if(b)r+=b<.25?-2:b<=3?3:b<=5?2:b<=9?0:b<=20?-2:-4;if(nf22Pref()==='fr'&&nf22Vf(nf22Txt(z.s)))r+=2.5;return r;}
+/* à garder (demandé le 21/12/2026) : la 4K en français d'abord, puis la meilleure qualité en français ; à qualité égale, celle qui pèse le moins sans être abîmée. Ce qui ne rentre pas dans la place qui reste passe tout derrière */
+function nf22DlTri(L){var e=NF22.pl||{},lib=!NF22.dk&&e.quota?(e.quota-e.usage)*.97:0,fr=nf22Pref()==='fr';
+  function n(z){var q=nf22Q(z.s),b=nf22Size(z.s),g=b/1e9,r=q===1?-40:q>1440?10:q>1080?7:q===1080?6:q===720?3:q===900?1:0;if(fr&&nf22Vf(nf22Txt(z.s)))r+=8;
+    if(g)r+=q>1080?(g<1.2?-2:g<=18?1:g<=30?0:g<=50?-1:-2):(g<.25?-2:g<=6?1:g<=12?0:-1);return lib&&b>lib?r-60:r;}
   return L.filter(function(z){return !z.file;}).sort(function(a,b){return n(b)-n(a)||nf22Size(a.s)-nf22Size(b.s);});}
 /* ce que la page affiche */
 function nf22GK(P){return P.id==='moi'?STR16_K:P.id;}
 function nf22GPos(g,P){return (g.ps||{})[nf22GK(P)]||(P.id==='moi'&&g.at2?{t:g.t,d:g.d,at:g.at2}:null);}   /* où en est CE profil dans un film téléchargé */
 function nf22DlList(){var P=nf22P();return nf22Dls().sort(function(a,b){return (b.at||0)-(a.at||0);}).map(function(g){var c={},k,q=nf22GPos(g,P)||{},se=nf22SE(g.card.vid);for(k in g.card)c[k]=g.card[k];if(c.type==='series'&&se)c.name+=' · S'+se.s+' ép. '+se.e;
-  return {id:g.id,card:c,fini:!!g.fini,total:g.total||0,got:g.got||0,actif:NF22.dlc.id===g.id,pause:!!g.pause,err:g.err||'',q:g.q||'',vu:q.t>60&&q.d?Math.min(100,Math.round(q.t/q.d*100)):0};});}
+  return {id:g.id,card:c,fini:!!g.fini,dk:g.ou==='disque'?(nf22DkOk(g)?1:2):0,total:g.total||0,got:g.got||0,actif:NF22.dlc.id===g.id,pause:!!g.pause,err:g.err||'',q:g.q||'',vu:q.t>60&&q.d?Math.min(100,Math.round(q.t/q.d*100)):0};});}
 function nf22DlSait(){if(!str16On()){nf22Toast('🟣 Relie d\'abord le compte Stremio');str16Open();return false;}if(navigator.storage&&navigator.storage.getDirectory&&window.Worker)return true;nf22Toast('Ce navigateur ne sait pas télécharger de films dans un site');return false;}
 /* rend 1 si c'est ajouté, 0 sinon, -1 s'il n'y a plus de place */
-function nf22DlAdd(c,z,muet){var ex=nf22DlBy(c.vid),b=z?nf22Size(z.s):0,se=nf22SE(c.vid),nom='« '+c.name+(c.type==='series'&&se?' · S'+se.s+' ép. '+se.e:'')+' »';
+function nf22DlAdd(c,z,muet,ch){var ex=nf22DlBy(c.vid),b=z?nf22Size(z.s):0,se=nf22SE(c.vid),nom='« '+c.name+(c.type==='series'&&se?' · S'+se.s+' ép. '+se.e:'')+' »';
+  /* tu choisis une version : c'est elle qui gagne, même si une autre était déjà en route ou bloquée */
+  if(ex&&z&&ch&&!(ex.nom===nf22DlNom(z)&&(ex.fini||!ex.err))){var l=nf22Lab(z);if(ex.fini&&!confirm(nom+' est déjà téléchargé'+(ex.q?' en '+ex.q:'')+'. Le remplacer par la version '+(l.q||'choisie')+(b?' ('+nf22Oct(b)+')':'')+' ?'))return Promise.resolve(0);
+    return nf22DlOte(ex.id).then(function(r){return r?nf22DlAdd(c,z,muet,ch):0;});}
   if(ex||!z){if(ex&&!muet)nf22Toast(nom+(ex.fini?' est déjà téléchargé':' est déjà en route'));if(ex&&!ex.fini&&(ex.pause||ex.err))nf22DlPlay(ex.id,1);return Promise.resolve(0);}
   return Promise.resolve().then(function(){return navigator.storage.estimate();}).catch(function(){return {};}).then(function(e){
-    var file=nf22Dls().reduce(function(a,g){return a+(g.fini?0:Math.max(0,(g.total||0)-(g.got||0)));},0),libre=e.quota?e.quota-e.usage-file:0;
-    if(b&&e.quota&&b>libre*.97){nf22Toast('Pas assez de place : il faut '+nf22Oct(b)+', il reste '+nf22Oct(Math.max(0,libre))+'. Prends une version plus légère ou supprime un téléchargement.');return -1;}
-    var g={id:c.vid.replace(/:/g,'-')+'-'+Date.now().toString(36),card:{},q:nf22Lab(z).q,nom:nf22DlNom(z),url:z.s.url,got:0,total:b,fini:0,err:'',at:Date.now()};['tt','type','name','poster','dos','vid','tmdb','s','e','item'].forEach(function(k){if(c[k])g.card[k]=c[k];});
+    var file=nf22Dls().reduce(function(a,g){return a+(g.fini||g.ou==='disque'?0:Math.max(0,(g.total||0)-(g.got||0)));},0),libre=e.quota?e.quota-e.usage-file:0;
+    var dq=!!NF22.dk&&c.ou!=='site';if(!dq&&b&&e.quota&&b>libre*.97){nf22Toast('Pas assez de place : il faut '+nf22Oct(b)+', il reste '+nf22Oct(Math.max(0,libre))+'. Prends une version plus légère ou supprime un téléchargement.');return -1;}
+    var g={id:c.vid.replace(/:/g,'-')+'-'+Date.now().toString(36),card:{},q:nf22Lab(z).q,nom:nf22DlNom(z),url:z.s.url,got:0,total:b,fini:0,err:'',at:Date.now(),ou:dq?'disque':'',dkc:dq?NF22.dk.cle:'',ch:ch?1:0,vf:nf22Vf(nf22Txt(z.s))?1:0,neuf:1};['tt','type','name','poster','dos','vid','tmdb','s','e','item'].forEach(function(k){if(c[k])g.card[k]=c[k];});
     nf22DlPut(nf22Dls().concat(g));try{if(navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(_){}
-    nf22DlPre();if(!muet)nf22Toast(nf22Is()&&!NF22.loc?'⬇ '+nom+' : ça se télécharge dès que tu fermes le film':'⬇ '+nom+' se télécharge dans ton site'+(b?' ('+nf22Oct(b)+')':'')+'. Laisse le site ouvert.');nf22DlUi();nf22DlRun();return 1;});}
-/* « Télécharger » sans rien demander : la version conseillée (légère, 1080p, en français) */
-function nf22DlAuto(c0,muet){var c={},k;if(!c0||nf22Block(c0.name)||!nf22DlSait())return Promise.resolve(0);for(k in c0)c[k]=c0[k];if(!muet)nf22Toast('⏳ Je prépare le téléchargement de « '+c.name+' »…');
+    nf22DlPre();if(!muet&&!(dq&&NF22.dke!=='ok'))nf22Toast(nf22Is()&&!NF22.loc?'⬇ '+nom+' : ça se télécharge dès que tu fermes le film':'⬇ '+nom+(g.q?' en '+g.q:'')+(g.vf?' VF':'')+' se télécharge '+(dq?'sur ton disque dur':'dans ton site')+(b?' ('+nf22Oct(b)+')':'')+'. Laisse le site ouvert.');nf22DlUi();nf22DlRun();return 1;});}
+/* « Télécharger » sans rien demander : la version conseillée (4K en français quand elle existe) */
+function nf22DlAuto(c0,muet,vu){var c={},k;if(!c0||nf22Block(c0.name)||!nf22DlSait())return Promise.resolve(0);for(k in c0)c[k]=c0[k];
+  if(!muet&&!vu)return nf22DkPret(c.name).then(function(r){return r?nf22DlAuto(c0,0,r):0;});if(vu==='site')c.ou='site';if(!muet)nf22Toast('⏳ Je prépare le téléchargement de « '+c.name+' »…');
   return nf22Id(c).then(function(){if(nf22DlBy(c.vid))return nf22DlAdd(c,null,muet);return nf22Streams(c).then(function(z){var L=nf22DlTri(z.d);if(L[0])return nf22DlAdd(c,L[0],muet);
       if(!muet)nf22Toast(z.net?'📶 Tes addons ne répondent pas, réessaie dans un instant.':z.x.length?'Pour ce titre, tes addons ne donnent que des torrents : impossible à télécharger dans un site.':'Tes addons n\'ont trouvé aucune source pour ce titre.');return 0;});})
     .catch(function(){if(!muet)nf22Toast('📶 Je n\'arrive pas à joindre tes addons, réessaie dans un instant.');return 0;});}
 /* « Télécharger la saison » : les épisodes se mettent à la file, un par un */
-function nf22Saison(c0,L){if(!L||!L.length||!nf22DlSait()||!confirm('Télécharger '+L.length+' épisode'+(L.length>1?'s':'')+' de « '+c0.name+' » sur cet appareil ? Ils se téléchargent un par un.'))return Promise.resolve(0);var n=0,stop=false;nf22Toast('⏳ Je prépare '+L.length+' épisodes…');
-  return L.reduce(function(q,x){return q.then(function(){if(stop)return;var c={},k;for(k in c0)c[k]=c0[k];c.s=x.s;c.e=x.e;c.vid='';return nf22DlAuto(c,1).then(function(r){if(r>0)n++;if(r<0)stop=true;});});},Promise.resolve())
+function nf22Saison(c0,L,vu){if(!L||!L.length||!nf22DlSait())return Promise.resolve(0);if(!vu)return nf22DkPret(c0.name).then(function(r){return r?nf22Saison(c0,L,r):0;});if(!confirm('Télécharger '+L.length+' épisode'+(L.length>1?'s':'')+' de « '+c0.name+' » sur cet appareil ? Ils se téléchargent un par un.'))return Promise.resolve(0);var n=0,stop=false;nf22Toast('⏳ Je prépare '+L.length+' épisodes…');
+  return L.reduce(function(q,x){return q.then(function(){if(stop)return;var c={},k;for(k in c0)c[k]=c0[k];c.s=x.s;c.e=x.e;c.vid='';if(vu==='site')c.ou='site';return nf22DlAuto(c,1).then(function(r){if(r>0)n++;if(r<0)stop=true;});});},Promise.resolve())
     .then(function(){if(n||!stop)nf22Toast(n?'⬇ '+n+' épisode'+(n>1?'s':'')+' dans tes téléchargements':'Aucun de ces épisodes n\'a de source téléchargeable');return n;});}
 /* sans réseau, la page et le moteur de son doivent déjà être là */
 function nf22DlPre(){if(navigator.onLine===false)return;['app.mjs','style.css','son.mjs','garde.js'].map(nf22Url).concat(['mediabunny.min.mjs','mediabunny-ac3.min.mjs','mediabunny-dts.min.mjs'].map(function(p){return new URL('nocta/'+p,document.baseURI).href;})).forEach(function(u){fetch(u).catch(function(){});});}
 /* un seul film à la fois, jamais pendant que tu regardes un film en ligne (toute la Wi-Fi pour le film) */
 function nf22DlRun(){var D=NF22.dlc;if(D.id||!NF22.on||(nf22Is()&&!NF22.loc)||navigator.onLine===false||!window.Worker||Date.now()<(D.att||0))return;
-  var g=nf22Dls().filter(function(x){return !x.fini&&!x.pause&&!x.err;}).sort(function(a,b){return a.at-b.at;})[0];if(!g)return;
+  var g=nf22Dls().filter(function(x){return !x.fini&&!x.pause&&!x.err&&(x.ou!=='disque'||nf22DkOk(x));}).sort(function(a,b){return a.at-b.at;})[0];if(!g)return;
   if(!D.w){try{D.w=new Worker(nf22Url('garde.js'));}catch(_){return;}D.w.onmessage=nf22DlMsg;D.w.onerror=function(){D.w=null;D.id='';nf22DlTard(3e4);nf22DlUi();};}
-  D.id=g.id;D.w.postMessage({op:'garde',id:g.id,url:g.url,neuf:g.neuf?1:0});nf22DlUi();}
+  D.id=g.id;D.w.postMessage({op:'garde',id:g.id,url:g.url,neuf:g.neuf?1:0,dir:g.ou==='disque'?NF22.dk.d:null});nf22DlUi();}
 function nf22DlTard(ms){var D=NF22.dlc;D.att=Date.now()+ms;clearTimeout(D.T);D.T=setTimeout(nf22DlRun,ms+200);}
 function nf22DlHalt(){var D=NF22.dlc;if(D.id&&D.w)D.w.postMessage({op:'stop'});}
 function nf22DlMsg(e){var m=e.data,D=NF22.dlc,g=nf22DlGet(m.id),s;
   if(m.t==='av'){if(g)nf22DlSet(m.id,{got:m.got,total:m.total||g.total,re:0,neuf:0});nf22DlUi();return;}
+  if(m.t==='bouge'){NF22.dkb=Math.round(m.got/m.total*100)+' %';nf22DlUi();return;}
+  if(m.t==='bougé'){if(g&&NF22.dk){nf22DlSet(m.id,{ou:'disque',dkc:NF22.dk.cle,total:m.total});nf22DlDir().then(function(d){return d.removeEntry(m.id);}).catch(function(){}).then(nf22PlaceMaj);}nf22DlUi();return;}
+  if(m.t==='pasbouge'){NF22.dkq=[];nf22Toast('Le déplacement s\'est arrêté : tes films sont toujours là, réessaie quand tu veux');nf22DkEtat();return;}
   if(g){if(m.got!=null)nf22DlSet(m.id,{got:m.got});
-    if(m.t==='fini'){nf22DlSet(m.id,{total:m.total,fini:1,err:'',neuf:0,re:0});nf22PlaceMaj();nf22Toast('✅ « '+g.card.name+' » est téléchargé : tu peux le regarder sans réseau');}
-    else if(m.t==='plein'){nf22DlSet(m.id,{err:'Plus de place sur cet appareil'});nf22Toast('Plus de place sur cet appareil : supprime un téléchargement');}
+    if(m.t==='fini'){nf22DlSet(m.id,{total:m.total,fini:1,err:'',neuf:0,re:0});nf22PlaceMaj();nf22Toast('✅ « '+g.card.name+' » est téléchargé'+(g.ou==='disque'?' sur ton disque dur':'')+' : tu peux le regarder sans réseau');}
+    else if(m.t==='plein'){var dd=g.ou==='disque'||NF22.dkb?'ton disque dur':'cet appareil';NF22.dkq=[];if(!g.fini)nf22DlSet(m.id,{err:'Plus de place sur '+dd});nf22Toast('Plus de place sur '+dd+' : supprime un téléchargement');}
+    else if(m.t==='disque')nf22DkEtat().then(function(e){if(e==='ok')nf22DlTard(8000);else nf22Toast('🔌 Disque dur débranché : « '+g.card.name+' » reprendra dès qu\'il est rebranché');});
     else if(m.t==='lien'||m.t==='refus')D.suite=m.t;
     else if(m.t==='err')nf22DlSet(m.id,{err:'Ce navigateur n\'arrive pas à le télécharger'});}
   if(m.t==='ailleurs'){D.id='';nf22DlTard(6e4);}   /* déjà en route dans un autre onglet */
-  if(m.t==='libre'){s=D.suite;D.id=D.suite='';if(D.del===m.id){D.del='';nf22DlRm(m.id).then(nf22DlRun);return;}if(s&&g)nf22DlLien(g,s);else setTimeout(nf22DlRun,400);}
+  if(m.t==='libre'){s=D.suite;D.id=D.suite='';if((NF22.dkq||[]).length){nf22DkSuite();return;}NF22.dkb='';if(D.del===m.id){D.del='';nf22DlRm(m.id).then(nf22DlRun);return;}if(s&&g)nf22DlLien(g,s);else setTimeout(nf22DlRun,400);}
   nf22DlUi();}
 /* lien expiré : on redemande le même fichier à tes addons ; site qui interdit la copie : on prend une autre version */
 function nf22DlLien(g,s){var D=NF22.dlc,n=(g.re||0)+1,no=(g.no||[]).concat(s==='refus'?[g.nom]:[]);
   if(n>8){nf22DlSet(g.id,{err:'Aucune source ne se laisse télécharger pour l\'instant',re:0,no:[]});nf22DlUi();nf22DlRun();return;}
   nf22DlSet(g.id,{re:n,no:no});D.id=g.id;
   nf22Wait(s==='refus'?0:Math.min(60000,2000*n)).then(function(){delete NF22.sc[g.card.type+'/'+g.card.vid];return nf22Streams(g.card);}).then(function(R){if(R.net){nf22DlTard(6e4);return;}
-    var L=nf22DlTri(R.d),z=s!=='refus'&&L.find(function(y){return nf22DlNom(y)===g.nom;}),neuf=!z;z=z||L.find(function(y){return nf22DlNom(y)!==g.nom&&no.indexOf(nf22DlNom(y))<0;});
-    if(!z)nf22DlSet(g.id,{err:s==='refus'?'Les sites de tes sources interdisent de le télécharger':'Plus de source pour ce titre',re:0,no:[]});
-    else nf22DlSet(g.id,neuf?{url:z.s.url,nom:nf22DlNom(z),q:nf22Lab(z).q,got:0,total:nf22Size(z.s),neuf:1}:{url:z.s.url});
+    /* le même fichier d'abord (même nom, ou même poids à l'octet près) ; sinon une version de la MÊME qualité, en français si tu l'avais en français.
+       Si tu as choisi toi-même la version, on ne la remplace jamais par une moins bonne : on te redemande. */
+    var L=nf22DlTri(R.d),z=s!=='refus'&&(L.find(function(y){return nf22DlNom(y)===g.nom;})||(g.got>0&&g.total>1e7&&L.find(function(y){return nf22Size(y.s)===g.total;}))),neuf=!z;
+    if(!z){var M=L.filter(function(y){return nf22DlNom(y)!==g.nom&&no.indexOf(nf22DlNom(y))<0;}),pareil=function(y){return nf22Lab(y).q===g.q;},vf=function(y){return !g.vf||nf22Vf(nf22Txt(y.s));};z=M.find(function(y){return pareil(y)&&vf(y);})||(g.ch?null:M.find(vf)||M[0]);}
+    if(!z)nf22DlSet(g.id,{err:g.ch&&L.length?'Cette version ne se laisse pas télécharger : touche pour en choisir une autre':s==='refus'?'Les sites de tes sources interdisent de le télécharger':'Plus de source pour ce titre',re:0,no:[]});
+    else nf22DlSet(g.id,neuf?{url:z.s.url,nom:nf22DlNom(z),q:nf22Lab(z).q,vf:nf22Vf(nf22Txt(z.s))?1:0,got:0,total:nf22Size(z.s),neuf:1}:{url:z.s.url});
   },function(){nf22DlTard(6e4);}).then(function(){if(D.id===g.id)D.id='';if(D.del===g.id){D.del='';nf22DlRm(g.id);}nf22DlUi();setTimeout(nf22DlRun,300);});}
-function nf22DlRm(id){return nf22DlDir().then(function(d){return d.removeEntry(id);}).catch(function(){}).then(function(){nf22DlPut(nf22Dls().filter(function(x){return x.id!==id;}));nf22DlUi();nf22PlaceMaj();});}
+/* enlever un téléchargement de la liste et du disque ; rend 0 si le disque dur n'est pas là */
+function nf22DlOte(id){var D=NF22.dlc,n=0;nf22DlSet(id,{pause:1});if(D.id===id)nf22DlHalt();return (function att(){return D.id===id&&n++<40?nf22Wait(150).then(att):Promise.resolve();})().then(function(){return nf22DlRm(id);});}
+function nf22DlRm(id){var g=nf22DlGet(id);if(g&&g.ou==='disque'&&(g.got||g.fini)&&NF22.dke!=='ok'){nf22DkRappel(g.card.name,'le supprimer');return Promise.resolve(0);}
+  return (g&&g.ou==='disque'?(NF22.dke==='ok'?NF22.dk.d.removeEntry(id,{recursive:true}):Promise.resolve()):nf22DlDir().then(function(d){return d.removeEntry(id);})).catch(function(){}).then(function(){nf22DlPut(nf22Dls().filter(function(x){return x.id!==id;}));nf22DlUi();nf22PlaceMaj();return 1;});}
 function nf22DlDel(id){var g=nf22DlGet(id);if(!g||!confirm('Supprimer « '+g.card.name+' » de cet appareil ?'))return;if(NF22.dlc.id===id){NF22.dlc.del=id;nf22DlHalt();}else nf22DlRm(id);}
 /* clic sur une carte « gardé » : fini → le film ; en route → pause ; en pause ou bloqué → on relance */
 function nf22DlPlay(id,go){var g=nf22DlGet(id),c={},k;if(!g)return;
+  if(g.ou==='disque'&&!nf22DkOk(g)){nf22DkEtat(1).then(function(){if(nf22DkOk(g))nf22DlPlay(id,g.fini?go:1);else nf22DkRappel(g.card.name,g.fini?'le regarder':'le télécharger').then(function(r){if(r&&nf22DkOk(g))nf22DlPlay(id,g.fini?go:1);});});return;}
   if(g.fini){for(k in g.card)c[k]=g.card[k];c.local=1;nf22Play(c);return;}
+  if(g.err&&g.ch&&NF22.app&&nf22Vis()&&navigator.onLine!==false){for(k in g.card)c[k]=g.card[k];nf22Choix(c,1,g.ou==='disque'?'disque':'site');return;}   /* ta version ne passe pas : on te remontre la liste */
   if(!go&&!g.pause&&!g.err){nf22DlSet(id,{pause:1});if(NF22.dlc.id===id)nf22DlHalt();nf22DlUi();nf22Toast('⏸ En pause. Reclique dessus pour continuer.');return;}
   nf22DlSet(id,{pause:0,err:'',re:0,no:[]});NF22.dlc.att=0;nf22DlUi();nf22DlRun();nf22Toast(navigator.onLine===false?'📶 Ça reprendra dès que le réseau revient':'📥 C\'est reparti');}
 /* au démarrage : les films gardés sont-ils toujours là ? */
-function nf22DlBoot(){if(!NF22.on)return;var L=nf22Dls();if(L.length)nf22DlPre();else if(navigator.onLine!==false)['app.mjs','style.css'].forEach(function(p){fetch(nf22Url(p)).catch(function(){});});L.forEach(function(g){if(g.fini)nf22DlFile(g).catch(function(e){if(e&&(e.name==='NotFoundError'||e.message==='vide')){nf22DlSet(g.id,{fini:0,got:0,neuf:1,err:'Effacé par le navigateur, clique pour le reprendre'});nf22DlUi();}});});nf22DlRun();}
+function nf22DlBoot(){if(!NF22.on)return;if(NF22.dk===undefined){nf22DkLit().then(nf22DlBoot);return;}var L=nf22Dls();if(L.length)nf22DlPre();else if(navigator.onLine!==false)['app.mjs','style.css'].forEach(function(p){fetch(nf22Url(p)).catch(function(){});});L.forEach(function(g){if(g.fini)nf22DlFile(g).catch(function(e){if(e&&(e.name==='NotFoundError'||e.message==='vide')){nf22DlSet(g.id,{fini:0,got:0,neuf:1,err:g.ou==='disque'?'N\'est plus sur ton disque dur, touche pour le reprendre':'Effacé par le navigateur, clique pour le reprendre'});nf22DlUi();}});});nf22DlRun();}
+
+/* ---------- ton disque dur (demandé le 21/12/2026) ----------
+   Tu le choisis une fois ; les téléchargements vont dans son dossier « Mon Netflix ». S'il n'est pas branché, le site te le rappelle, garde la demande, et démarre tout seul dès qu'il revient.
+   États : 'ok' branché · 'absent' débranché · 'accord' Chrome redemande l'autorisation (il faut un clic) · 'aucun' pas de disque choisi */
+var NF22_DOS='Mon Netflix';
+function nf22DkOk(g){return NF22.dke==='ok'&&!!(NF22.dk&&NF22.dk.d)&&(!g.dkc||g.dkc===NF22.dk.cle);}   /* le disque de CE film est-il branché ? */
+function nf22DkSait(){return !!(window.showDirectoryPicker&&window.indexedDB&&!(window.matchMedia&&matchMedia('(pointer:coarse)').matches));}
+function nf22Idb(v){return new Promise(function(ok,non){var o=indexedDB.open('nf22',1);o.onupgradeneeded=function(){o.result.createObjectStore('k');};o.onerror=function(){non(o.error);};o.onsuccess=function(){var b=o.result,t=b.transaction('k',v?'readwrite':'readonly'),s=t.objectStore('k'),r=v?s.put(v,'disque'):s.get('disque');t.oncomplete=function(){b.close();ok(v||r.result);};t.onerror=function(){b.close();non(t.error);};};});}
+function nf22DkLit(){return (nf22DkSait()?nf22Idb():Promise.resolve(null)).catch(function(){return null;}).then(function(D){NF22.dk=D||null;return nf22DkEtat();}).then(function(){clearInterval(NF22.dkT);NF22.dkT=setInterval(nf22DkVeille,4000);});}
+function nf22DkNom(D){var n=String(D.nom||'').replace(/[\\/:]+$/,'');return n.length>1?n:'ton disque dur';}
+function nf22DkPose(e){if(NF22.dke!==e){NF22.dke=e;nf22DlUi();}return e;}
+function nf22DkEtat(clic){var D=NF22.dk;if(!D)return Promise.resolve(nf22DkPose('aucun'));
+  return Promise.resolve(D.h.queryPermission?D.h.queryPermission({mode:'readwrite'}):'granted').then(function(p){return p==='granted'||!clic?p:D.h.requestPermission({mode:'readwrite'});}).then(function(p){if(p!=='granted')return 'accord';
+    /* la petite clé écrite au premier choix : un autre disque branché à la même place n'est pas pris pour le tien */
+    return D.h.getDirectoryHandle(NF22_DOS).then(function(d){return d.getFileHandle('cle.txt').then(function(f){return f.getFile();}).then(function(f){return f.text();}).then(function(t){if(t!==D.cle)return 'absent';D.d=d;return 'ok';});});})
+    .catch(function(){return 'absent';}).then(nf22DkPose);}
+/* on regarde de temps en temps s'il vient d'être branché ou débranché */
+function nf22DkVeille(){if(!NF22.dk||!NF22.on||document.hidden||NF22.dlc.id||NF22.dke==='accord'||!(nf22Vis()||nf22Dls().some(function(g){return g.ou==='disque'&&!g.fini;})))return;var av=NF22.dke;
+  nf22DkEtat().then(function(e){if(e===av)return;if(e==='ok'){var d=document.getElementById('nf22-dlg');if(d)d.remove();nf22Toast('💽 Disque dur branché');nf22DlRun();}else if(e==='absent')nf22Toast('🔌 Disque dur débranché');});}
+/* le choisir (toujours sur un clic : Chrome l'exige) */
+function nf22DkChoisit(){return window.showDirectoryPicker({id:'mon-netflix',mode:'readwrite'}).then(function(h){return h.getDirectoryHandle(NF22_DOS,{create:true}).then(function(d){return d.getFileHandle('cle.txt',{create:true}).then(function(f){return f.getFile().then(function(x){return x.text();}).then(function(t){if(t)return t;var c=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+      return f.createWritable().then(function(w){return w.write(c).then(function(){return w.close();});}).then(function(){return c;});});}).then(function(c){return nf22Idb({h:h,nom:h.name,cle:c}).then(function(D){NF22.dk=D;NF22.dke='';return nf22DkEtat();});});});})
+    .then(function(e){if(e!=='ok')throw new Error(e);try{localStorage.removeItem('nf22DkNon');}catch(_){}
+      nf22Dls().forEach(function(g){if(g.ou==='disque'&&!g.fini&&g.dkc!==NF22.dk.cle)nf22DlSet(g.id,{dkc:NF22.dk.cle,got:0,neuf:1});});   /* autre disque : ce qui n'était pas fini recommence dessus */
+nf22Toast('💽 C\'est bon : tes téléchargements iront sur « '+nf22DkNom(NF22.dk)+' »');nf22DlRun();return 'disque';})
+    .catch(function(e){if(!(e&&e.name==='AbortError'))nf22Toast('Chrome refuse ce dossier. Ouvre ton disque dur, fais « Nouveau dossier », puis choisis-le');return 0;});}
+/* avant chaque téléchargement : rend 'disque', 'site', ou 0 si tu annules */
+function nf22DkPret(nom){var non='';try{non=localStorage.getItem('nf22DkNon')||'';}catch(_){}if(!nf22DkSait())return Promise.resolve('site');
+  if(!NF22.dk)return non?Promise.resolve('site'):nf22Dlg('💽 Où ranger tes téléchargements ?','Sur ton disque dur, ils ne prennent pas de place sur ton PC. Branche-le, puis choisis-le dans la fenêtre qui s\'ouvre.',[['💽 Sur mon disque dur',nf22DkChoisit],['Sur ce PC',function(){try{localStorage.setItem('nf22DkNon','1');}catch(_){}return 'site';}]]);
+  return nf22DkEtat(1).then(function(e){return e==='ok'?'disque':nf22DkRappel(nom,'le télécharger',1);});}
+function nf22DkRappel(nom,quoi,demande){var ac=NF22.dke==='accord',B=[[ac?'✅ Autoriser':'✅ C\'est branché',function(){return nf22DkEtat(1).then(function(e){if(e==='ok'){nf22DlRun();return 'disque';}nf22Toast('🔌 Je ne vois pas encore ton disque dur');return nf22DkRappel(nom,quoi,demande);});}]];
+  if(demande)B.push(['Dès qu\'il sera branché',function(){return 'disque';}],['Sur ce PC pour cette fois',function(){return 'site';}]);B.push(['Choisir un autre disque',nf22DkChoisit]);
+  return nf22Dlg(ac?'💽 Autorise ton disque dur':'🔌 Branche ton disque dur','« '+nom+' » : il me faut '+(ac?'ton accord pour utiliser ton disque dur et ':'ton disque dur pour ')+quoi+'.',B);}
+var NF22_DLG='#nf22-dlg{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:#000b;font-family:Figtree,system-ui,sans-serif}#nf22-dlg>div{position:relative;display:grid;gap:11px;width:min(430px,100%);padding:28px 24px 24px;border-radius:14px;background:#1f1f1f;color:#fff;text-align:center;box-shadow:0 20px 70px #000}#nf22-dlg b{font-size:23px;line-height:1.2;padding:0 26px}#nf22-dlg p{margin:0 0 8px;color:#ccc;font-size:16px;line-height:1.45}#nf22-dlg button{min-height:48px;padding:11px 16px;border:0;border-radius:6px;background:#3a3a3a;color:#fff;font:700 16px Figtree,system-ui,sans-serif;cursor:pointer}#nf22-dlg button:hover{background:#4a4a4a}#nf22-dlg button.p{background:#fff;color:#111}#nf22-dlg button.p:hover{background:#ddd}#nf22-dlg button:focus-visible{outline:3px solid #6cf;outline-offset:2px}#nf22-dlg .x{position:absolute;right:10px;top:10px;min-height:0;width:38px;height:38px;padding:0;border-radius:50%;background:transparent}';
+function nf22Dlg(titre,txt,B){return new Promise(function(ok){var a=document.getElementById('nf22-dlg'),d=document.createElement('div');if(a)a.remove();d.id='nf22-dlg';d.innerHTML='<div role="dialog" aria-modal="true"><button type="button" class="x" aria-label="Fermer">✕</button><b></b><p></p></div>';var c=d.firstChild,st=document.createElement('style');st.textContent=NF22_DLG;d.appendChild(st);c.querySelector('b').textContent=titre;c.querySelector('p').textContent=txt;
+  function fin(v){d.remove();document.removeEventListener('keydown',ech,true);Promise.resolve(v).then(ok,function(){ok(0);});}function ech(e){if(e.key==='Escape'){e.stopPropagation();e.preventDefault();fin(0);}}
+  B.forEach(function(b,i){var x=document.createElement('button');x.type='button';x.className=i?'':'p';x.textContent=b[0];x.onclick=function(){fin(b[1]());};c.appendChild(x);});c.querySelector('.x').onclick=function(){fin(0);};d.onclick=function(e){if(e.target===d)fin(0);};document.addEventListener('keydown',ech,true);document.body.appendChild(d);c.querySelector('.p').focus();});}
+/* lire un film du disque : ses morceaux, mis bout à bout sans rien recopier */
+function nf22DkFile(g){return nf22DkEtat().then(function(e){if(!nf22DkOk(g)){var x=new Error(e);x.name='Disque';throw x;}return NF22.dk.d.getDirectoryHandle(g.id);}).then(function(d){var P=[];return (function suite(i){return d.getFileHandle(('000'+(i+1)).slice(-4)+'.part').then(function(h){return h.getFile();}).then(function(f){if(!f.size)return P;P.push(f);return suite(i+1);},function(){return P;});})(0);}).then(function(P){if(!P.length)throw new Error('vide');return P.length>1?new Blob(P):P[0];});}
+/* les films d'avant, rangés dans le site : on peut les mettre sur le disque dur, un par un */
+function nf22DkVieux(){return nf22Dls().filter(function(g){return g.fini&&g.ou!=='disque';});}
+function nf22DkDeplace(){if(NF22.dkb)return;nf22DkEtat(1).then(function(e){if(e!=='ok'){nf22DkRappel('Tes téléchargements','les y déplacer');return;}var D=NF22.dlc;NF22.dkq=nf22DkVieux().map(function(g){return g.id;});if(!NF22.dkq.length)return;NF22.dkb='0 %';nf22DlUi();nf22Toast('💽 Je déplace tes films sur le disque dur, laisse le site ouvert');if(D.id)nf22DlHalt();else nf22DkSuite();});}
+function nf22DkSuite(){var D=NF22.dlc,id=(NF22.dkq||[]).shift();if(!id||NF22.dke!=='ok'){NF22.dkb='';D.id='';nf22DlUi();nf22DlRun();return;}if(!D.w){try{D.w=new Worker(nf22Url('garde.js'));}catch(_){return;}D.w.onmessage=nf22DlMsg;}D.id=id;D.w.postMessage({op:'deplace',id:id,dir:NF22.dk.d});}
 
 /* ---------- la progression : notée d'abord sur l'appareil, puis envoyée au compte Stremio (renvoyée si la Wi-Fi a coupé) ---------- */
 /* lancer un titre ne le range nulle part : rien n'est noté avant ~2 minutes regardées, et il n'entre dans ta bibliothèque (donc dans ton tracker) qu'après ~10 minutes (nf22Vrai) */
