@@ -58,8 +58,10 @@ const TEINTES = ['#e8483f', '#2f7de1', '#2fa36b', '#c78a1d', '#8a4fd6'];   /* la
 const ava = x => `<span class="av" style="background:${TEINTES[(x.c || 0) % TEINTES.length]}">${esc((x.n || '★').charAt(0).toUpperCase())}</span>`;
 const dateFr = d => { try { return new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return d; } };
 
+/* mauvais Wi-Fi : une demande qui reste bloquée est coupée au bout d'un moment, pour pouvoir la relancer (21/12/2026) */
+const limite = ms => typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {};
 export async function monter(hote, B) {
-  const rc = await fetch(new URL('style.css' + new URL(import.meta.url).search, new URL('.', import.meta.url))); if (!rc.ok) throw new Error('style');
+  const rc = await fetch(new URL('style.css' + new URL(import.meta.url).search, new URL('.', import.meta.url)), limite(20e3)); if (!rc.ok) throw new Error('style');
   const css = await rc.text(), S = hote.shadowRoot || hote.attachShadow({ mode: 'open' }), moi = () => { try { return B.nom() || ''; } catch { return ''; } };
   if (!document.getElementById('nocta-fonts')) { const l = document.createElement('link'); l.id = 'nocta-fonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Archivo+Black&family=Bebas+Neue&family=Anton&display=swap'; document.head.appendChild(l); }
   const ONG = [['accueil', 'Accueil'], ['series', 'Séries'], ['films', 'Films'], ['sagas', 'Sagas'], ['ma-liste', 'Ma liste'], ['hors-ligne', 'Mes téléchargements'], ['nouveautes', 'Nouveautés'], ['langues', 'Langues']];
@@ -88,7 +90,7 @@ export async function monter(hote, B) {
     const u = new URL('https://api.themoviedb.org/3/' + chemin); u.searchParams.set('api_key', B.cle); u.searchParams.set('language', 'fr-FR');
     for (const k in p) if (p[k] !== '' && p[k] != null) u.searchParams.set(k, p[k]);
     const k = u.href; if (memo.has(k)) return memo.get(k);
-    const go = n => fetch(k).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).catch(e => n > 1 && navigator.onLine !== false ? new Promise(ok => setTimeout(ok, 1200)).then(() => go(n - 1)) : Promise.reject(e));
+    const go = n => fetch(k, limite([25e3, 14e3, 8e3][n - 1])).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).catch(e => n > 1 && navigator.onLine !== false ? new Promise(ok => setTimeout(ok, 1200)).then(() => go(n - 1)) : Promise.reject(e));
     const pr = go(3).catch(e => { memo.delete(k); throw e; }); memo.set(k, pr); return pr;
   }
   function titre(r, mt) {
@@ -146,7 +148,7 @@ export async function monter(hote, B) {
   /* « Vient de sortir en français » : la VF vient d'arriver dans tes add-ons, puis les sorties numériques françaises */
   const nouvelles = fixe(async () => { await sorties(); const r = Object.keys(VF).filter(k => arrivee(k) > Date.now() - 21 * 864e5).sort((a, b) => VF[b][2] - VF[a][2]).slice(0, 20), A = r.length ? await idsL(r) : [], ici = new Set(A.map(t => t.id));
     return [...A, ...[...NUM.values()].filter(x => x.release_date >= ilYa(40)).map(x => titre({ ...x, release_date: '' }, 'movie')).filter(t => t && !ici.has(t.id))].filter(t => t.n && t.syn && !nonLatin.test(t.n) && (t.dos || t.aff) && notes[t.id] !== 1 && ![0, 2].includes(vfC(t)) && !auCine(t)); });
-  const lesTops = () => tops ||= fetch('tops.json?n=' + Math.floor(Date.now() / 9e5), { cache: 'no-cache' }).then(r => r.json()).catch(() => { tops = null; return {}; });
+  const lesTops = () => tops ||= fetch('tops.json?n=' + Math.floor(Date.now() / 9e5), { cache: 'no-cache', ...limite(15e3) }).then(r => r.json()).catch(() => { tops = null; return {}; });
   const top10 = mt => fixe(() => lesTops().then(j => ((j.nfday || {})[mt === 'tv' ? 'tv' : 'films'] || []).slice(0, 10).map(r => { const t = titre(r, mt); if (t) t.rang = r.r; return t; }).filter(Boolean)));
 
   /* ---------- les sagas (demandé le 21/12/2026) : films, séries et dessins animés mélangés ; la liste vient de scripts/sagas.mjs ---------- */
@@ -154,7 +156,7 @@ export async function monter(hote, B) {
   const simple = s => sans(s).replace(/[^a-z0-9]+/g, ' ').trim(), nomC = n => String(n || '').replace(/\s*[-–:(]*\s*(saga|collection|trilogie|anthologie)\)?\s*$/i, '').trim();
   const SG = new Map(); let sgs = null;
   const prepSg = s => { s.k = s.l.map(x => (x[0] ? 'tv_' : 'movie_') + x[1]); s.m = simple(s.n); SG.set(s.i, s); return s; };
-  const lesSagas = () => sgs ||= fetch(new URL('sagas.json' + new URL(import.meta.url).search, new URL('.', import.meta.url))).then(r => { if (!r.ok) throw new Error('sagas'); return r.json(); }).then(j => j.s.map(prepSg)).catch(e => { sgs = null; throw e; });
+  const lesSagas = () => sgs ||= fetch(new URL('sagas.json' + new URL(import.meta.url).search, new URL('.', import.meta.url)), limite(25e3)).then(r => { if (!r.ok) throw new Error('sagas'); return r.json(); }).then(j => j.s.map(prepSg)).catch(e => { sgs = null; throw e; });
   /* une saga par son nom d'ici, ou directement depuis TMDB (c + numéro) */
   const uneSaga = async id => {
     const L = await lesSagas().catch(() => []); if (SG.has(id)) return SG.get(id); const n = +String(id).slice(1), s = L.find(x => (x.c || []).includes(n)); if (s) return s;

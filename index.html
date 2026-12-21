@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="9eec6bb68c25">
+<meta charset="UTF-8"><meta name="ct-version" content="08e77aa68bee">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
 <title>Mon Ciné Tracker ✦</title>
@@ -31986,7 +31986,7 @@ var NF22={on:false,b:null,o:null,v:null,h:null,app:null,cur:null,add:null,addAt:
 var NF22_PK='nf22Pend|'+STR16_K;   /* progression pas encore envoyée : sur cet appareil seulement, par compte */
 var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Mon Netflix ouvert à ce compte ? les autres profils ? (copie sur l'appareil, pour marcher sans réseau) */
 var NF22_VK='nf22Vus|'+STR16_K;    /* films et épisodes finis, pas encore cochés dans ta collection */
-var NF22_V='6';                    /* à monter quand un fichier de nocta/ change */
+var NF22_V='7';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
 function nf22Is(){return !!(NF22.o&&NF22.o.style.display!=='none');}                                      /* le lecteur est-il à l'écran ? */
@@ -32499,7 +32499,7 @@ function nf22DlNom(z){var h=z.s.behaviorHints||{};return h.filename||String(z.s.
 function nf22DlUi(){if(NF22.app)NF22.app.gardes();}
 function nf22PlaceMaj(){try{navigator.storage.estimate().then(function(e){NF22.pl=e;},function(){});}catch(_){}}
 /* à garder (demandé le 21/12/2026) : la 4K en français d'abord, puis la meilleure qualité en français ; à qualité égale, celle qui pèse le moins sans être abîmée. Ce qui ne rentre pas dans la place qui reste passe tout derrière */
-function nf22DlTri(L){var e=NF22.pl||{},lib=!NF22.dk&&e.quota?(e.quota-e.usage)*.97:0,fr=nf22Pref()==='fr';
+function nf22DlTri(L){var e=NF22.pl||{},lib=e.quota?(e.quota-e.usage)*.97:0,fr=nf22Pref()==='fr';
   function n(z){var q=nf22Q(z.s),b=nf22Size(z.s),g=b/1e9,r=q===1?-40:q>1440?10:q>1080?7:q===1080?6:q===720?3:q===900?1:0;if(fr&&nf22Vf(nf22Txt(z.s)))r+=8;
     if(g)r+=q>1080?(g<1.2?-2:g<=18?1:g<=30?0:g<=50?-1:-2):(g<.25?-2:g<=6?1:g<=12?0:-1);return lib&&b>lib?r-60:r;}
   return L.filter(function(z){return !z.file;}).sort(function(a,b){return n(b)-n(a)||nf22Size(a.s)-nf22Size(b.s);});}
@@ -32517,7 +32517,7 @@ function nf22DlAdd(c,z,muet,ch){var ex=nf22DlBy(c.vid),b=z?nf22Size(z.s):0,se=nf
   if(ex||!z){if(ex&&!muet)nf22Toast(nom+(ex.fini?' est déjà téléchargé':' est déjà en route'));if(ex&&!ex.fini&&(ex.pause||ex.err))nf22DlPlay(ex.id,1);return Promise.resolve(0);}
   return Promise.resolve().then(function(){return navigator.storage.estimate();}).catch(function(){return {};}).then(function(e){
     var file=nf22Dls().reduce(function(a,g){return a+(g.fini||g.ou==='disque'?0:Math.max(0,(g.total||0)-(g.got||0)));},0),libre=e.quota?e.quota-e.usage-file:0;
-    var dq=!!NF22.dk&&c.ou!=='site';if(!dq&&b&&e.quota&&b>libre*.97){nf22Toast('Pas assez de place : il faut '+nf22Oct(b)+', il reste '+nf22Oct(Math.max(0,libre))+'. Prends une version plus légère ou supprime un téléchargement.');return -1;}
+    var dq=false;if(!dq&&b&&e.quota&&b>libre*.97){nf22Toast('Pas assez de place : il faut '+nf22Oct(b)+', il reste '+nf22Oct(Math.max(0,libre))+'. Prends une version plus légère ou supprime un téléchargement.');return -1;}
     var g={id:c.vid.replace(/:/g,'-')+'-'+Date.now().toString(36),card:{},q:nf22Lab(z).q,nom:nf22DlNom(z),url:z.s.url,got:0,total:b,fini:0,err:'',at:Date.now(),ou:dq?'disque':'',dkc:dq?NF22.dk.cle:'',ch:ch?1:0,vf:nf22Vf(nf22Txt(z.s))?1:0,neuf:1};['tt','type','name','poster','dos','vid','tmdb','s','e','item'].forEach(function(k){if(c[k])g.card[k]=c[k];});
     nf22DlPut(nf22Dls().concat(g));try{if(navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(_){}
     nf22DlPre();if(!muet&&!(dq&&NF22.dke!=='ok'))nf22Toast(nf22Is()&&!NF22.loc?'⬇ '+nom+' : ça se télécharge dès que tu fermes le film':'⬇ '+nom+(g.q?' en '+g.q:'')+(g.vf?' VF':'')+' se télécharge '+(dq?'sur ton disque dur':'dans ton site')+(b?' ('+nf22Oct(b)+')':'')+'. Laisse le site ouvert.');nf22DlUi();nf22DlRun();return 1;});}
@@ -32579,14 +32579,15 @@ function nf22DlPlay(id,go){var g=nf22DlGet(id),c={},k;if(!g)return;
   if(!go&&!g.pause&&!g.err){nf22DlSet(id,{pause:1});if(NF22.dlc.id===id)nf22DlHalt();nf22DlUi();nf22Toast('⏸ En pause. Reclique dessus pour continuer.');return;}
   nf22DlSet(id,{pause:0,err:'',re:0,no:[]});NF22.dlc.att=0;nf22DlUi();nf22DlRun();nf22Toast(navigator.onLine===false?'📶 Ça reprendra dès que le réseau revient':'📥 C\'est reparti');}
 /* au démarrage : les films gardés sont-ils toujours là ? */
-function nf22DlBoot(){if(!NF22.on)return;if(NF22.dk===undefined){nf22DkLit().then(nf22DlBoot);return;}var L=nf22Dls();if(L.length)nf22DlPre();else if(navigator.onLine!==false)['app.mjs','style.css'].forEach(function(p){fetch(nf22Url(p)).catch(function(){});});L.forEach(function(g){if(g.fini)nf22DlFile(g).catch(function(e){if(e&&(e.name==='NotFoundError'||e.message==='vide')){nf22DlSet(g.id,{fini:0,got:0,neuf:1,err:g.ou==='disque'?'N\'est plus sur ton disque dur, touche pour le reprendre':'Effacé par le navigateur, clique pour le reprendre'});nf22DlUi();}});});nf22DlRun();}
+function nf22DlBoot(){if(!NF22.on)return;nf22Dls().forEach(function(g){if(g.ou==='disque'&&!g.fini)nf22DlSet(g.id,{ou:'',dkc:'',got:0,neuf:1,err:''});});if(NF22.dk===undefined){nf22DkLit().then(nf22DlBoot);return;}var L=nf22Dls();if(L.length)nf22DlPre();else if(navigator.onLine!==false)['app.mjs','style.css'].forEach(function(p){fetch(nf22Url(p)).catch(function(){});});L.forEach(function(g){if(g.fini)nf22DlFile(g).catch(function(e){if(e&&(e.name==='NotFoundError'||e.message==='vide')){nf22DlSet(g.id,{fini:0,got:0,neuf:1,err:g.ou==='disque'?'N\'est plus sur ton disque dur, touche pour le reprendre':'Effacé par le navigateur, clique pour le reprendre'});nf22DlUi();}});});nf22DlRun();}
 
 /* ---------- ton disque dur (demandé le 21/12/2026) ----------
    Tu le choisis une fois ; les téléchargements vont dans son dossier « Mon Netflix ». S'il n'est pas branché, le site te le rappelle, garde la demande, et démarre tout seul dès qu'il revient.
    États : 'ok' branché · 'absent' débranché · 'accord' Chrome redemande l'autorisation (il faut un clic) · 'aucun' pas de disque choisi */
 var NF22_DOS='Mon Netflix';
 function nf22DkOk(g){return NF22.dke==='ok'&&!!(NF22.dk&&NF22.dk.d)&&(!g.dkc||g.dkc===NF22.dk.cle);}   /* le disque de CE film est-il branché ? */
-function nf22DkSait(){return !!(window.showDirectoryPicker&&window.indexedDB&&!(window.matchMedia&&matchMedia('(pointer:coarse)').matches));}
+/* « comme avant, on s'en fiche du disque dur » (21/12/2026) : tout va dans le site, sans rien demander ; le reste ne sert plus qu'à relire un film déjà rangé sur un disque */
+function nf22DkSait(){return !!(window.showDirectoryPicker&&window.indexedDB)&&nf22Dls().some(function(g){return g.ou==='disque'&&g.fini;});}
 function nf22Idb(v){return new Promise(function(ok,non){var o=indexedDB.open('nf22',1);o.onupgradeneeded=function(){o.result.createObjectStore('k');};o.onerror=function(){non(o.error);};o.onsuccess=function(){var b=o.result,t=b.transaction('k',v?'readwrite':'readonly'),s=t.objectStore('k'),r=v?s.put(v,'disque'):s.get('disque');t.oncomplete=function(){b.close();ok(v||r.result);};t.onerror=function(){b.close();non(t.error);};};});}
 function nf22DkLit(){return (nf22DkSait()?nf22Idb():Promise.resolve(null)).catch(function(){return null;}).then(function(D){NF22.dk=D||null;return nf22DkEtat();}).then(function(){clearInterval(NF22.dkT);NF22.dkT=setInterval(nf22DkVeille,4000);});}
 function nf22DkNom(D){var n=String(D.nom||'').replace(/[\\/:]+$/,'');return n.length>1?n:'ton disque dur';}
@@ -32607,9 +32608,7 @@ function nf22DkChoisit(){return window.showDirectoryPicker({id:'mon-netflix',mod
 nf22Toast('💽 C\'est bon : ton site range tes téléchargements sur « '+nf22DkNom(NF22.dk)+' »');nf22DlRun();return 'disque';})
     .catch(function(e){if(!(e&&e.name==='AbortError'))nf22Toast('Chrome refuse ce dossier. Ouvre ton disque dur, fais « Nouveau dossier », puis choisis-le');return 0;});}
 /* avant chaque téléchargement : rend 'disque', 'site', ou 0 si tu annules */
-function nf22DkPret(nom){var non='';try{non=localStorage.getItem('nf22DkNon')||'';}catch(_){}if(!nf22DkSait())return Promise.resolve('site');
-  if(!NF22.dk)return non?Promise.resolve('site'):nf22Dlg('💽 Où ranger tes téléchargements ?','Dans les deux cas, ils restent dans ton site : tu les retrouves et tu les regardes dans « Mes téléchargements », nulle part ailleurs. Avec ton disque dur, ils ne remplissent pas ton PC : branche-le, puis choisis-le dans la fenêtre qui s\'ouvre.',[['💽 Dans mon site, sur mon disque dur',nf22DkChoisit],['Dans mon site, sur ce PC',function(){try{localStorage.setItem('nf22DkNon','1');}catch(_){}return 'site';}]]);
-  return nf22DkEtat(1).then(function(e){return e==='ok'?'disque':nf22DkRappel(nom,'le télécharger',1);});}
+function nf22DkPret(){return Promise.resolve('site');}
 function nf22DkRappel(nom,quoi,demande){var ac=NF22.dke==='accord',B=[[ac?'✅ Autoriser':'✅ C\'est branché',function(){return nf22DkEtat(1).then(function(e){if(e==='ok'){nf22DlRun();return 'disque';}nf22Toast('🔌 Je ne vois pas encore ton disque dur');return nf22DkRappel(nom,quoi,demande);});}]];
   if(demande)B.push(['Dès qu\'il sera branché',function(){return 'disque';}],['Sur ce PC pour cette fois',function(){return 'site';}]);B.push(['Choisir un autre disque',nf22DkChoisit]);
   return nf22Dlg(ac?'💽 Autorise ton disque dur':'🔌 Branche ton disque dur','« '+nom+' » : il me faut '+(ac?'ton accord pour utiliser ton disque dur et ':'ton disque dur pour ')+quoi+'.',B);}
