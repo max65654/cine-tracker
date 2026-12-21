@@ -27805,8 +27805,8 @@ if(LOOK38)(function(){
     return L;}
   function nfDay(T){return false;}
   function nfFix(){var C=[];try{var o=_premCfg&&_premCfg._nfday;if(o&&o.at)C.push(o);}catch(_){}try{var r=D.tops&&D.tops.nfday;if(r&&r.at)C.push(Object.assign({},r,{at:Date.parse(r.at)}));}catch(_){}
-    /* le relevé à la main reste prioritaire 12 h (le top Netflix change environ toutes les 10 h), ensuite le top calculé par le robot prend le relais */
-    C=C.filter(function(o){return Date.now()-o.at<(o.auto?40:12)*36e5&&((o.tv&&o.tv.length)||(o.films&&o.films.length));}).sort(function(a,b){return (a.auto?1:0)-(b.auto?1:0)||b.at-a.at;});return C[0]||null;}
+    /* la vraie liste de Netflix France reste prioritaire 30 h, ensuite le top calculé par le robot prend le relais */
+    C=C.filter(function(o){return Date.now()-o.at<(o.auto?40:30)*36e5&&((o.tv&&o.tv.length)||(o.films&&o.films.length));}).sort(function(a,b){return (a.auto?1:0)-(b.auto?1:0)||b.at-a.at;});return C[0]||null;}
   var TOPN=[];
   function buildIndex(){IDX={};TOPN=[];lists().forEach(function(L){L[2].forEach(function(y,i){if(y&&y.t){var t=norm(y.t).trim();if(t.length>=4)TOPN.push({n:' '+t+' ',r:y.r||i+1,pl:L[0]});}});});lists().forEach(function(L){L[2].forEach(function(x,i){if(!x||!x.id)return;var k=x.mt+'_'+x.id,r=x.r||i+1,cur=IDX[k];
     var e={pl:L[0],r:r,x:x};var score=function(a){return a.r+(a.pl==='netflix'?-.5:0)+(a.pl==='stremio'||a.pl==='bo'?.3:0);};

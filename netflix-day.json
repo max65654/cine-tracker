@@ -1,14 +1,22 @@
 {
-  "_info": "Top 10 Netflix France du jour, relevé à la main dans l'appli Netflix (le robot retrouve les affiches). Prioritaire 12 h après « at », ensuite le robot calcule le top tout seul.",
-  "at": "2026-11-28T18:00:00+01:00",
+  "_info": "Top Netflix France du jour, lu depuis la France avec scripts/netflix-fr.mjs (ou relevé à la main). Prioritaire 30 h après « at », ensuite le robot calcule le top tout seul.",
+  "at": "2026-12-21T20:48:22.152Z",
   "tv": [
-    "FROM",
-    "La Comtesse de Monte-Cristo",
-    "Les Procès de Karen Read",
-    "The Hunting Wives",
-    "The Body",
+    "Les caméras cachées de François Damiens",
+    "La Cage",
     "Lupin",
-    "L'Impératrice"
+    "From",
+    "Nous, les arnaqueurs",
+    "Emily in Paris",
+    "Tyson Fury vs. Anthony Joshua",
+    "Djadel Show",
+    "The Body",
+    "Orgueil et Préjugés"
   ],
-  "films": []
+  "films": [
+    "Bad Day",
+    "Au nom d'un autre",
+    "Protection (très) rapprochée",
+    "Ninho : Le prix à payer"
+  ]
 }
