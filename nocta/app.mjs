@@ -53,11 +53,30 @@ const attends = ms => new Promise(ok => setTimeout(ok, ms));
 const ilYa = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 const nonLatin = /[Ͱ-ϿЀ-ӿ֐-׿؀-ۿऀ-ॿ฀-๿぀-ヿ㐀-鿿가-힯]/;
 const jour = () => new Date().toISOString().slice(0, 10);
-/* 🎄 le mode Noël (demandé le 22/12/2026), du 1er décembre au 2 janvier : un bonnet sur le logo, une neige légère, les films de Noël en premier */
-const NOEL = jour().slice(5) >= '12-01' || jour().slice(5) <= '01-02';
+/* 🎄 le décor suit l'époque tout seul, toute l'année (demandé le 22/12/2026) : [du, au, nom]. Les couleurs sont dans style.css (data-ep) ; ici, les ampoules et ce qui tombe. */
+const EPOQUES = [['01-01', '01-02', 'noel'], ['01-03', '02-04', 'hiver'], ['02-05', '02-15', 'amour'], ['02-16', '03-10', 'hiver'], ['03-20', '05-10', 'printemps'], ['06-15', '08-31', 'ete'], ['09-22', '10-07', 'automne'], ['10-08', '11-02', 'halloween'], ['11-03', '11-30', 'automne'], ['12-01', '12-31', 'noel']];
+const JJ = jour().slice(5), EPOQUE = (EPOQUES.find(x => JJ >= x[0] && JJ <= x[1]) || [])[2] || '', NOEL = EPOQUE === 'noel', AN = JJ === '12-31' || JJ === '01-01';
+const TOMBE = { noel: 34, hiver: 16, amour: 13, printemps: 13, automne: 11, halloween: 9 };
 const BONNET = `<svg class="bonnet" viewBox="0 0 64 52" aria-hidden="true"><path d="M9 39C11 18 25 4 42 7c12 2 18 13 16 26-1 4-7 4-8 0-1-6-4-10-9-10 5 5 8 9 8 16z" fill="#d81f2a"/><path d="M33 9C24 15 19 26 19 38h7c0-12 4-21 13-29z" fill="#fff" opacity=".18"/><circle cx="54" cy="35" r="7" fill="#fff"/><rect x="3" y="35" width="50" height="13" rx="6.5" fill="#fff"/><path d="M8 45c12 3 28 3 40 0" stroke="#c9d6e2" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`;
 /* la neige : de petits ronds que la carte graphique déplace toute seule, la page ne travaille pas ; déjà éparpillés au départ */
-const flocons = n => Array.from({ length: n }, () => { const h = (a, b) => a + Math.random() * (b - a), s = h(3, 8), d = h(9, 14) + (8 - s) * 1.3; return `<i style="left:${h(0, 100).toFixed(1)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;opacity:${h(.45, .95).toFixed(2)};--a:${h(-34, 34) | 0}px;--b:${h(-34, 34) | 0}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${h(0, d).toFixed(1)}s"></i>`; }).join('');
+const flocons = (n, q) => Array.from({ length: n }, () => { const h = (a, b) => a + Math.random() * (b - a), s = h(3, 8), d = h(9, 14) + (8 - s) * 1.3; return `<i${q ? ` class="${q}"` : ''} style="left:${h(0, 100).toFixed(1)}%;--s:${s.toFixed(1)}px;opacity:${h(.45, .95).toFixed(2)};--a:${h(-34, 34) | 0}px;--b:${h(-34, 34) | 0}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${h(0, d).toFixed(1)}s"></i>`; }).join('');
+/* la guirlande, de chaque côté du haut de la page : un fil, des ampoules qui s'allument par groupes, et ce qui pend dans la marge.
+   Rien que de la transparence et un léger balancement : la carte graphique s'en occupe, la page ne travaille pas. */
+const GUIR = { noel: { l: ['#ffd98a', '#ffbf57', '#fff0c9'], p: [['etoile', 11, 30], ['boule', 25, 74], ['etoile', 39, 12]] }, amour: { l: ['#ff9dbb', '#ff5f8f', '#ffd3e0'], p: [['coeur', 11, 34], ['coeur', 26, 74], ['coeur', 40, 14]] },
+  ete: { l: ['#ffd23f', '#ff6b6b', '#4dd4ac', '#5aa9ff'], p: [] }, halloween: { l: ['#ff9a3c', '#a96bff', '#ffc46b'], p: [['chauve', 11, 16], ['citrouille', 25, 70], ['chauve', 39, 34]] } };
+const OBJ = { etoile: '<path transform="translate(-8 0) scale(.67)" d="M12 1l3.2 7.100 7.700.8-5.800 5.200 1.700 7.600L12 17.800l-6.800 3.900 1.700-7.600L1.100 8.900l7.700-.8z" fill="#ffd56b"/>',
+  boule: '<rect x="-3" y="-1" width="6" height="4" rx="1" fill="#e9b85a"/><circle cy="12" r="10" fill="#c81e28"/><circle cy="12" r="10" fill="url(#gbo)"/><ellipse cx="-3.600" cy="8" rx="2.600" ry="1.700" fill="#fff" opacity=".75"/>',
+  coeur: '<path transform="translate(-8 0) scale(.67)" d="M12 21S2 14.500 2 8a5.400 5.400 0 0 1 10-2.800A5.400 5.400 0 0 1 22 8c0 6.500-10 13-10 13z" fill="#ff5f8f"/>',
+  chauve: '<path transform="translate(-9 0) scale(.75)" d="M12 5l1.500 2 1-1.800.8 2.300C18 6.600 21 6.800 24 9c-2 .2-3 1.200-3.200 3-1.700-1-3.200-.8-4.300.8L12 17l-4.500-4.200c-1.100-1.600-2.600-1.800-4.300-.8C3 10.200 2 9.200 0 9c3-2.200 6-2.400 8.700-1.500l.8-2.300 1 1.800z" fill="#0b0710" stroke="#7a4bd0" stroke-width=".8"/>',
+  citrouille: '<rect x="-1.500" y="-1" width="3" height="5" rx="1" fill="#4d7a2a"/><ellipse cy="12" rx="11" ry="9" fill="#e8741a"/><ellipse cy="12" rx="5" ry="9" fill="#f58d2f"/><path d="M-6 10l3-3 2 3zM1 10l2-3 3 3zM-6 14q6 6 12 0l-2 .2-1.500 1.600-1.500-1.500-1.500 1.500-1.500-1.500-1.500 1.500-1.500-1.600z" fill="#2a0f02"/>' };
+function guirlande(k) {
+  const g = GUIR[k]; if (!g) return ''; const L = [[-8, 1, 200, 15], [200, 2, 420, 12]], P = L.flatMap(([a, y, b, c]) => { const n = Math.round((b - a) / 26); return Array.from({ length: n - 1 }, (_, i) => { const u = (i + 1) / n; return [a + (b - a) * u, y + 4 * c * u * (1 - u)]; }); }).map(([x, y], i) => [x.toFixed(1), y.toFixed(1), i % g.l.length, i % 3]);
+  const defs = `<defs>${g.l.map((c, i) => `<radialGradient id="gl${i}"><stop offset="0" stop-color="${c}"/><stop offset=".3" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}<radialGradient id="gbo" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ff7a7a" stop-opacity=".9"/><stop offset=".5" stop-color="#c81e28" stop-opacity="0"/><stop offset="1" stop-color="#3c0308" stop-opacity=".75"/></radialGradient></defs>`;
+  const un = c => `<div class="guir ${c}"><svg class="fil" viewBox="0 0 420 40">${defs}<path d="${L.map(([a, y, b, c]) => `M${a} ${y}Q${(a + b) / 2} ${y + 2 * c} ${b} ${y}`).join('')}" fill="none" stroke="#0d3a2b" stroke-width="1.600"/>${P.map(([x, y, i]) => `<rect x="${x - 1.6}" y="${y - .4}" width="3.200" height="3.400" rx="1" fill="#14503c"/><ellipse cx="${x}" cy="${+y + 6.4}" rx="2.900" ry="4.200" fill="${g.l[i]}"/>`).join('')}</svg>`
+    + [0, 1, 2].map(n => `<svg class="fil lu l${n}" viewBox="0 0 420 40">${P.filter(p => p[3] === n).map(([x, y, i]) => `<circle cx="${x}" cy="${+y + 6}" r="13" fill="url(#gl${i})"/>`).join('')}</svg>`).join('')
+    + (g.p.length ? `<svg class="pend" viewBox="0 0 48 122">${g.p.map(([o, x, y]) => `<path d="M${x} 0V${y + 66 - (o === 'boule' || o === 'citrouille' ? 42 : 0) - 24}" stroke="#d8b25a" stroke-width=".7" opacity=".7"/><g transform="translate(${x} ${y + (o === 'boule' || o === 'citrouille' ? 0 : 42)})">${OBJ[o]}</g>`).join('')}</svg>` : '') + '</div>';
+  return un('g') + un('d');
+}
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem('nocta.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nocta.' + k, JSON.stringify(v)); } catch { } } };
 /* bandes-annonces : la VF d'abord, puis la VOSTFR ; l'anglais seulement s'il n'y a rien en français. Une vraie bande-annonce avant un teaser, et la plus récente (demandé le 22/12/2026) */
 const rangBA = v => (v.iso_639_1 === 'fr' ? (/\bvost|sous[- ]?titr/i.test(v.name || '') ? 10 : 0) : 20) + (v.type === 'Trailer' ? 0 : v.type === 'Teaser' ? 1 : 2);
@@ -76,7 +95,7 @@ export async function monter(hote, B) {
   if (!document.getElementById('nocta-fonts')) { const l = document.createElement('link'); l.id = 'nocta-fonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Archivo+Black&family=Bebas+Neue&family=Anton&display=swap'; document.head.appendChild(l); }
   const ONG = [['accueil', 'Accueil'], ['series', 'Séries'], ['films', 'Films'], ['sagas', 'Sagas'], ['ma-liste', 'Ma liste'], ['hors-ligne', 'Mes téléchargements'], ['nouveautes', 'Nouveautés'], ['langues', 'Langues']];
   const quel = () => B.profs().find(p => p.on) || { id: 'moi', n: moi(), c: 0 };
-  S.innerHTML = `<style>${css}</style><div id="app"><header id="nav"><a class="logo" data-go="accueil" role="button" tabindex="0" aria-label="NOCTA, accueil">NOCTA${NOEL ? BONNET : ''}</a>
+  S.innerHTML = `<style>${css}</style><div id="app"><header id="nav">${guirlande(EPOQUE)}<a class="logo" data-go="accueil" role="button" tabindex="0" aria-label="NOCTA, accueil">NOCTA${NOEL ? BONNET : ''}</a>
     <nav class="tabs" id="tabs">${ONG.map(([k, n]) => `<a data-go="${k}" role="button" tabindex="0">${n}</a>`).join('')}</nav>
     <button class="browse" id="browse">Parcourir ${I.tri}</button>
     <div class="search" id="search"><button class="sbtn ic" id="sbtn" aria-label="Rechercher">${I.loupe}</button><input id="q" type="search" placeholder="Rechercher un film, une série…" autocomplete="off" aria-label="Rechercher un film ou une série"></div>
@@ -86,7 +105,8 @@ export async function monter(hote, B) {
       <button class="ic" id="quit" aria-label="Retour au Ciné Tracker" title="Retour au Ciné Tracker">${I.close}</button></div>
     <div class="menu nav2" id="nav2" hidden></div><div class="menu bell" id="bellmenu" hidden></div><div class="menu" id="memenu" hidden></div></header>
     <main id="view"></main><footer class="foot">Films, séries, images et notes : données TMDB. Tops : Netflix France. Les sources viennent des add-ons de ton compte Stremio.</footer></div>
-    <div id="hover"></div><div id="modal" class="ov" hidden></div><div id="choix" class="ov" hidden></div>${NOEL ? `<div id="neige" aria-hidden="true">${flocons(34)}</div>` : ''}<div id="gate" class="gate" hidden></div><div id="toast" role="status" aria-live="polite"></div>`;
+    <div id="hover"></div><div id="modal" class="ov" hidden></div><div id="choix" class="ov" hidden></div>${TOMBE[EPOQUE] ? `<div id="neige" class="${EPOQUE}" aria-hidden="true">${flocons(TOMBE[EPOQUE])}${AN ? flocons(22, 'or') : ''}</div>` : ''}<div id="gate" class="gate" hidden></div><div id="toast" role="status" aria-live="polite"></div>`;
+  hote.dataset.ep = EPOQUE;
   const $ = (s, r = S) => r.querySelector(s), $$ = (s, r = S) => [...r.querySelectorAll(s)];
   const vue = $('#view'), hov = $('#hover'), modal = $('#modal'), qi = $('#q'), fin = matchMedia('(hover:hover) and (pointer:fine)');
   let ou = 'accueil', avant = 'accueil', q = '', uni = 'all', tour = 0, D = { reprendre: [], encours: [], msg: null }, tops = null, tT = 0;
@@ -161,6 +181,31 @@ export async function monter(hote, B) {
   const lesTops = () => tops ||= fetch('tops.json?n=' + Math.floor(Date.now() / 9e5), { cache: 'no-cache', ...limite(15e3) }).then(r => r.json()).catch(() => { tops = null; return {}; });
   const top10 = mt => fixe(() => lesTops().then(j => ((j.nfday || {})[mt === 'tv' ? 'tv' : 'films'] || []).slice(0, 10).map(r => { const t = titre(r, mt); if (t) t.rang = r.r; return t; }).filter(Boolean)));
 
+  /* « Sorties cette semaine » (demandé le 22/12/2026) : tout ce qui sort du lundi au dimanche en France, au cinéma, à la maison, les nouvelles séries et les nouvelles saisons */
+  const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), SANSG = '10766|10767|10763|10764';
+  const deci = (ty, p) => api('discover/' + ty, { include_adult: 'false', sort_by: 'popularity.desc', ...p }).then(j => j.results || []).catch(() => []);
+  const lisible = t => t && t.n && t.syn && !nonLatin.test(t.n) && (t.dos || t.aff) && notes[t.id] !== 1;
+  const semaine = fixe(async () => {
+    const l = new Date(); l.setDate(l.getDate() - (l.getDay() + 6) % 7); const a = iso(l), b = iso(new Date(l.getFullYear(), l.getMonth(), l.getDate() + 6)), dans = d => d >= a && d <= b, S = [];
+    const F = (ty, d) => deci('movie', { region: 'FR', with_release_type: ty, 'release_date.gte': a, 'release_date.lte': b, 'primary_release_date.gte': ilYa(d) }), met = (r, mt, q, d) => { const t = titre(mt === 'movie' && !dans(r.release_date || '') ? { ...r, release_date: '' } : r, mt); if (!lisible(t) || S.some(x => x[0] === t)) return; QD.set(t.id, (dans(d || '') ? jourC(d) + ' · ' : '') + q); S.push([t, r.popularity || 0]); };
+    const [mais, cine, neuves, ep] = await Promise.all([F('4|5|6', 420), F('2|3', 420), deci('tv', { 'first_air_date.gte': a, 'first_air_date.lte': b }), deci('tv', { 'air_date.gte': a, 'air_date.lte': b, without_genres: SANSG.replace(/\|/g, ','), 'vote_count.gte': 40 })]);
+    neuves.forEach(r => met(r, 'tv', 'Nouvelle série', r.first_air_date)); cine.forEach(r => met(r, 'movie', 'Au cinéma', r.release_date)); mais.forEach(r => met(r, 'movie', 'À la maison', r.release_date));
+    (await Promise.all(ep.slice(0, 18).map(r => api('tv/' + r.id).catch(() => null)))).forEach((d, i) => { const e = d && [d.next_episode_to_air, d.last_episode_to_air].find(x => x && x.episode_number === 1 && dans(x.air_date || '')); if (e && e.season_number > 1) met(ep[i], 'tv', 'Saison ' + e.season_number, e.air_date); });
+    return S.sort((x, y) => y[1] - x[1]).map(x => x[0]);
+  });
+  /* « Les plus attendus pour toi » : la suite de tes sagas et de tes séries d'abord, puis ce qui sort bientôt dans les genres que tu regardes le plus */
+  const attendus = fixe(async () => {
+    const E = B.etats(), dem = iso(new Date(Date.now() + (8 - (new Date().getDay() || 7)) * 864e5)), g = B.gouts().slice(0, 12), S = new Map(), G2 = {};
+    const met = (t, p, q) => { if (!t || !lisible({ ...t, syn: t.syn || (p > 3 ? '.' : '') }) || E[t.id] === 2 && !q) return; const o = S.get(t.id) || { t, p: 0 }; o.p += p; if (q) o.q = q; S.set(t.id, o); };
+    const [sg, D2, tv, ...F] = await Promise.all([lesSagas().catch(() => []), Promise.all(g.map(x => api(`${x.mt}/${x.tid}`).then(d => ({ ...d, mt: x.mt })).catch(() => null))), deci('tv', { 'first_air_date.gte': dem, without_genres: SANSG.replace(/\|/g, ',') }), ...[1, 2, 3].map(page => deci('movie', { region: 'FR', 'primary_release_date.gte': dem, page }))]);
+    D2.forEach(d => d && (d.genres || []).forEach(x => [x.id, PAIRES[x.id]].flatMap(k => String(k || '').split('|')).filter(Boolean).forEach(k => { G2[k] = (G2[k] || 0) + 1 / g.length; })));
+    sg.forEach(s => { const b = bilan(s, E); if (b.vus || b.cours) titresSg(s, E).filter(x => x.plus && x.t.date >= dem).forEach(x => met(x.t, 4 + b.vus / Math.max(1, b.sortis))); });
+    D2.forEach(d => { const e = d && d.mt === 'tv' && d.next_episode_to_air; if (e && e.episode_number === 1 && e.air_date >= dem) met(titre({ ...d, media_type: 'tv', genre_ids: (d.genres || []).map(x => x.id) }), 5.5, `Saison ${e.season_number} · ${jourC(e.air_date, 1)}`); });
+    const gout = t => t.gi.length ? t.gi.reduce((n, x) => n + (G2[x] || 0), 0) / Math.sqrt(t.gi.length) : 0;
+    F.flat().forEach((r, i) => { const t = titre(r, 'movie'); if (t && t.date >= dem) met(t, 2 * (1 - i / 60) + 2.2 * gout(t)); }); tv.forEach((r, i) => { const t = titre(r, 'tv'); if (t && t.date >= dem) met(t, 1.4 * (1 - i / 20) + 2 * gout(t)); });
+    return [...S.values()].sort((a, b) => b.p - a.p).slice(0, 40).map(o => { QD.set(o.t.id, o.q || jourC(o.t.date, 1)); return o.t; });
+  });
+
   /* ---------- les sagas (demandé le 21/12/2026) : films, séries et dessins animés mélangés ; la liste vient de scripts/sagas.mjs ---------- */
   const GSG = [['heros', 'Super-héros'], ['sf', 'Science-fiction'], ['fanta', 'Magie et aventure'], ['action', 'Action et espions'], ['anim', 'Dessins animés'], ['manga', 'Animés japonais'], ['police', 'Policiers et thrillers'], ['series', 'Séries et leurs suites'], ['horreur', 'Horreur'], ['comedie', 'Comédies'], ['drame', 'Drames et romances'], ['autres', 'Et aussi']];
   const simple = s => sans(s).replace(/[^a-z0-9]+/g, ' ').trim(), nomC = n => String(n || '').replace(/\s*[-–:(]*\s*(saga|collection|trilogie|anthologie)\)?\s*$/i, '').trim();
@@ -205,8 +250,11 @@ export async function monter(hote, B) {
   const im = (u, alt = '') => u ? `<img src="${esc(u)}" alt="${esc(alt)}" loading="lazy" decoding="async" onerror="this.remove()">` : '';
   const badge = t => t.bientot ? `<span class="bdg">${esc(dateFr(t.date))}</span>` : vfC(t) === 0 ? '<span class="bdg gr">Pas de VF</span>' : auCine(t) ? '<span class="bdg gr">Au cinéma</span>' : neuf(t) ? '<span class="bdg">Nouveauté</span>' : '';
   const dit = t => esc('Voir la fiche de ' + t.n);
-  const carteL = t => `<div class="card" data-id="${t.id}" data-name="${esc(t.n)}" tabindex="0" role="button" aria-label="${dit(t)}">${im(visu(t))}${t.rang ? '<span class="t10">TOP<b>10</b></span>' : ''}<span class="lb">${esc(t.n)}</span>${badge(t)}</div>`;
-  const carteSg = (s, E) => { const b = bilan(s, E), fini = b.vus && !b.reste; return `<div class="card sg" data-va="saga:${esc(s.i)}" data-name="${esc(s.n)}" tabindex="0" role="button" aria-label="Saga ${esc(s.n)}">${im(s.f ? IMG + 'w780' + s.f : '')}<span class="lb">${esc(s.n)}<small>${ditSg(s, b)}</small></span>${fini ? '<span class="bdg ok">✓ Finie</span>' : ''}${b.vus ? `<span class="pg"><i style="width:${Math.round(b.vus / b.sortis * 100)}%"></i></span>` : ''}</div>`; };
+  const carteL = (t, i, bd) => `<div class="card" data-id="${t.id}" data-name="${esc(t.n)}" tabindex="0" role="button" aria-label="${dit(t)}">${im(visu(t))}${t.rang ? '<span class="t10">TOP<b>10</b></span>' : ''}<span class="lb">${esc(t.n)}</span>${bd || badge(t)}</div>`;
+  /* une carte avec son jour de sortie et sa sorte (« mer. 23 · Au cinéma ») */
+  const QD = new Map(), jourC = (d, loin) => { try { return new Date(d + 'T12:00').toLocaleDateString('fr-FR', loin ? { day: 'numeric', month: 'short', ...(d.slice(0, 4) !== jour().slice(0, 4) ? { year: 'numeric' } : {}) } : { weekday: 'short', day: 'numeric' }); } catch { return ''; } };
+  const carteQ = (t, i) => { const q = QD.get(t.id); return carteL(t, i, q && `<span class="bdg qd">${esc(q)}</span>`); };
+  const carteSg = (s, E) => { const b = bilan(s, E), fini = b.vus && !b.reste, lg = s.lg ? `<img class="lgs${s.lb ? ' b' : ''}${s.lh ? ' h' : ''}" src="${IMG}w300${s.lg}" alt="" loading="lazy" decoding="async">` : ''; return `<div class="card sg${lg ? ' lo' : ''}"${lg ? ` style="--a:${s.co[0]};--b:${s.co[1]}"` : ''} data-va="saga:${esc(s.i)}" data-name="${esc(s.n)}" tabindex="0" role="button" aria-label="Saga ${esc(s.n)}" title="${esc(s.n)}">${lg || im(s.f ? IMG + 'w780' + s.f : '')}<span class="lb">${lg ? '' : esc(s.n)}<small>${ditSg(s, b)}</small></span>${fini ? '<span class="bdg ok">✓ Finie</span>' : ''}${b.vus ? `<span class="pg"><i style="width:${Math.round(b.vus / b.sortis * 100)}%"></i></span>` : ''}</div>`; };
   /* les titres d'une saga, numérotés dans l'ordre de sortie */
   const titresSg = (s, E) => { const j = jour(); return s.l.map((x, i) => { const t = titre({ id: x[1], media_type: x[0] ? 'tv' : 'movie', title: x[2], release_date: x[3], poster_path: x[4], backdrop_path: x[5] }); return t && { t, n: i + 1, e: E[t.id], an: x[6], plus: !(x[3] && x[3] <= j) && !(E[t.id] > 0) }; }).filter(Boolean); };
   const carteN = x => `<div class="card sgt${x.e === 2 ? ' vu' : ''}" data-id="${x.t.id}" data-name="${esc(x.t.n)}" tabindex="0" role="button" aria-label="${dit(x.t)}">${im(visu(x.t))}<span class="lb">${x.n}. ${esc(x.t.n)}<small>${x.an ? (x.t.mt === 'tv' ? 'Série animée' : 'Dessin animé') : typeL(x.t)}${x.t.y ? ' · ' + esc(x.t.y) : ''}</small></span>${x.e === 2 ? '<span class="bdg ok">✓ Vu</span>' : x.plus ? `<span class="bdg gr">${x.t.date ? esc(dateFr(x.t.date)) : 'Pas encore de date'}</span>` : x.e === 1 ? '<span class="bdg">En cours</span>' : x.e === 0 || aListe(x.t) ? '<span class="bdg gr">Dans ta liste</span>' : ''}</div>`;
@@ -258,7 +306,7 @@ export async function monter(hote, B) {
     if (!a) { r.n--; if (!r.L.length) sec.hidden = true; return; }
     const vu = new Set(r.L.map(t => t.id)), neuf = a.L.filter(t => !vu.has(t.id) && vu.add(t.id)); r.fin = a.fin || r.n > 25;
     if (r.n === 1) tr.innerHTML = '';
-    const f = r.o.t === 'P' ? carteP : r.o.t === 'T' ? carteT : carteL; tr.insertAdjacentHTML('beforeend', neuf.map((t, i) => f(t, r.L.length + i)).join('')); r.L.push(...neuf);
+    const f = r.o.f || (r.o.t === 'P' ? carteP : r.o.t === 'T' ? carteT : carteL); tr.insertAdjacentHTML('beforeend', neuf.map((t, i) => f(t, r.L.length + i)).join('')); r.L.push(...neuf);
     if (r.n === 1) sec.hidden = r.L.length < (r.o.min || 3) && r.fin; if (!r.fin && r.L.length < 12) return suite(id); flèches(tr.closest('.rail'));
   }
   const flèches = r => { const t = $('.track', r); $('.nv.l', r).disabled = t.scrollLeft < 5; $('.nv.r', r).disabled = t.scrollLeft + t.clientWidth >= t.scrollWidth - 5; };
@@ -303,8 +351,8 @@ export async function monter(hote, B) {
   /* ---------- une vidéo YouTube en fond (génériques, bandes-annonces) : sans le son au départ, un bouton pour le mettre ---------- */
   const FV = new Set(); let sonBA = false, baT = 0;
   function fondVideo(boite, ids, o = {}) {
-    const co = navigator.connection || {}; if (!boite || !ids.length || navigator.onLine === false || co.saveData || /2g/.test(co.effectiveType || '')) return;
-    const w = document.createElement('div'), b = document.createElement('button'), V = { attend: 0 }; w.className = 'fv'; b.className = 'circ mute'; b.hidden = true; boite.append(w, b);
+    const co = navigator.connection || {}; if (!boite || !ids || !ids.length || navigator.onLine === false || co.saveData || /2g/.test(co.effectiveType || '')) return;
+    const w = document.createElement('div'), b = document.createElement('button'), V = { attend: 0 }; w.className = 'fv' + (o.petit ? ' pt' : ''); if (o.petit) w.style.setProperty('--z', (Math.max(boite.clientWidth / 640, boite.clientHeight / 360) * 1.5).toFixed(3)); b.className = 'circ mute'; b.hidden = true; boite.append(w, b);
     let i = -1, f = null, lu = false, son = !!o.son, t0 = 0, parle = false, arret = false, fini = false;
     const dis = (func, ...args) => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), '*'); } catch { } };
     const pose = () => { b.innerHTML = son ? I.son : I.muet; b.title = son ? 'Couper le son' : 'Mettre le son'; b.setAttribute('aria-label', b.title); dis(son ? 'unMute' : 'mute'); if (son) dis('setVolume', 70); };
@@ -313,13 +361,21 @@ export async function monter(hote, B) {
       w.innerHTML = `<iframe tabindex="-1" aria-hidden="true" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(ids[i])}?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&fs=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${o.boucle ? `&loop=1&playlist=${encodeURIComponent(ids[i])}` : ''}"></iframe>`; f = w.firstChild; };
     const recu = e => { if (!f || e.source !== f.contentWindow) return; let j; try { j = JSON.parse(e.data); } catch { return; } if (!parle) { parle = true; dis('addEventListener', 'onStateChange'); dis('addEventListener', 'onError'); }
       if (j.event === 'onError') return suivante(); const s = j.event === 'onStateChange' ? j.info : j.info && j.info.playerState;
-      if (s === 1 && !lu) { lu = true; t0 = Date.now(); pose(); setTimeout(() => { if (!fini && lu) { w.classList.add('on'); boite.classList.add('film'); b.hidden = false; } }, o.boucle ? 250 : 900); } else if (s === 0 && lu && !o.boucle) stop(); };
+      if (s === 1 && !lu) { lu = true; t0 = Date.now(); pose(); setTimeout(() => { if (!fini && lu) { w.classList.add('on'); boite.classList.add('film'); b.hidden = false; } }, o.petit ? 1100 : o.boucle ? 250 : 900); } else if (s === 0 && lu && !o.boucle) stop(); };
     const iv = setInterval(() => { if (!boite.isConnected) return stop(); if (!parle) try { f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', '*'); } catch { }
       if (!lu) { if (Date.now() - t0 > 9000 && !document.hidden) suivante(); return; } if (o.max && Date.now() - t0 > o.max * 1000) return stop();
       const r = boite.getBoundingClientRect(), on = B.visible() && !document.hidden && Date.now() > V.attend && r.bottom > 60 && r.top < innerHeight && !(o.sous && !modal.hidden); if (on === arret) { arret = !on; dis(on ? 'playVideo' : 'pauseVideo'); } }, 500);
     b.onclick = e => { e.stopPropagation(); son = !son; if (!o.boucle) sonBA = son; pose(); };
-    V.taire = () => { V.attend = Date.now() + 2500; if (lu && !arret) { arret = true; dis('pauseVideo'); } }; FV.add(V); addEventListener('message', recu); suivante();
+    V.taire = () => { V.attend = Date.now() + 2500; if (lu && !arret) { arret = true; dis('pauseVideo'); } }; FV.add(V); addEventListener('message', recu); suivante(); V.fin = stop; return V;
   }
+  /* 🎬 la souris sur un logo (univers ou saga) : son générique se lance derrière, sans cliquer (demandé le 22/12/2026). Un seul à la fois, sans le son, coupé dès qu'on part. */
+  let gT = 0, gC = null, gV = null;
+  const stopG = () => { clearTimeout(gT); if (gV) gV.fin(); gC = gV = null; };
+  S.addEventListener('mouseover', e => {
+    if (!fin.matches) return; const c = e.target.closest('.ut,.card.sg'); if (c === gC) return; stopG(); if (!c) return; gC = c;
+    gT = setTimeout(() => { const [k, ...i] = c.dataset.va.split(':'), x = k === 'univ' ? UNIVERS.find(u => u.id === i[0]) : SG.get(i.join(':')); if (gC === c && c.isConnected && x && B.visible()) gV = fondVideo(c, x.v, { boucle: 1, max: 75, petit: 1 }) || null; }, 350);
+  });
+  hote.addEventListener('mouseleave', stopG);
 
   /* ---------- détails d'un titre (à la demande) ---------- */
   function tagsDe(t, d) {
@@ -356,13 +412,37 @@ export async function monter(hote, B) {
   const pilule = () => `<div class="uni"><div role="tablist">${[['all', 'Pour vous'], ['movie', 'Cinéma'], ['tv', 'Séries'], ['anim', 'Animation']].map(([k, n]) => `<button role="tab" class="${uni === k ? 'on' : ''}" data-uni="${k}">${n}</button>`).join('')}</div></div>`;
   /* une bande par thème (demandé le 22/12/2026, à la place de « NOCTA+ ») : la première suit l'époque (Noël, hiver, Saint-Valentin, été, Halloween…), l'autre change chaque jour */
   const THEMES = { hiver: ['Au cœur de l’hiver', 'De la neige dehors, un bon film dedans.', '#06182a', '#2f749e', () => decouvre('movie', { with_keywords: '10794|1442', without_keywords: 207317 })], amour: ['Films d’amour', 'À deux sous le plaid, ou tout seul avec du chocolat.', '#2a0518', '#b3134f', () => G('movie', '10749')], ete: ['Films de l’été', 'Des vacances, du soleil et de l’aventure.', '#04222a', '#c07d0c', () => G('movie', '12,10751')], horreur: ['Films d’horreur', 'Fantômes, monstres et sueurs froides. Éteins la lumière.', '#240306', '#8f0e16', () => G('movie', '27')], noel: ['Films de Noël', 'Un plaid, un chocolat chaud, et c’est parti.', '#062412', '#a3151b', () => decouvre('movie', { with_keywords: 207317 })],
+    fete: ['Pour le Nouvel An', 'De quoi rire et faire la fête en attendant minuit.', '#1d1403', '#a67c1a', () => melange(decouvre('movie', { with_keywords: 613, with_genres: '35|10749|18' }), G('movie', '35', { 'vote_average.gte': 7, 'vote_count.gte': 2500 }))],
     braquage: ['Braquages', 'Le plan parfait… jusqu’au grain de sable.', '#1f1603', '#8a6209', () => tagSrc('Braquage')], espace: ['Perdus dans l’espace', 'Des étoiles, des vaisseaux, et personne pour t’entendre crier.', '#050a22', '#27408f', () => tagSrc('Espace')], tueurs: ['Tueurs en série', 'Qui sera le prochain ?', '#14161a', '#5a6472', () => tagSrc('Tueur en série')],
     zombies: ['Zombies', 'Ils courent plus vite qu’avant.', '#10180a', '#4d6b1e', () => tagSrc('Zombies')], action: ['Films d’action', 'Explosions, poursuites et gros bras.', '#260d02', '#b0480c', () => G('movie', '28')], espions: ['Agents secrets', 'Fais confiance à personne.', '#04191c', '#12616b', () => tagSrc('Espionnage')],
     vrai: ['Tirés d’une histoire vraie', 'C’est vraiment arrivé.', '#1c1208', '#7c5226', () => tagSrc('Histoire vraie')], fin: ['La fin du monde', 'Il fallait bien que ça arrive.', '#1d0b04', '#93390f', () => tagSrc('Fin du monde')], rire: ['Films pour rire', 'Interdit de faire la tête.', '#2a1804', '#c47b0b', () => G('movie', '35')] };
-  const SAISONS = [['01-03', 'hiver'], ['02-05', 'amour'], ['02-16', 'hiver'], ['03-20', 'rire'], ['06-15', 'ete'], ['09-01', 'vrai'], ['10-08', 'horreur'], ['11-03', 'espions'], ['11-24', 'noel']];
-  const themeSaison = (j = jour()) => (SAISONS.filter(x => x[0] <= j.slice(5)).pop() || [0, 'noel'])[1];
-  const themeJour = (j = jour()) => { const L = Object.keys(THEMES).filter(k => !/^(noel|hiver|amour|ete)$/.test(k) && k !== themeSaison(j)); return L[Math.round(Date.parse(j) / 864e5) % L.length]; };
-  function bande(k) { const [n, p, a, b, s] = THEMES[k]; return `<section class="pband" style="--a:${a};--b:${b}"><div class="pbin"><div class="pbl"><h2 class="plogo">${n}</h2><p>${p}</p><button class="btn w" data-va="theme:${k}">Tout explorer</button></div>${rangee('', s(), { min: 1 }).replace(/^<section class="row"([^>]*)><h2><\/h2>/, '<section class="row"$1>')}</div></section>`; }
+  const SAISONS = [['01-03', 'hiver'], ['02-05', 'amour'], ['02-16', 'hiver'], ['03-20', 'rire'], ['06-15', 'ete'], ['09-01', 'vrai'], ['10-08', 'horreur'], ['11-03', 'espions'], ['11-24', 'noel'], ['12-27', 'fete']];
+  const themeSaison = (j = jour()) => (SAISONS.filter(x => x[0] <= j.slice(5)).pop() || [0, 'fete'])[1];
+  const themeJour = (j = jour()) => { const L = Object.keys(THEMES).filter(k => !/^(noel|hiver|amour|ete|fete)$/.test(k) && k !== themeSaison(j)); return L[Math.round(Date.parse(j) / 864e5) % L.length]; };
+  const dodos = () => { const d = new Date(), n = Math.round((new Date(d.getFullYear(), 11, 25) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); return d.getMonth() !== 11 || n < 0 ? '' : n === 0 ? 'Joyeux Noël ! ' : n === 1 ? 'Noël, c’est demain ! ' : `Plus que ${n} dodos avant Noël. `; };
+  function bande(k) { const [n, p0, a, b, s] = THEMES[k], p = (k === 'noel' ? dodos() : '') + p0; return `<section class="pband" style="--a:${a};--b:${b}"><div class="pbin"><div class="pbl"><h2 class="plogo">${n}</h2><p>${p}</p><button class="btn w" data-va="theme:${k}">Tout explorer</button></div>${rangee('', s(), { min: 1 }).replace(/^<section class="row"([^>]*)><h2><\/h2>/, '<section class="row"$1>')}</div></section>`; }
+  /* 👑 la série du mois du Pass (demandé le 22/12/2026) : une bande à ses couleurs, avec ce qui lui ressemble. Elle change toute seule au premier du mois.
+     Pour les séries prévues, une vraie sélection ; pour les autres, ce que TMDB en rapproche (recommandations et mots-clés). */
+  const MOIS = {
+    224377: ['Ta lettre de Poudlard est arrivée. Voilà de quoi rester dans la magie.', ['movie_671', 'tv_103540', 'movie_259316', 'movie_411', 'tv_68507', 'movie_283366', 'tv_119051', 'movie_2270', 'movie_493529', 'tv_79242', 'movie_32657', 'movie_8204', 'tv_7225', 'movie_27022', 'movie_779782', 'tv_97175', 'movie_2268', 'movie_463821', 'tv_65294', 'movie_4935', 'movie_16859', 'tv_64432', 'movie_10439', 'movie_2309', 'tv_86423', 'tv_85720', 'tv_92685', 'movie_2486', 'movie_44826'], '2343|616|177912|291549'],
+    215528: ['Néons, hackers et cerveaux branchés : tout ce qui a grandi dans l’ombre de Neuromancien.', ['movie_78', 'tv_105248', 'movie_603', 'tv_68421', 'movie_335984', 'movie_9323', 'tv_62560', 'movie_149', 'tv_63247', 'movie_500664', 'movie_9886', 'tv_42009', 'movie_399579', 'movie_333339', 'movie_180', 'movie_861', 'movie_315837', 'movie_281', 'tv_95396', 'tv_125988', 'movie_2666', 'movie_1946', 'tv_86831', 'movie_20526', 'movie_533533', 'movie_264660', 'tv_43865', 'tv_1095', 'movie_68724', 'movie_49049', 'movie_5548', 'tv_196322', 'tv_241554', 'tv_1411', 'movie_10428'], '12190|2157|4563|310']
+  };
+  const cleM = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  let leM = LS.get('mois', null), moisP = null; if (leM && leM.id !== cleM()) leM = null;
+  const litMois = () => moisP ||= Promise.resolve(B.mois ? B.mois() : null).then(m => { if (!m) { moisP = null; return null; } LS.set('mois', m); return leM = m; }, () => (moisP = null));
+  const nomM = m => String(m.n || '').replace(/\s*[—–(].*$/, '').trim();
+  function srcMois(m) {
+    const x = MOIS[m.tv], K = k => melange(decouvre('movie', { with_keywords: k, 'vote_count.gte': 200 }), decouvre('tv', { with_keywords: k, 'vote_count.gte': 60 }));
+    if (x) { const E = B.etats(), ids = [...x[1]].sort((a, b) => (E[a] === 2) - (E[b] === 2)); return apres(idsSrc(ids), Math.ceil(ids.length / 12), K(x[2])); }   /* déjà vus : à la fin */
+    let d = null; return async n => { d ||= await api('tv/' + m.tv + '/keywords').then(j => (j.results || []).filter(k => ![818, 9663, 10714, 179431].includes(k.id)).slice(0, 7).map(k => k.id).join('|'), () => ''); const reco = page(`tv/${m.tv}/recommendations`, {}, 'tv'); return (d ? melange(reco, K(d)) : reco)(n); };
+  }
+  function bandeMois(m) {
+    const n = nomM(m), t = titre({ id: m.tv, media_type: 'tv', name: n, backdrop_path: m.dos, poster_path: m.aff, first_air_date: m.air, overview: m.ov });
+    return `<section class="pband mois" style="--a:${esc(m.a)};--b:${esc(m.b)}">${m.dos ? `<img class="mfd" src="${IMG}w1280${esc(m.dos)}" alt="" loading="lazy" decoding="async">` : ''}<div class="pbin"><div class="pbl"><span class="mtg">👑 La série du mois</span><h2 class="plogo" data-lm="${t.id}">${esc(n)}</h2><p>${esc((MOIS[m.tv] || [`Tu aimes ${n} ? Voilà ce qui lui ressemble.`])[0])}</p><div class="btns"><button class="btn w" data-info="${t.id}">La série</button><button class="btn g" data-va="mois">Tout explorer</button></div></div>${rangee('', srcMois(m), { min: 1 }).replace(/^<section class="row"([^>]*)><h2><\/h2>/, '<section class="row"$1>')}</div></section>`;
+  }
+  /* son logo prend la place de son nom dès qu'on l'a */
+  const logoM = () => { const h = $('[data-lm]'), t = h && T.get(h.dataset.lm); if (t) details(t).then(() => { if (h.isConnected && t.logo) h.innerHTML = `<img src="${IMG}w500${t.logo}" alt="${esc(t.n)}">`; }).catch(() => { }); };
+  function poseMois() { const e = $('#mois'); if (!e) return; const z = tour; if (leM) return logoM(); litMois().then(m => { if (!m || z !== tour || !e.isConnected || e.firstChild) return; e.innerHTML = bandeMois(m); anime(e); logoM(); }); }
   const tuiles = () => `<section class="row"><div class="tiles">${PLATEFORMES.map(([id, n, a, b, s]) => `<button class="tile" data-plat="${id}" style="--a:${a};--b:${b};--c:#fff"><b>${n}</b><small>${s}</small></button>`).join('')}</div></section>`;
   /* les gros logos des univers, en couleurs */
   const logoU = u => `<img class="lgu${u.m ? ' b' : ''}" style="width:${u.t}%" src="${IMG}w500${u.l}" alt="" decoding="async">`;
@@ -374,7 +454,7 @@ export async function monter(hote, B) {
     univ(id) { const u = UNIVERS.find(x => x.id === id); if (!u) return P.accueil(); return `<section class="uh" id="uh" style="background:${u.bg}">${logoU(u)}${ret}</section>` + u.r.map((r, i) => rangee(r[0], sourceU(r), { min: 1, t: i ? '' : 'P', tout: /^(movie|tv)$/.test(r[1]) ? 1 : 0 })).join(''); },
     saga(id) { const z = tour; uneSaga(id).then(s => { const v = $('#sgv'); if (z === tour && v) v.innerHTML = pageSaga(s); }).catch(() => { const v = $('#sgv'); if (z === tour && v) v.innerHTML = tete('Saga') + pasSg; }); return `<div id="sgv">${tete('Saga')}<div class="spin"></div></div>`; },
     sagasde(k) { const z = tour, n = k === 'cours' ? 'Sagas commencées' : k === 'finies' ? 'Sagas finies' : 'Sagas : ' + (GSG.find(x => x[0] === k) || [0, ''])[1]; lesSagas().then(L => { const v = $('#sgl'), E = B.etats(); if (z === tour && v) v.innerHTML = `<div class="grid">${(k === 'cours' || k === 'finies' ? mesSg(L, E, k === 'finies') : L.filter(s => s.g === k)).map(s => carteSg(s, E)).join('')}</div>`; }).catch(() => { const v = $('#sgl'); if (z === tour && v) v.innerHTML = pasSg; }); return tete(n) + '<div id="sgl"><div class="spin"></div></div>'; },
-    tag: n => tete(n) + grille(tagSrc(n)), theme: k => THEMES[k] ? tete(THEMES[k][0]) + grille(THEMES[k][4]()) : P.accueil(), genre: id => tete(NG[id] || 'Genre') + grille(genreSrc(id)),
+    tag: n => tete(n) + grille(tagSrc(n)), mois: () => leM ? tete('Si tu aimes ' + nomM(leM)) + grille(srcMois(leM)) : P.accueil(), theme: k => THEMES[k] ? tete(THEMES[k][0]) + grille(THEMES[k][4]()) : P.accueil(), genre: id => tete(NG[id] || 'Genre') + grille(genreSrc(id)),
     pers(id, n) { api('person/' + id).then(p => { const e = $('#pph'); if (e && p.profile_path) { e.innerHTML = im(IMG + 'w185' + p.profile_path, n); e.hidden = false; } }).catch(() => { }); return `<div class="phead">${ret}<span class="ph" id="pph" hidden></span><h1>${esc(n)}</h1></div>` + grille(persSrc(id)); }
   };
   const P = {
@@ -384,7 +464,7 @@ export async function monter(hote, B) {
       if (uni === 'movie' || uni === 'tv') return h + rangee(uni === 'tv' ? 'Top 10 des séries aujourd’hui : France' : 'Top 10 des films aujourd’hui : France', top10(uni), { t: 'T' }) + rangeesG(uni);
       if (uni === 'anim') return h + rangee('Films d’animation', G('movie', '16'), { tout: 1 }) + rangee('Séries animées', G('tv', '16'), { tout: 1 }) + rangee('Animés japonais', G('tv', '16', { with_original_language: 'ja' }), { tout: 1 }) + rangee('Films japonais animés', G('movie', '16', { with_original_language: 'ja' }), { tout: 1 }) + rangee('Les mieux notés', G('movie', '16', { sort_by: 'vote_average.desc', 'vote_count.gte': 1500 }), { t: 'P' }) + rangee('En famille', G('movie', '16,10751'), { tout: 1 });
       const vu = B.dernier();
-      return h + univers() + perso() + bande(themeSaison()) + rangee('Ma liste', listeImg(), { min: 1, k: 'list' }) + rangee('Vient de sortir en français', nouvelles, { min: 1, k: 'vf', tout: 1 }) + rangee('Top 10 des séries aujourd’hui : France', top10('tv'), { t: 'T', k: 'top-tv' }) + rangee('Notre sélection pour vous', pourToi('', 5), { t: 'P', k: 'toi' }) + rangee('Films du moment', page('trending/movie/day', {}, 'movie'), { tout: 1, k: 'moment' })
+      return h + univers() + perso() + bande(themeSaison()) + rangee('Ma liste', listeImg(), { min: 1, k: 'list' }) + rangee('Vient de sortir en français', nouvelles, { min: 1, k: 'vf', tout: 1 }) + rangee('Top 10 des séries aujourd’hui : France', top10('tv'), { t: 'T', k: 'top-tv' }) + `<div id="mois">${leM ? bandeMois(leM) : ''}</div>` + rangee('Notre sélection pour vous', pourToi('', 5), { t: 'P', k: 'toi' }) + rangee('Films du moment', page('trending/movie/day', {}, 'movie'), { tout: 1, k: 'moment' })
         + rangee('Séries saluées par la critique à regarder sans modération', decouvre('tv', { sort_by: 'vote_average.desc', 'vote_count.gte': 1200 }), { tout: 1 }) + tuiles()
         + bande(themeJour()) + rangee('Pépites d’Asie', melange(decouvre('tv', { with_original_language: 'ko' }), decouvre('movie', { with_original_language: 'ko' }), decouvre('movie', { with_original_language: 'ja' })), { tout: 1 })
         + (vu ? rangee(`Parce que vous avez regardé ${vu.n}`, page(`${vu.mt}/${vu.tid}/recommendations`, {}, vu.mt)) : '') + rangee('Top 10 des films aujourd’hui : France', top10('movie'), { t: 'T', k: 'top-films' }) + rangeesG('movie', ['37', '99', { horreur: '27', action: '28', rire: '35' }[themeJour()]])
@@ -397,8 +477,8 @@ export async function monter(hote, B) {
         .catch(() => { const v = $('#sgl'); if (z === tour && v) v.innerHTML = pasSg; });
       return '<div class="phead"><h1>Sagas</h1><span class="s1">Films, séries et dessins animés, dans l’ordre</span></div><div id="sgl"><div class="spin"></div></div>';
     },
-    nouveautes: () => `<div class="phead"><h1>Nouveautés les plus regardées</h1></div>` + rangee('Vient de sortir en français', nouvelles, { min: 1, tout: 1 }) + rangee('Sorties récentes', decouvre('movie', { 'primary_release_date.lte': jour(), 'primary_release_date.gte': new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10), 'vote_count.gte': 15 }), { tout: 1 }) + rangee('Nouvelles séries', decouvre('tv', { 'first_air_date.lte': jour(), 'first_air_date.gte': new Date(Date.now() - 150 * 864e5).toISOString().slice(0, 10), 'vote_count.gte': 8 }), { tout: 1 })
-      + rangee('Top 10 des séries aujourd’hui : France', top10('tv'), { t: 'T' }) + rangee('Top 10 des films aujourd’hui : France', top10('movie'), { t: 'T' }) + rangee('Nouveaux épisodes', page('tv/on_the_air', {}, 'tv')) + rangee('Encore au cinéma : bonne version dans un mois environ', fixe(() => sorties().then(() => [...CINE.values()].map(x => titre({ ...x, release_date: '' }, 'movie')).filter(t => t && t.n && t.syn && !nonLatin.test(t.n) && t.dos && auCine(t))))) + rangee('Valent bien l’attente', decouvre('movie', { 'primary_release_date.gte': new Date(Date.now() + 864e5).toISOString().slice(0, 10), 'vote_count.gte': 0, region: 'FR' })),
+    nouveautes: () => `<div class="phead"><h1>Nouveautés les plus regardées</h1></div>` + rangee('Sorties cette semaine', semaine, { min: 1, k: 'semaine', f: carteQ }) + rangee('Les plus attendus pour toi', attendus, { min: 1, k: 'attendus', f: carteQ }) + rangee('Vient de sortir en français', nouvelles, { min: 1, tout: 1 }) + rangee('Sorties récentes', decouvre('movie', { 'primary_release_date.lte': jour(), 'primary_release_date.gte': new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10), 'vote_count.gte': 15 }), { tout: 1 }) + rangee('Nouvelles séries', decouvre('tv', { 'first_air_date.lte': jour(), 'first_air_date.gte': new Date(Date.now() - 150 * 864e5).toISOString().slice(0, 10), 'vote_count.gte': 8 }), { tout: 1 })
+      + rangee('Top 10 des séries aujourd’hui : France', top10('tv'), { t: 'T' }) + rangee('Top 10 des films aujourd’hui : France', top10('movie'), { t: 'T' }) + rangee('Nouveaux épisodes', page('tv/on_the_air', {}, 'tv')) + rangee('Encore au cinéma : bonne version dans un mois environ', fixe(() => sorties().then(() => [...CINE.values()].map(x => titre({ ...x, release_date: '' }, 'movie')).filter(t => t && t.n && t.syn && !nonLatin.test(t.n) && t.dos && auCine(t))))),
     'ma-liste': () => `<div class="phead"><h1>Ma liste</h1></div>` + grille(listeImg(), 'Ta liste est vide. Appuie sur <b>+</b> sur un film pour le retrouver ici.'),
     'hors-ligne': () => { const L = B.gardes(); return `<div class="phead"><h1>Mes téléchargements</h1></div><div id="dkb">${barreD()}</div>` + (L.length ? `<div class="grid" data-row="garde">${L.map(carteG).join('')}</div>` : `<p class="empty">Rien pour l’instant. Ouvre un film ou une série, puis appuie sur <b>${I.dl} Télécharger</b>.</p>`); },
     langues: () => { const o = (L, v) => L.map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join(''); return `<div class="phead"><h1>Explorer par langue</h1><label class="meta">Sélectionne tes préférences <select class="sel" id="lmt">${o([['tv', 'Séries'], ['movie', 'Films']], langue.mt)}</select></label><select class="sel" id="ll" aria-label="Langue">${o(Object.entries(LANGUES), langue.l)}</select><label class="meta">Trier par <select class="sel" id="lt">${o([['popularity.desc', 'Suggestions pour vous'], ['vote_average.desc', 'Les mieux notés'], [langue.mt === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc', 'Année de sortie']], langue.tri)}</select></label></div>` + grille(decouvre(langue.mt, { with_original_language: langue.l, sort_by: langue.tri, 'vote_count.gte': langue.tri === 'vote_average.desc' ? 200 : 10, [langue.mt === 'tv' ? 'first_air_date.lte' : 'primary_release_date.lte']: jour() })); },
@@ -429,7 +509,7 @@ export async function monter(hote, B) {
     else if (SOUS[k[0]]) h = SOUS[k[0]](k[1], k.slice(2).join(':'));
     else if (k[0] === 'plat') { const p = PLATEFORMES.find(x => x[0] == k[1]), f = { with_watch_providers: p[0], watch_region: 'FR', 'vote_count.gte': 5 }; bandeau(decouvre('tv', f), 4); h = tete(p[1]) + bandeauVide + rangee('Séries populaires', decouvre('tv', f), { tout: 1 }) + rangee('Films populaires', decouvre('movie', f), { tout: 1 }) + [['Action', 28, 10759], ['Comédies', 35, 35], ['Policiers', 80, 80], ['Science-fiction', 878, 10765], ['Animation', 16, 16], ['Drames', 18, 18]].map(([n, a, b]) => rangee(n, melange(G('movie', a, f), G('tv', b, f)), { tout: 1 })).join(''); }
     else h = (P[ou] || P.accueil)();
-    vue.innerHTML = `<div class="page">${h}</div>`; anime(vue); $$('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.go === ou)); hote.scrollTop = o.garde ? y : 0; if (ou === 'accueil' && uni === 'all') images(D.encours);
+    vue.innerHTML = `<div class="page">${h}</div>`; anime(vue); $$('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.go === ou)); hote.scrollTop = o.garde ? y : 0; if (ou === 'accueil' && uni === 'all') { images(D.encours); poseMois(); }
     if (k[0] === 'univ') fondVideo($('#uh'), (UNIVERS.find(x => x.id === k[1]) || { v: [] }).v, { boucle: 1, sous: 1 });
   }
   let tout = null; const fonds = new Map();
@@ -460,9 +540,9 @@ export async function monter(hote, B) {
   }
   /* la neige se repose quand on ne touche à rien pendant une minute, et pendant une fiche (feuille de style) */
   const neige = $('#neige'); if (neige) {
-    let vuN = Date.now(), dort = 0; const la = () => { vuN = Date.now(); if (dort) { dort = 0; neige.hidden = false; requestAnimationFrame(() => neige.classList.remove('dort')); } };
+    let vuN = Date.now(), dort = 0; const la = () => { vuN = Date.now(); if (dort) { dort = 0; $('#app').classList.remove('dort'); neige.hidden = false; requestAnimationFrame(() => neige.classList.remove('dort')); } };
     ['pointermove', 'pointerdown', 'wheel', 'keydown'].forEach(e => hote.addEventListener(e, la, { passive: true }));
-    setInterval(() => { if (!dort && Date.now() - vuN > 6e4) { dort = 1; neige.classList.add('dort'); setTimeout(() => { if (dort) neige.hidden = true; }, 1300); } }, 1e4);
+    setInterval(() => { if (!dort && Date.now() - vuN > 6e4) { dort = 1; neige.classList.add('dort'); $('#app').classList.add('dort'); setTimeout(() => { if (dort) neige.hidden = true; }, 1300); } }, 1e4);
   }
   function cacheHover() { stopH(); hov.classList.remove('on'); hC = null; }
   const stopH = () => { clearTimeout(hT); hT = 0; };
@@ -550,12 +630,12 @@ export async function monter(hote, B) {
   /* ---------- « Qui est-ce ? » : chacun son profil, chacun sa reprise, sa liste et son tracker ---------- */
   const gate = $('#gate');
   function porte() {
-    const P = B.profs(); gate.innerHTML = `<div><h1>Qui est-ce ?</h1><div class="ps">${P.map(p => `<button data-prof="${p.id}">${ava(p)}<span>${esc(p.n)}</span></button>`).join('')}</div>${B.comptes() ? `<button class="ger" data-gerer>Gérer les profils</button>` : ''}</div>`;
+    const P = B.profs(); gate.innerHTML = `${guirlande(EPOQUE)}<div><h1>Qui est-ce ?</h1><div class="ps">${P.map(p => `<button data-prof="${p.id}">${ava(p)}<span>${esc(p.n)}</span></button>`).join('')}</div>${B.comptes() ? `<button class="ger" data-gerer>Gérer les profils</button>` : ''}</div>`;
     cacheHover(); fermeMenus(); gate.hidden = false;
   }
   function gerer() {
     const L = B.comptes() || []; cacheHover(); fermeMenus(); gate.hidden = false;
-    gate.innerHTML = `<div class="gg"><h1>Gérer les profils</h1><p>Un profil, c’est un compte du tracker. Ce que la personne regarde va dans <b>son</b> tracker, jamais dans le tien. Elle retrouve aussi « Mon Netflix » dans son compte.</p>${L.map(u => `<div class="gl">${ava({ n: u.n, c: 1 })}<b>${esc(u.n)}</b><button class="btn ${u.on ? 'g' : 'w'} sq" data-acces="${esc(u.uid)}|${u.on ? 0 : 1}">${u.on ? 'Retirer' : 'Ajouter'}</button></div>`).join('') || '<p>Aucun autre compte validé dans le tracker pour le moment.</p>'}<button class="btn w sq" data-gfin>Terminé</button></div>`;
+    gate.innerHTML = `<div class="gg"><h1>Gérer les profils</h1><p>Un profil, c’est un compte du tracker. Ce que la personne regarde va dans <b>son</b> tracker, jamais dans le tien. Elle retrouve aussi NOCTA dans son compte.</p>${L.map(u => `<div class="gl">${ava({ n: u.n, c: 1 })}<b>${esc(u.n)}</b><button class="btn ${u.on ? 'g' : 'w'} sq" data-acces="${esc(u.uid)}|${u.on ? 0 : 1}">${u.on ? 'Retirer' : 'Ajouter'}</button></div>`).join('') || '<p>Aucun autre compte validé dans le tracker pour le moment.</p>'}<button class="btn w sq" data-gfin>Terminé</button></div>`;
   }
   /* on repart à neuf avec le profil choisi */
   function profil() { gate.hidden = true; gate.innerHTML = ''; notes = LS.get(cleN(), {}); const a = $('#me .av'); if (a) a.outerHTML = ava(quel()); D = { reprendre: [], encours: [], msg: null }; ferme(); uni = 'all'; va('accueil'); }
