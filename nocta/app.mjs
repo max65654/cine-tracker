@@ -855,7 +855,7 @@ export async function monter(hote, B) {
   }
   function gerer() {
     const L = B.comptes() || []; cacheHover(); fermeMenus(); gate.hidden = false;
-    gate.innerHTML = `<div class="gg"><h1>Gérer les profils</h1><p>Un profil, c’est un compte du tracker. Ce que la personne regarde va dans <b>son</b> tracker, jamais dans le tien. Elle retrouve aussi NOCTA dans son compte.</p>${L.map(u => `<div class="gl">${ava({ n: u.n, c: 1 })}<b>${esc(u.n)}</b><button class="btn ${u.on ? 'g' : 'w'} sq" data-acces="${esc(u.uid)}|${u.on ? 0 : 1}">${u.on ? 'Retirer' : 'Ajouter'}</button></div>`).join('') || '<p>Aucun autre compte validé dans le tracker pour le moment.</p>'}<button class="btn w sq" data-gfin>Terminé</button></div>`;
+    gate.innerHTML = `<div class="gg"><h1>Gérer les profils</h1><p>Un profil, c’est un compte du tracker. Ce que la personne regarde va dans <b>son</b> tracker, jamais dans le tien. Elle retrouve aussi NOCTA dans son compte.</p>${L.map(u => `<div class="gl">${ava({ n: u.n, c: 1 })}<b>${esc(u.n)}${u.on && u.str != null ? `<small>${u.str ? '🟣 Regarde avec ton Stremio' : '🔒 Ton Stremio est que pour toi'}</small>` : ''}</b>${u.on && u.str != null ? `<button class="btn ${u.str ? 'g' : 'w'} sq" data-partage="${esc(u.uid)}|${u.str ? 0 : 1}">${u.str ? '🔒 Bloquer' : '👥 Partager'}</button>` : ''}<button class="btn ${u.on ? 'g' : 'w'} sq" data-acces="${esc(u.uid)}|${u.on ? 0 : 1}">${u.on ? 'Retirer' : 'Ajouter'}</button></div>`).join('') || '<p>Aucun autre compte validé dans le tracker pour le moment.</p>'}<button class="btn w sq" data-gfin>Terminé</button></div>`;
   }
   /* on repart à neuf avec le profil choisi */
   function profil() { gate.hidden = true; gate.innerHTML = ''; notes = LS.get(cleN(), {}); const a = $('#me .av'); if (a) a.outerHTML = ava(quel()); D = { reprendre: [], encours: [], msg: null }; ferme(); uni = 'all'; va('accueil'); }
@@ -898,6 +898,7 @@ export async function monter(hote, B) {
     if ((x = c('[data-prof]'))) return prends(x.dataset.prof);
     if (c('[data-gerer]')) return gerer();
     if (c('[data-gfin]')) return B.choisi() ? (gate.hidden = true) : porte();
+    if ((x = c('[data-partage]'))) { const [uid, on] = x.dataset.partage.split('|'); x.disabled = true; x.textContent = '…'; return B.partage(uid, +on).then(() => { gerer(); toast(+on ? '👥 C’est partagé : rien à faire de son côté' : '🔒 Ton Stremio est que pour toi'); }, () => { gerer(); toast('📶 Impossible pour l’instant, réessaie'); }); }
     if ((x = c('[data-acces]'))) { const [uid, on] = x.dataset.acces.split('|'); x.disabled = true; x.textContent = '…'; return B.ouvrirA(uid, +on).then(gerer, () => { gerer(); toast('📶 Impossible pour l’instant, réessaie'); }); }
     if ((x = c('[data-dl]'))) { const [id, s, n] = x.dataset.dl.split('|'); return telecharge(id, +s || 0, +n || 0); }
     if (c('[data-versep]')) { versEp(); return toast('Choisis un épisode, ou toute la saison'); }

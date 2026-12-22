@@ -416,7 +416,7 @@ select.sel{appearance:none;background:#000 url("data:image/svg+xml,%3Csvg xmlns=
 .gate .ps button:hover .av,.gate .ps button:focus-visible .av{outline-color:#fff}
 .gate .ger{margin-top:46px;padding:9px 24px;border:1px solid #808080;color:#a8a8a8;font-size:15px;letter-spacing:.04em}.gate .ger:hover{color:#fff;border-color:#fff}
 .gg{width:min(560px,100%)}.gg h1{margin-bottom:14px}.gg p{color:#bbb;margin:0 0 22px;line-height:1.5}.gg p b{color:#fff}.gg>.btn{margin-top:26px}
-.gl{display:flex;align-items:center;gap:14px;padding:12px 4px;border-top:1px solid #ffffff1f;text-align:left}.gl b{flex:1;font-size:17px;overflow:hidden;text-overflow:ellipsis}
+.gl{display:flex;align-items:center;gap:14px;padding:12px 4px;border-top:1px solid #ffffff1f;text-align:left}.gl b{flex:1;font-size:17px;overflow:hidden;text-overflow:ellipsis}.gl b small{display:block;margin-top:2px;font-size:13px;font-weight:400;color:#b3b3b3}@media (max-width:560px){.gl{flex-wrap:wrap}.gl b{flex-basis:60%}}
 .menu .it .av{width:28px;height:28px;font-size:13px}.menu .it svg{font-size:19px}
 /* choisir sa source, ou la version à garder */
 #choix{z-index:80}#choix[hidden]{display:none}
