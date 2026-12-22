@@ -29,7 +29,7 @@ function prends(){return prise||(prise=fetch(PAGE+'?maj='+Date.now(),{cache:'no-
   .then(function(r){prise=null;return r;},function(e){prise=null;throw e;}));}
 /* elle remplace l'ancienne, avec les fichiers de « Mon Netflix » de la même version (pour que tout marche aussi sans réseau) */
 function range(res){var copie=res.clone();return res.clone().text().then(function(t){var m=/NF22_V='(\d+)'/.exec(t),v=m&&m[1];
-    return caches.open(ASSETS).then(function(c){var F=v?['app.mjs','style.css','son.mjs','garde.js'].map(function(f){return new URL('nocta/'+f+'?v='+v,PAGE).href;}):[];
+    return caches.open(ASSETS).then(function(c){var F=v?['app.mjs','style.css','son.mjs','garde.js','quiz.json'].map(function(f){return new URL('nocta/'+f+'?v='+v,PAGE).href;}):[];
       return Promise.all(F.map(function(u){return c.match(u).then(function(r){return r||fetch(u,{cache:'no-store'}).then(function(x){if(!x.ok)throw new Error(u);return c.put(u,x);});});}))
         .then(function(){return caches.open(SHELL);}).then(function(s){return s.put(PAGE,copie);})
         .then(function(){return c.keys();}).then(function(K){return Promise.all(K.filter(function(q){var u=new URL(q.url);return /\/nocta\//.test(u.pathname)&&u.searchParams.has('v')&&u.searchParams.get('v')!==v;}).map(function(q){return c.delete(q);}));});});});}

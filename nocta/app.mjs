@@ -93,7 +93,7 @@ export async function monter(hote, B) {
   const rc = await fetch(new URL('style.css' + new URL(import.meta.url).search, new URL('.', import.meta.url)), limite(20e3)); if (!rc.ok) throw new Error('style');
   const css = await rc.text(), S = hote.shadowRoot || hote.attachShadow({ mode: 'open' }), moi = () => { try { return B.nom() || ''; } catch { return ''; } };
   if (!document.getElementById('nocta-fonts')) { const l = document.createElement('link'); l.id = 'nocta-fonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Archivo+Black&family=Bebas+Neue&family=Anton&display=swap'; document.head.appendChild(l); }
-  const ONG = [['accueil', 'Accueil'], ['series', 'Séries'], ['films', 'Films'], ['sagas', 'Sagas'], ['ma-liste', 'Ma liste'], ['hors-ligne', 'Mes téléchargements'], ['nouveautes', 'Nouveautés'], ['langues', 'Langues']];
+  const ONG = [['accueil', 'Accueil'], ['series', 'Séries'], ['films', 'Films'], ['jeux', 'Jeux'], ['sagas', 'Sagas'], ['ma-liste', 'Ma liste'], ['hors-ligne', 'Mes téléchargements'], ['nouveautes', 'Nouveautés'], ['langues', 'Langues']];
   const quel = () => B.profs().find(p => p.on) || { id: 'moi', n: moi(), c: 0 };
   S.innerHTML = `<style>${css}</style><div id="app"><header id="nav">${guirlande(EPOQUE)}<a class="logo" data-go="accueil" role="button" tabindex="0" aria-label="NOCTA, accueil">NOCTA${NOEL ? BONNET : ''}</a>
     <nav class="tabs" id="tabs">${ONG.map(([k, n]) => `<a data-go="${k}" role="button" tabindex="0">${n}</a>`).join('')}</nav>
@@ -105,7 +105,7 @@ export async function monter(hote, B) {
       <button class="ic" id="quit" aria-label="Retour au Ciné Tracker" title="Retour au Ciné Tracker">${I.close}</button></div>
     <div class="menu nav2" id="nav2" hidden></div><div class="menu bell" id="bellmenu" hidden></div><div class="menu" id="memenu" hidden></div></header>
     <main id="view"></main><footer class="foot">Films, séries, images et notes : données TMDB. Tops : Netflix France. Les sources viennent des add-ons de ton compte Stremio.</footer></div>
-    <div id="hover"></div><div id="modal" class="ov" hidden></div><div id="choix" class="ov" hidden></div>${TOMBE[EPOQUE] ? `<div id="neige" class="${EPOQUE}" aria-hidden="true">${flocons(TOMBE[EPOQUE])}${AN ? flocons(22, 'or') : ''}</div>` : ''}<div id="gate" class="gate" hidden></div><div id="toast" role="status" aria-live="polite"></div>`;
+    <div id="hover"></div><div id="modal" class="ov" hidden></div><div id="choix" class="ov" hidden></div>${TOMBE[EPOQUE] ? `<div id="neige" class="${EPOQUE}" aria-hidden="true">${flocons(TOMBE[EPOQUE])}${AN ? flocons(22, 'or') : ''}</div>` : ''}<div id="gate" class="gate" hidden></div><div id="qz" class="qz" role="dialog" aria-modal="true" aria-label="Quiz" hidden></div><div id="toast" role="status" aria-live="polite"></div>`;
   hote.dataset.ep = EPOQUE;
   const $ = (s, r = S) => r.querySelector(s), $$ = (s, r = S) => [...r.querySelectorAll(s)];
   const vue = $('#view'), hov = $('#hover'), modal = $('#modal'), qi = $('#q'), fin = matchMedia('(hover:hover) and (pointer:fine)');
@@ -193,6 +193,9 @@ export async function monter(hote, B) {
     (await Promise.all(ep.slice(0, 18).map(r => api('tv/' + r.id).catch(() => null)))).forEach((d, i) => { const e = d && [d.next_episode_to_air, d.last_episode_to_air].find(x => x && x.episode_number === 1 && dans(x.air_date || '')); if (e && e.season_number > 1) met(ep[i], 'tv', 'Saison ' + e.season_number, e.air_date); });
     return S.sort((x, y) => y[1] - x[1]).map(x => x[0]);
   });
+  /* « Ce que tu attends le plus » : exactement ton onglet Attentes, dans ton ordre, présenté comme le Top (demandé le 22/12/2026) */
+  const mesAttentes = fixe(async () => { const L = B.attentes ? B.attentes().slice(0, 10) : []; return (await Promise.all(L.map(w => api(w.mt + '/' + w.tid).then(r => { const t = titre(r, w.mt); if (!t) return null; const c = Object.create(t); c.jr = w.d || (r.release_date || ''); c.sai = w.s; return c; }, () => null)))).filter(Boolean); });
+  const carteA = (t, i) => { const d = t.jr && Date.parse(t.jr + 'T12:00'), n = d ? Math.ceil((d - Date.now()) / 864e5) : null, x = (t.sai ? 'Saison ' + t.sai + ' · ' : '') + (n === null ? 'Date inconnue' : n <= 0 ? 'Disponible' : n === 1 ? 'Demain' : n < 60 ? 'Dans ' + n + ' jours' : new Date(d).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })); return carteT(t, i).replace(/<\/div><\/div>$/, `<span class="bdg qd">${esc(x)}</span></div></div>`); };
   /* « Les plus attendus pour toi » : la suite de tes sagas et de tes séries d'abord, puis ce qui sort bientôt dans les genres que tu regardes le plus */
   const attendus = fixe(async () => {
     const E = B.etats(), dem = iso(new Date(Date.now() + (8 - (new Date().getDay() || 7)) * 864e5)), g = B.gouts().slice(0, 12), S = new Map(), G2 = {};
@@ -457,6 +460,81 @@ export async function monter(hote, B) {
     tag: n => tete(n) + grille(tagSrc(n)), mois: () => leM ? tete('Si tu aimes ' + nomM(leM)) + grille(srcMois(leM)) : P.accueil(), theme: k => THEMES[k] ? tete(THEMES[k][0]) + grille(THEMES[k][4]()) : P.accueil(), genre: id => tete(NG[id] || 'Genre') + grille(genreSrc(id)),
     pers(id, n) { api('person/' + id).then(p => { const e = $('#pph'); if (e && p.profile_path) { e.innerHTML = im(IMG + 'w185' + p.profile_path, n); e.hidden = false; } }).catch(() => { }); return `<div class="phead">${ret}<span class="ph" id="pph" hidden></span><h1>${esc(n)}</h1></div>` + grille(persSrc(id)); }
   };
+  /* ---------- 🎮 Jeux (22/12/2026) : le Grand Quiz, puis tous les jeux du tracker ----------
+     Les questions sont écrites à la main (scripts/quiz.txt) : des scènes, des objets, des détails, comme quand on a vraiment vu le film. */
+  const qz = $('#qz'), NIV = ['', 'Facile', 'Moyen', 'Difficile'], TPS = [0, 25, 20, 15]; let QZ = null, lesQ = null, nivQ = LS.get('quizniv', 1), QJ = null;
+  const litQ = () => QZ ||= fetch(new URL('quiz.json' + new URL(import.meta.url).search, new URL('.', import.meta.url)), limite(20e3)).then(r => { if (!r.ok) throw new Error('quiz'); return r.json(); }).then(j => lesQ = j).catch(e => { QZ = null; throw e; });
+  const cleQ = () => 'quiz' + (quel().id === 'moi' ? '' : '|' + quel().id), recQ = () => LS.get(cleQ(), {});
+  const etoiles = p => p >= .9 ? 3 : p >= .7 ? 2 : p >= .5 ? 1 : 0, etoH = n => `<span class="qet" aria-label="${n} étoile${n > 1 ? 's' : ''} sur 3">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
+  /* vu = au moins les trois quarts des films de ce quiz finis : sinon les questions raconteraient la suite */
+  const vuQ = (t, E) => t.k.filter(k => E[k] === 2).length >= t.k.length * .75;
+  const recG = () => { const g = (recQ().grand || {})[nivQ]; return g ? `Ton record en ${NIV[nivQ].toLowerCase()} : <b>${g} sur 10</b>` : 'Dix questions, un chrono, et les bonnes réponses expliquées.'; };
+  const JI = {
+    quiz: '<path d="M20 22a12 12 0 1 1 17 11c-4 2-5 4-5 8" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="52" r="4.5"/>',
+    dle: '<rect x="12" y="12" width="40" height="40" rx="7"/><path d="M12 24h40" stroke="var(--b)" stroke-width="4"/><path d="M22 8v9M42 8v9" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="m27 31 13 7-13 7z" fill="var(--b)"/>',
+    clip: '<path d="M10 26h44v24a5 5 0 0 1-5 5H15a5 5 0 0 1-5-5z"/><path d="m9 18 42-9 2 9-42 9z"/><path d="m18 16 5 8M29 14l5 8M40 11l5 8" stroke="var(--b)" stroke-width="4"/><path d="m34 29-9 13h7l-2 10 10-14h-7z" fill="var(--b)"/>',
+    bmus: '<path d="M24 46V16l26-6v30" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><circle cx="18" cy="46" r="8"/><circle cx="44" cy="40" r="8"/>',
+    versus: '<path d="M32 54S9 40 9 25a12 12 0 0 1 23-5 12 12 0 0 1 23 5c0 15-23 29-23 29z"/><path d="m34 18-7 12 9 5-6 14" fill="none" stroke="var(--b)" stroke-width="4" stroke-linejoin="round"/>',
+    blur: '<rect x="14" y="8" width="36" height="48" rx="6" opacity=".4"/><rect x="20" y="14" width="24" height="36" rx="5" opacity=".6"/><circle cx="32" cy="29" r="8"/><path d="M20 50c0-8 6-12 12-12s12 4 12 12z"/>',
+    timeline: '<rect x="8" y="34" width="12" height="20" rx="3" opacity=".6"/><rect x="26" y="22" width="12" height="32" rx="3" opacity=".8"/><rect x="44" y="10" width="12" height="44" rx="3"/>',
+    who: '<circle cx="32" cy="22" r="13"/><path d="M8 56c0-14 10-21 24-21s24 7 24 21z"/><path d="M28 20a4.500 4.500 0 1 1 6 4c-2 1-2 2-2 4" fill="none" stroke="var(--b)" stroke-width="3.500" stroke-linecap="round"/><circle cx="32" cy="31.500" r="1.900" fill="var(--b)"/>',
+    deg: '<path d="M14 46 26 20l14 24 12-28" fill="none" stroke="#fff" stroke-width="4" opacity=".7"/><circle cx="14" cy="46" r="7"/><circle cx="26" cy="20" r="7"/><circle cx="40" cy="44" r="7"/><circle cx="52" cy="16" r="7"/>',
+    adv: '<path d="m4 54 18-30 9 14 8-11 21 27z"/><path d="M22 24V6l14 6-14 6" /><path d="m17 32 5-8 5 8-3 3-3-3-2 3z" fill="var(--b)" opacity=".6"/>',
+    mseen: '<path d="M4 32s10-17 28-17 28 17 28 17-10 17-28 17S4 32 4 32z"/><circle cx="32" cy="32" r="10" fill="var(--b)"/><circle cx="35" cy="29" r="3.500"/>',
+    mduo: '<circle cx="22" cy="24" r="10"/><path d="M4 54c0-11 8-17 18-17s18 6 18 17z"/><circle cx="44" cy="22" r="9" opacity=".65"/><path d="M42 54c0-8-2-13-6-16 13-4 24 3 24 16z" opacity=".65"/>',
+    mrate: '<path d="m22 10 5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/><path d="m46 30 3.500 7.500 8.500.7-6.300 5.600 2 8.200-7.700-4.200-7.700 4.200 2-8.200-6.300-5.600 8.500-.7z" opacity=".7"/>',
+    arene: '<path d="m12 8 28 32-5 5L8 14V8zM52 8 24 40l5 5 27-31V8z"/><path d="m18 38 8 8-12 12-6-6zM46 38l-8 8 12 12 6-6z" opacity=".75"/>',
+    avent: '<rect x="10" y="26" width="44" height="30" rx="5"/><rect x="6" y="18" width="52" height="12" rx="4"/><path d="M32 18v38" stroke="var(--b)" stroke-width="7"/><path d="M32 18c-14 0-16-12-8-12 6 0 8 12 8 12zm0 0c14 0 16-12 8-12-6 0-8 12-8 12z" fill="none" stroke="#fff" stroke-width="5"/>',
+    roue: '<circle cx="32" cy="35" r="23"/><path d="M32 12v46M12 23.500l40 23M52 23.500l-40 23" stroke="var(--b)" stroke-width="3.500"/><circle cx="32" cy="35" r="5" fill="var(--b)"/><path d="m25 4 14 0-7 13z"/>',
+    defis: '<path d="M37 4 12 36h16l-5 24 29-35H35z"/>'
+  };
+  const carteJ = (k, n, s, a, b, neuf) => `<div class="gm" data-jeu="${k}" role="button" tabindex="0" aria-label="${esc(n)}"><span class="gmi" style="--a:${a};--b:${b}"><svg viewBox="0 0 64 64" fill="#fff" aria-hidden="true">${JI[k] || JI.quiz}</svg>${neuf ? `<em>${esc(neuf)}</em>` : ''}</span><b>${esc(n)}</b><small>${esc(s)}</small></div>`;
+  const carteQz = (t, i, R1) => { const m = R1[t.n] || {}; return `<div class="card qzk" data-qz="${i}" role="button" tabindex="0" aria-label="Quiz ${esc(t.n)}">${im(t.b && IMG + 'w780' + t.b)}<span class="qzv"></span>${t.l ? `<img class="qzl" src="${IMG}w300${t.l}" alt="" loading="lazy" decoding="async">` : `<b class="qzn">${esc(t.n)}</b>`}<span class="qzs">${[1, 2, 3].map(n => `<i class="${m[n] >= .9 ? 'on' : m[n] ? 'mi' : ''}" title="${NIV[n]}"></i>`).join('')}</span></div>`; };
+  function pageJeux() {
+    const J = B.jeux(), z = tour, solo = J.l.filter(g => g.g !== 'Multi'), mul = J.l.filter(g => g.g === 'Multi'), c = g => carteJ(g.id, g.n, g.r || g.d, g.c[0], g.c[1]), sec = (n, h) => h ? `<section class="row"><h2>${esc(n)}</h2>${rail(h)}</section>` : '';
+    litQ().then(L => {
+      const e = $('#gqs'); if (z !== tour || !e) return; const E = B.etats(), R1 = recQ(), A = L.map((t, i) => [t, i]), V = A.filter(([t]) => vuQ(t, E)), N = A.filter(([t]) => !vuQ(t, E)), f = X => X.map(([t, i]) => carteQz(t, i, R1)).join('');
+      e.innerHTML = sec('Les quiz de ce que tu as vu', f(V)) + sec(V.length ? 'D’autres quiz (attention, ils racontent la fin)' : 'Tous les quiz (attention, ils racontent la fin)', f(N)); anime2(e);
+      const h = $('#gqh'); if (h) h.innerHTML = (V.length > 2 ? V : A).slice(0, 5).map(([t], i) => `<img style="--i:${i}" src="${IMG}w500${t.b}" alt="" decoding="async">`).join('');
+    }).catch(() => { const e = $('#gqs'); if (z === tour && e) e.innerHTML = '<p class="empty">📶 Le quiz ne charge pas, réessaie dans un instant.</p>'; });
+    return `<section class="gqz"><div class="gqh" id="gqh" aria-hidden="true"></div><div class="gqb"><span class="mtg">Le jeu de NOCTA</span><h1>Le Grand Quiz</h1><p>Des questions sur ce qui se passe vraiment à l’écran, sur les films et séries que tu as finis.</p><div class="gqn" role="group" aria-label="Difficulté">${[1, 2, 3].map(n => `<button data-gniv="${n}" class="${n === nivQ ? 'on' : ''}">${NIV[n]}</button>`).join('')}</div><div class="btns"><button class="btn w" data-qz="-1">${I.play} Jouer</button></div><p class="gqr" id="gqr">${recG()}</p></div></section>`
+      + `<div id="gqs">${sec('Les quiz de ce que tu as vu', fant(''))}</div>`
+      + sec('Tes jeux', solo.map(c).join('') + carteJ('arene', 'Ciné-Arène', 'Tes films s’affrontent', '#2b0a3d', '#ff3b5c') + (J.moi && J.avent ? carteJ('avent', 'Calendrier de l’Avent', J.avent.o + ' cases ouvertes sur ' + J.avent.t, '#0b4d1d', '#c92a2a', J.avent.j ? '' : 'Case du jour') : '') + carteJ('roue', 'Quoi regarder ce soir ?', 'La roue, le duel, le tournoi', '#7a3b00', '#ffb703'))
+      + sec('À plusieurs', (J.defis >= 0 ? carteJ('defis', 'Défis entre potes', J.defis ? J.defis + ' à jouer' : 'Lance un défi à un pote', '#10243f', '#4cc9f0', J.defis ? String(J.defis) : '') : '') + mul.map(c).join(''));
+  }
+  /* --- une partie --- */
+  const melQ = L => { L = [...L]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
+  const fondQ = b => `<div class="qzf"${b ? ` style="background-image:linear-gradient(#0b0b0fcc,#0b0b0ff2),url(${IMG}w1280${b})"` : ''}></div><button class="circ qzx" data-qx aria-label="Fermer">${I.close}</button>`;
+  function departQ(i) {
+    const t = lesQ && lesQ[i]; if (!t) return; const m = recQ()[t.n] || {}; clearTimeout(QJ && QJ.to); QJ = null; cacheHover(); FV.forEach(v => v.taire()); qz.hidden = false;
+    qz.innerHTML = fondQ(t.b) + `<div class="qzc dep">${t.l ? `<img class="qlg" src="${IMG}w500${t.l}" alt="${esc(t.n)}">` : `<h1>${esc(t.n)}</h1>`}<p>Choisis ta difficulté</p><div class="qnv">${[1, 2, 3].map(n => `<button data-qstart="${i}|${n}"><b>${NIV[n]}</b><small>${t.q.filter(q => q[0] === n).length} questions · ${TPS[n]} s chacune</small>${etoH(m[n] ? etoiles(m[n]) : 0)}</button>`).join('')}</div></div>`;
+    const b = $('[data-qstart]', qz); if (b) b.focus({ preventScroll: true });
+  }
+  function joueQ(i, niv) {
+    if (!lesQ) return litQ().then(() => joueQ(i, niv)).catch(() => toast('📶 Le quiz ne charge pas, réessaie'));
+    let L; const E = B.etats();
+    if (i >= 0) L = lesQ[i].q.filter(q => q[0] === niv).map(q => ({ q, t: lesQ[i] }));
+    else { let T1 = lesQ.filter(t => vuQ(t, E)); if (T1.length < 3) T1 = lesQ; const deja = new Set(LS.get('quizvu', [])), toutes = T1.flatMap(t => t.q.filter(q => q[0] === niv).map(q => ({ q, t }))), neuves = toutes.filter(x => !deja.has(x.q[1])); L = melQ(neuves).concat(melQ(toutes.filter(x => deja.has(x.q[1])))).slice(0, 10); LS.set('quizvu', [...deja, ...L.map(x => x.q[1])].slice(-400)); }
+    clearTimeout(QJ && QJ.to); QJ = { i, niv, L: melQ(L), n: 0, ok: [], rate: [], pts: 0 }; cacheHover(); FV.forEach(v => v.taire()); qz.hidden = false; poseQ();
+  }
+  function poseQ() {
+    const j = QJ, x = j.L[j.n], [, quest, bon, ...faux] = x.q; j.rep = melQ([bon, ...faux.slice(0, 3)]); j.fait = false; j.t0 = Date.now();
+    qz.innerHTML = fondQ(x.t.b) + `<div class="qzp">${j.L.map((_, k) => `<i class="${k < j.n ? (j.ok[k] ? 'ok' : 'ko') : k === j.n ? 'la' : ''}"></i>`).join('')}</div><div class="qzc"><span class="qzt">${esc(x.t.n)} · ${NIV[j.niv]}</span><h2>${esc(quest)}</h2><div class="qzr">${j.rep.map((r, k) => `<button data-qr="${k}"><b>${'ABCD'[k]}</b><span>${esc(r)}</span></button>`).join('')}</div><div class="qzh"><i style="animation-duration:${TPS[j.niv]}s"></i></div><div class="qzm" hidden></div></div>`;
+    clearTimeout(j.to); j.to = setTimeout(() => reponds(-1), TPS[j.niv] * 1000);
+  }
+  function reponds(k) {
+    const j = QJ; if (!j || j.fait || qz.hidden) return; j.fait = true; clearTimeout(j.to); const x = j.L[j.n], bon = x.q[2], ok = k >= 0 && j.rep[k] === bon; j.ok[j.n] = ok; if (ok) j.pts += Math.round(j.niv * 100 * (1 - .5 * Math.min(1, (Date.now() - j.t0) / (TPS[j.niv] * 1000)))); else j.rate.push(x); B.bip(ok);
+    $$('[data-qr]', qz).forEach((b, n) => { b.disabled = true; b.classList.add(j.rep[n] === bon ? 'ok' : n === k ? 'ko' : 'non'); }); const h = $('.qzh', qz); if (h) h.classList.add('fin'); const s = $$('.qzp i', qz)[j.n]; if (s) s.className = ok ? 'ok' : 'ko';
+    const m = $('.qzm', qz); m.hidden = false; m.innerHTML = `<div><b>${ok ? 'Bien joué !' : k < 0 ? 'Trop tard !' : 'Raté !'}</b> ${esc(x.q[6] || 'La bonne réponse : ' + bon + '.')}</div><button class="btn w" data-qsuite>${j.n + 1 < j.L.length ? 'Suivant' : 'Mon score'}</button>`; $('[data-qsuite]', qz).focus({ preventScroll: true });
+  }
+  function suiteQ() {
+    const j = QJ; if (!j || !j.fait) return; if (++j.n < j.L.length) return poseQ();
+    const b = j.ok.filter(Boolean).length, n = j.L.length, R1 = recQ(), c = j.i < 0 ? 'grand' : lesQ[j.i].n, m = R1[c] ||= {}, v = j.i < 0 ? b : b / n, rec = !(m[j.niv] >= v) && b > 0; if (rec) { m[j.niv] = v; LS.set(cleQ(), R1); } const xp = B.quizFini(b, j.niv, j.i < 0 ? 'NOCTA' : c), e = etoiles(b / n);
+    qz.innerHTML = fondQ((j.i < 0 ? j.L[0].t : lesQ[j.i]).b) + `<div class="qzc fin"><span class="qzt">${j.i < 0 ? 'Le Grand Quiz' : esc(c)} · ${NIV[j.niv]}</span><div class="qsc">${b}<small> / ${n}</small></div>${etoH(e)}<p>${b === n ? 'Sans faute, tu connais tout par cœur !' : e === 2 ? 'Très fort !' : e === 1 ? 'Pas mal, tu peux faire mieux.' : 'Il est temps de les revoir !'}${rec ? ' <b>Nouveau record.</b>' : ''}</p><p class="qpt">${j.pts} points${xp ? ` · +${xp} XP pour ton Pass` : ''}</p><div class="btns"><button class="btn w" data-qstart="${j.i}|${j.niv}">Rejouer</button>${j.niv < 3 ? `<button class="btn g" data-qstart="${j.i}|${j.niv + 1}">Passer en ${NIV[j.niv + 1].toLowerCase()}</button>` : ''}<button class="btn g" data-qx>Fermer</button></div>${j.rate.length ? `<div class="qrt"><h3>Ce qui t’a échappé</h3>${j.rate.map(x => `<p>${esc(x.q[1])}<b>${esc(x.q[2])}</b></p>`).join('')}</div>` : ''}</div>`;
+  }
+  function fermeQ() { clearTimeout(QJ && QJ.to); QJ = null; qz.hidden = true; qz.innerHTML = ''; if (ou === 'jeux') montre({ garde: 1 }); }
+  function clicQ(c) { let x; if (c('[data-qx]')) return fermeQ(); if ((x = c('[data-qstart]'))) { const [i, n] = x.dataset.qstart.split('|'); return joueQ(+i, +n); } if ((x = c('[data-qr]'))) return reponds(+x.dataset.qr); if (c('[data-qsuite]')) return suiteQ(); }
+  document.addEventListener('keydown', e => { if (qz.hidden || !B.visible() || e.ctrlKey || e.metaKey || e.altKey) return; const k = '1234'.indexOf(e.key), a = 'abcd'.indexOf(e.key.toLowerCase()), n = k >= 0 ? k : a; if (n >= 0 && QJ && !QJ.fait && QJ.rep) { e.preventDefault(); reponds(n); } });
   const P = {
     accueil() {
       const s = uni === 'anim' ? melange(G('movie', '16'), G('tv', '16')) : pourToi(uni === 'all' ? '' : uni); hero.vide = uni === 'all' && !B.gouts().length;
@@ -470,14 +548,14 @@ export async function monter(hote, B) {
         + (vu ? rangee(`Parce que vous avez regardé ${vu.n}`, page(`${vu.mt}/${vu.tid}/recommendations`, {}, vu.mt)) : '') + rangee('Top 10 des films aujourd’hui : France', top10('movie'), { t: 'T', k: 'top-films' }) + rangeesG('movie', ['37', '99', { horreur: '27', action: '28', rire: '35' }[themeJour()]])
         + rangee('Cinéma français', decouvre('movie', { with_original_language: 'fr' }), { tout: 1 }) + rangee('Les grands classiques', decouvre('movie', { sort_by: 'vote_average.desc', 'vote_count.gte': 2500, 'primary_release_date.lte': '1999-12-31' }), { t: 'P', tout: 1 }) + rangeesG('tv');
     },
-    series: () => type('tv'), films: () => type('movie'),
+    series: () => type('tv'), films: () => type('movie'), jeux: () => pageJeux(),
     sagas() {
       const z = tour, sec = (n, k, A, E) => A.length ? `<section class="row" data-sgr="${k}"><h2>${esc(n)}${A.length > 6 ? `<span class="ex" data-va="sagasde:${k}">Tout voir (${A.length}) ›</span>` : ''}</h2>${rail(A.slice(0, 24).map(s => carteSg(s, E)).join(''))}</section>` : '';
       lesSagas().then(L => { const v = $('#sgl'), E = B.etats(); if (z !== tour || !v) return; v.innerHTML = sec('Tu les as commencées : ce qu’il te reste à voir', 'cours', mesSg(L, E), E) + GSG.map(([k, n]) => sec(n, k, L.filter(s => s.g === k), E)).join('') + sec('Sagas finies', 'finies', mesSg(L, E, 1), E); anime2(v); })
         .catch(() => { const v = $('#sgl'); if (z === tour && v) v.innerHTML = pasSg; });
       return '<div class="phead"><h1>Sagas</h1><span class="s1">Films, séries et dessins animés, dans l’ordre</span></div><div id="sgl"><div class="spin"></div></div>';
     },
-    nouveautes: () => `<div class="phead"><h1>Nouveautés les plus regardées</h1></div>` + rangee('Sorties cette semaine', semaine, { min: 1, k: 'semaine', f: carteQ }) + rangee('Les plus attendus pour toi', attendus, { min: 1, k: 'attendus', f: carteQ }) + rangee('Vient de sortir en français', nouvelles, { min: 1, tout: 1 }) + rangee('Sorties récentes', decouvre('movie', { 'primary_release_date.lte': jour(), 'primary_release_date.gte': new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10), 'vote_count.gte': 15 }), { tout: 1 }) + rangee('Nouvelles séries', decouvre('tv', { 'first_air_date.lte': jour(), 'first_air_date.gte': new Date(Date.now() - 150 * 864e5).toISOString().slice(0, 10), 'vote_count.gte': 8 }), { tout: 1 })
+    nouveautes: () => `<div class="phead"><h1>Nouveautés les plus regardées</h1></div>` + rangee('Ce que tu attends le plus', mesAttentes, { min: 1, k: 'attentes', t: 'T', f: carteA }) + rangee('Sorties cette semaine', semaine, { min: 1, k: 'semaine', f: carteQ }) + rangee('Bientôt : ça devrait te plaire', attendus, { min: 1, k: 'attendus', f: carteQ }) + rangee('Vient de sortir en français', nouvelles, { min: 1, tout: 1 }) + rangee('Sorties récentes', decouvre('movie', { 'primary_release_date.lte': jour(), 'primary_release_date.gte': new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10), 'vote_count.gte': 15 }), { tout: 1 }) + rangee('Nouvelles séries', decouvre('tv', { 'first_air_date.lte': jour(), 'first_air_date.gte': new Date(Date.now() - 150 * 864e5).toISOString().slice(0, 10), 'vote_count.gte': 8 }), { tout: 1 })
       + rangee('Top 10 des séries aujourd’hui : France', top10('tv'), { t: 'T' }) + rangee('Top 10 des films aujourd’hui : France', top10('movie'), { t: 'T' }) + rangee('Nouveaux épisodes', page('tv/on_the_air', {}, 'tv')) + rangee('Encore au cinéma : bonne version dans un mois environ', fixe(() => sorties().then(() => [...CINE.values()].map(x => titre({ ...x, release_date: '' }, 'movie')).filter(t => t && t.n && t.syn && !nonLatin.test(t.n) && t.dos && auCine(t))))),
     'ma-liste': () => `<div class="phead"><h1>Ma liste</h1></div>` + grille(listeImg(), 'Ta liste est vide. Appuie sur <b>+</b> sur un film pour le retrouver ici.'),
     'hors-ligne': () => { const L = B.gardes(); return `<div class="phead"><h1>Mes téléchargements</h1></div><div id="dkb">${barreD()}</div>` + (L.length ? `<div class="grid" data-row="garde">${L.map(carteG).join('')}</div>` : `<p class="empty">Rien pour l’instant. Ouvre un film ou une série, puis appuie sur <b>${I.dl} Télécharger</b>.</p>`); },
@@ -509,7 +587,7 @@ export async function monter(hote, B) {
     else if (SOUS[k[0]]) h = SOUS[k[0]](k[1], k.slice(2).join(':'));
     else if (k[0] === 'plat') { const p = PLATEFORMES.find(x => x[0] == k[1]), f = { with_watch_providers: p[0], watch_region: 'FR', 'vote_count.gte': 5 }; bandeau(decouvre('tv', f), 4); h = tete(p[1]) + bandeauVide + rangee('Séries populaires', decouvre('tv', f), { tout: 1 }) + rangee('Films populaires', decouvre('movie', f), { tout: 1 }) + [['Action', 28, 10759], ['Comédies', 35, 35], ['Policiers', 80, 80], ['Science-fiction', 878, 10765], ['Animation', 16, 16], ['Drames', 18, 18]].map(([n, a, b]) => rangee(n, melange(G('movie', a, f), G('tv', b, f)), { tout: 1 })).join(''); }
     else h = (P[ou] || P.accueil)();
-    vue.innerHTML = `<div class="page">${h}</div>`; anime(vue); $$('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.go === ou)); hote.scrollTop = o.garde ? y : 0; if (ou === 'accueil' && uni === 'all') { images(D.encours); poseMois(); }
+    vue.innerHTML = `<div class="page${ou === 'jeux' ? ' nu' : ''}">${h}</div>`; anime(vue); $$('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.go === ou)); hote.scrollTop = o.garde ? y : 0; if (ou === 'accueil' && uni === 'all') { images(D.encours); poseMois(); }
     if (k[0] === 'univ') fondVideo($('#uh'), (UNIVERS.find(x => x.id === k[1]) || { v: [] }).v, { boucle: 1, sous: 1 });
   }
   let tout = null; const fonds = new Map();
@@ -665,6 +743,10 @@ export async function monter(hote, B) {
     if (c('[data-ret]')) return revient();
     if ((x = c('[data-sgplus]'))) return ajouteSg(x.dataset.sgplus, x);
     if ((x = c('[data-va]'))) return va(x.dataset.va);
+    if (c('#qz')) return clicQ(c);
+    if ((x = c('[data-jeu]'))) return B.jouerJeu(x.dataset.jeu);
+    if ((x = c('[data-gniv]'))) { LS.set('quizniv', nivQ = +x.dataset.gniv); $$('[data-gniv]', x.parentElement).forEach(b => b.classList.toggle('on', b === x)); const g = $('#gqr'); if (g) g.innerHTML = recG(); return; }
+    if ((x = c('[data-qz]'))) return +x.dataset.qz < 0 ? joueQ(-1, nivQ) : departQ(+x.dataset.qz);
     if (e.target === chx || c('[data-cferme]')) return fermeChoix();
     if ((x = c('[data-pris]'))) { const o = cO, i = +x.dataset.pris; fermeChoix(); return o && o.prend(i); }
     if (e.target === modal || c('[data-ferme]')) return ferme();
@@ -735,7 +817,8 @@ export async function monter(hote, B) {
         if (a.matches('.grid')) { if (L.length) a.innerHTML = L.map(carteG).join(''); else montre(); return; }
         const n = document.createElement('div'); n.innerHTML = rangeeS('Mes téléchargements', L, 'garde', carteG); const b = n.firstElementChild; a.replaceWith(b); anime2(b); });
     },
-    retour() { const y = $('.yt'); if (y) { y.remove(); return true; } if (fermeDd()) return true; if (!chx.hidden) { fermeChoix(); return true; } if (!gate.hidden) { if (!B.choisi()) return false; gate.hidden = true; return true; } if (!modal.hidden) { ferme(); return true; } if (ou !== 'accueil') { revient(); return true; } return false; },
+    jeux() { if (ou === 'jeux') montre({ garde: 1 }); },
+    retour() { const y = $('.yt'); if (y) { y.remove(); return true; } if (!qz.hidden) { fermeQ(); return true; } if (fermeDd()) return true; if (!chx.hidden) { fermeChoix(); return true; } if (!gate.hidden) { if (!B.choisi()) return false; gate.hidden = true; return true; } if (!modal.hidden) { ferme(); return true; } if (ou !== 'accueil') { revient(); return true; } return false; },
     toast, va, choix, racine: S
   };
   function anime2(s) { $$('.rail', s).forEach(x => { const t = $('.track', x); t.addEventListener('scroll', () => flèches(x), { passive: true }); flèches(x); $('.nv.l', x).onclick = () => t.scrollBy({ left: -t.clientWidth * .9, behavior: 'smooth' }); $('.nv.r', x).onclick = () => t.scrollBy({ left: t.clientWidth * .9, behavior: 'smooth' }); }); }
