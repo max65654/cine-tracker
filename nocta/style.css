@@ -305,17 +305,13 @@ select.sel{appearance:none;background:#000 url("data:image/svg+xml,%3Csvg xmlns=
 .bonnet{position:absolute;left:-10px;top:-16px;width:26px;transform:rotate(-17deg);pointer-events:none}
 #neige{position:fixed;inset:0;z-index:30;overflow:hidden;pointer-events:none;contain:strict;transition:opacity 1.2s}#neige.dort{opacity:0}#neige[hidden],#modal:not([hidden])~#neige{display:none}
 #neige i{position:absolute;top:0;width:var(--s);height:var(--s);border-radius:50%;background:#fff;animation:neige 12s linear infinite}
-#neige.amour i{background:none;color:#ff6f9c;font-size:calc(var(--s)*3.2);line-height:1;width:auto;height:auto}#neige.amour i::before{content:"♥"}
-#neige.printemps i{width:calc(var(--s)*2);height:calc(var(--s)*1.3);border-radius:80% 12% 80% 12%;background:#f7b8cf}
-#neige.automne i,#neige.halloween i{width:calc(var(--s)*2.4);height:calc(var(--s)*1.5);border-radius:90% 8% 90% 8%;background:#c8641b}#neige.automne i:nth-child(3n),#neige.halloween i:nth-child(3n){background:#a33a12}#neige.automne i:nth-child(3n+1){background:#d99a2b}
+#neige.halloween i:not(.ob){width:calc(var(--s)*2.4);height:calc(var(--s)*1.5);border-radius:90% 8% 90% 8%;background:#c8641b}#neige.halloween i:nth-child(3n):not(.ob){background:#a33a12}
 #neige i.or{width:calc(var(--s)*1.1);height:calc(var(--s)*2);border-radius:1px;background:#ffd76a}
 @keyframes neige{0%{transform:translate3d(0,-3vh,0)}33%{transform:translate3d(var(--a),32vh,0)}66%{transform:translate3d(var(--b),68vh,0)}100%{transform:translate3d(0,103vh,0)}}
 @media (max-width:760px){#neige i:nth-child(n+17){display:none}.guir{width:56vw}.pband .mfd{width:100%;height:60%}.bonnet{left:-8px;top:-13px;width:22px}}@media (prefers-reduced-motion:reduce){#neige{display:none}}
 /* le décor de l'époque : le ciel en haut de page, les boutons, la guirlande (voir EPOQUES dans app.mjs) */
 :host([data-ep=noel]){--bg:#071a16;--bg2:#0b241e;--card:#17352d;--nav2:#05130f;--ciel:#13624c;--or:linear-gradient(180deg,#ffe3ab,#efb259);--or2:linear-gradient(180deg,#fff0cf,#f7c67c);--orx:#2a1a04;--ong:#ffd98a}
-:host([data-ep=hiver]){--bg:#0c1119;--bg2:#121925;--card:#212c3c;--nav2:#090d14;--ciel:#1f4366}
-:host([data-ep=amour]){--bg:#180a10;--bg2:#221019;--card:#3a1c29;--nav2:#12070c;--ciel:#6b1c3c;--or:linear-gradient(180deg,#ffd0de,#ff86a8);--or2:linear-gradient(180deg,#ffe3eb,#ffa3bd);--orx:#3a0717;--ong:#ff9dbb}
-:host([data-ep=printemps]){--ciel:#24482f}:host([data-ep=ete]){--bg:#0b1517;--bg2:#101f22;--card:#1e3337;--nav2:#081012;--ciel:#11606a}:host([data-ep=automne]){--ciel:#4a2a10}
+:host([data-ep=ete]){--bg:#08191d;--bg2:#0d252a;--card:#17383d;--nav2:#061215;--ciel:#1489a0;--or:linear-gradient(180deg,#fff0a8,#ffc83d);--or2:linear-gradient(180deg,#fff7cf,#ffd866);--orx:#3a2500;--ong:#ffe27a}
 :host([data-ep=halloween]){--bg:#120b14;--bg2:#1a101d;--card:#2e1d33;--nav2:#0c070e;--ciel:#5a2a08;--or:linear-gradient(180deg,#ffc27a,#f08426);--or2:linear-gradient(180deg,#ffd6a3,#f79a48);--orx:#2b1000;--ong:#ffad5c}
 .guir{position:absolute;left:0;top:0;width:min(420px,46vw);aspect-ratio:420/40;z-index:-1;pointer-events:none}.guir.d{left:auto;right:0;transform:scaleX(-1)}.gate>.guir{z-index:0}
 .guir svg{position:absolute;left:0;top:0;fill:none}.guir .fil{width:100%;height:auto}.guir .lu{animation:lueur 2.6s ease-in-out infinite alternate}.guir .l1{animation-delay:-1.1s}.guir .l2{animation-delay:-2s;animation-duration:3.400s}
@@ -480,3 +476,17 @@ select.sel{appearance:none;background:#000 url("data:image/svg+xml,%3Csvg xmlns=
 @media (max-width:1000px){.cer{grid-template-columns:minmax(0,1fr)}.cerd{position:static;order:-1;max-height:none;overflow:visible}.cerd #cerL{display:flex;gap:10px;overflow-x:auto}.cerd #cerL h2{display:none}.cvv{flex:0 0 210px;grid-template-columns:1fr;align-items:start}.card.top.tep{--n:1.5}}
 @media (max-width:760px){.cev{grid-template-columns:118px minmax(0,1fr);gap:12px}.cev strong{font-size:16px}.cerh{min-height:0;gap:14px}}
 @media (prefers-reduced-motion:reduce){.cspot,.cev.neuf{animation:none}}
+/* ---------- 👑 le décor de la série du mois (et la plage de juillet) : objets devant les titres, sur le logo, dans la marge, en frise au pied ---------- */
+#neige i.ob{background:none;border-radius:0;width:var(--s);height:var(--s);animation-name:plane}#neige i.ob svg,.logo .ob svg{display:block;width:100%;height:100%;overflow:visible}
+@keyframes plane{0%{transform:translate3d(0,-9vh,0)}50%{transform:translate3d(var(--a),48vh,0) rotate(var(--r))}100%{transform:translate3d(var(--b),106vh,0) rotate(calc(var(--r)*2))}}
+#neige i.pluie{width:1.500px;height:calc(var(--s)*16);border-radius:2px;background:linear-gradient(#0000,var(--ong,#6feaff));animation-name:pluie}@keyframes pluie{from{transform:translate3d(0,-14vh,0)}to{transform:translate3d(0,106vh,0)}}
+#neige i.eclats{background:var(--ong,#ffd98a)}
+.logo .ob{position:absolute;left:-13px;top:-15px;width:25px;height:25px;transform:rotate(-14deg);pointer-events:none}.logo .ob.lun{left:-9px;top:-15px;width:30px;height:30px;transform:rotate(-13deg)}
+:host([data-ob]) .row>h2::before,:host([data-ob]) .sgs>h2::before,:host([data-ob]) .cer h2::before{content:"";flex:none;align-self:center;display:inline-block;width:1.35em;height:1.35em;margin-right:-2px;background:var(--o1) center/contain no-repeat;vertical-align:-.3em}
+:host([data-ob]) .row:nth-of-type(4n+2)>h2::before{background-image:var(--o2)}:host([data-ob]) .row:nth-of-type(4n+3)>h2::before{background-image:var(--o3)}:host([data-ob]) .row:nth-of-type(4n)>h2::before{background-image:var(--o4)}:host([data-ob]) .cer h2::before{margin-right:9px}
+:host([data-ob]) .phead h1::after{content:"";display:inline-block;width:1.15em;height:1.15em;margin-left:.35em;background:var(--o2) center/contain no-repeat;vertical-align:-.18em}
+:host([data-ob]) .foot{max-width:none;padding-top:84px;background:var(--frise,none) 0 26px/var(--fl,320px) 32px repeat-x}
+.foot .fm{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px;color:#fff;font-size:15px;font-weight:600}.foot .fm b{font-size:20px}.foot .fm img{height:46px;max-width:240px;object-fit:contain;display:block}
+:host([data-ep=serie]) .page:not(.nu){background:radial-gradient(85% 100% at 50% 0,var(--ciel,#0000),#0000) no-repeat 0 0/100% 760px,linear-gradient(color-mix(in srgb,var(--bg) 62%,#0000),var(--bg) 92%) no-repeat 0 0/100% calc(56.25vw + 6px),var(--fond,none) no-repeat 50% 0/100% auto}
+:host([data-ep=ete]) .page{background:radial-gradient(46% 380px at 84% -40px,#ffe27a66,#0000),radial-gradient(85% 100% at 50% 0,var(--ciel),#0000) no-repeat 0 0/100% 760px}
+@media (max-width:760px){#neige i.ob:nth-of-type(n+5){display:none}.logo .ob{width:21px;height:21px}.logo .ob.lun{left:-7px;top:-12px;width:25px;height:25px}}

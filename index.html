@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="a3fe239b719a">
+<meta charset="UTF-8"><meta name="ct-version" content="dc3855cfdc7f">
 <script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -32217,7 +32217,7 @@ var NF22={on:false,b:null,o:null,v:null,h:null,app:null,cur:null,add:null,addAt:
 var NF22_PK='nf22Pend|'+STR16_K;   /* progression pas encore envoyée : sur cet appareil seulement, par compte */
 var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Mon Netflix ouvert à ce compte ? les autres profils ? (copie sur l'appareil, pour marcher sans réseau) */
 var NF22_VK='nf22Vus|'+STR16_K;    /* films et épisodes finis, pas encore cochés dans ta collection */
-var NF22_V='15';                    /* à monter quand un fichier de nocta/ change */
+var NF22_V='16';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
 function nf22Is(){return !!(NF22.o&&NF22.o.style.display!=='none');}                                      /* le lecteur est-il à l'écran ? */
@@ -32288,7 +32288,7 @@ function nf22Pont(){return {cle:TMDB,
   /* 👑 la série du mois du Pass : son nom, ses images et ses couleurs (celles choisies dans « Préparer », sinon celles de son affiche) */
   mois:function(){function va(n){return _premCfg===null&&n<12&&navigator.onLine!==false?nf22Wait(500).then(function(){return va(n+1);}):premiumResolve();}
     return va(0).then(function(r){if(!r)return null;var id=currentSeason().id;return v29SerHues(r,v29Cfg(id)).then(function(P){function f(u){var m=String(u||'').match(/(\/[\w-]+\.\w+)$/);return m?m[1]:'';}
-      return {id:id,tv:+r.tv,n:r.label||r.name,s:r.season,ov:r.ov,air:r.air,dos:f(r.backdrop),aff:f(r.poster),a:v29HslHex(P.h[0],58,10),b:v29HslHex(P.h[0],62,30)};});});},
+      return {id:id,tv:+r.tv,n:r.label||r.name,s:r.season,ov:r.ov,air:r.air,dos:f(r.backdrop),aff:f(r.poster),a:v29HslHex(P.h[0],58,10),b:v29HslHex(P.h[0],62,30),h:P.h.map(Math.round),e:(v29Cfg(id).decor||[]).concat(nf22Obj(r)).slice(0,8)};});});},
   /* 🔥 l'onglet « Attentes » : ton classement 🏆 d'abord (n°1 en premier), puis tes 🔥, puis la date de sortie */
   attentes:function(){if(nf22P().id!=='moi')return [];var d=todayStr();return (wishlist||[]).filter(function(w){return w&&w.tmdbId&&/^(movie|tv)$/.test(w.tmdbType)&&(w.top||!w.releaseDate||w.releaseDate>=d);})
     .sort(function(a,b){return (a.top||99)-(b.top||99)||(b.hype||0)-(a.hype||0)||String(a.releaseDate||'9').localeCompare(String(b.releaseDate||'9'));}).slice(0,20).map(function(w){return {mt:w.tmdbType,tid:+w.tmdbId,s:+w.season||0,d:w.releaseDate||'',n:w.title};});},
@@ -32520,6 +32520,8 @@ function nf22EvV(id){var E=EV12.find(function(e){return e.id===id;}),re=E&&new R
 function nf22EvS(q){if(!str16On()||navigator.onLine===false)return Promise.resolve([]);return nf22Addons().then(function(L){var P=[];L.forEach(function(a){((a.manifest&&a.manifest.catalogs)||[]).forEach(function(c){var S=(c.extra||[]).some(function(e){return e&&e.name==='search';})||(c.extraSupported||[]).indexOf('search')>=0;
     if(S&&/^(tv|channel|events?|live|sports?)$/i.test(c.type)&&P.length<8){var u=a.transportUrl.replace(/\/manifest\.json(\?.*)?$/,'');P.push(nf22Json(u+'/catalog/'+c.type+'/'+encodeURIComponent(c.id)+'/search='+encodeURIComponent(q)+'.json',9000).then(function(j){return ((j&&j.metas)||[]).slice(0,6).map(function(m){return {a:u,type:m.type||c.type,id:m.id,n:m.name||'',im:m.background||m.poster||m.logo||''};});},function(){return [];}));}});});
   return Promise.all(P).then(function(R){return [].concat.apply([],R).slice(0,10);});},function(){return [];});}
+/* les petits objets d'une série, d'après son histoire (quand tu n'en as pas choisi toi-même dans « Décor ») */
+function nf22Obj(r){var t=((r&&(r.ov||r.overview)||'')+' '+(r&&r.name||'')).toLowerCase(),L=[];[[/vampire/,'🦇','🩸'],[/zombie|mort-vivant|infect/,'🧟','☣️'],[/sorci|magi|baguette/,'🪄','🔮'],[/dragon/,'🐉','🔥'],[/espace|galax|plan[èe]te|vaisseau|alien|extraterrestre/,'🚀','🪐'],[/robot|andro[ïi]de|intelligence artificielle/,'🤖','⚙️'],[/hacker|pirate informatique|cyber|matrice/,'💾','🕶️'],[/fant[ôo]me|hant|d[ée]mon|mal[ée]f/,'👻','🕯️'],[/polic|enqu[êe]t|d[ée]tective|inspect/,'🔎','🚔'],[/tueur|meurtre|assassin|crime/,'🔪','🕵️'],[/avocat|proc[èe]s|juge/,'⚖️','📁'],[/m[ée]decin|h[ôo]pital|chirurg/,'🩺','💉'],[/braquage|cambriol|casino|voleur/,'💰','🎭'],[/super-?h[ée]ros|pouvoirs/,'🦸','⚡'],[/guerre|soldat|arm[ée]e/,'🎖️','🪖'],[/samoura|ninja/,'⚔️','🏯'],[/roi|reine|royaume|tr[ôo]ne/,'👑','🏰'],[/pirate/,'🏴‍☠️','🧭'],[/lyc[ée]e|[ée]cole|universit/,'🎒','📚'],[/musi|chant|groupe de rock/,'🎸','🎵'],[/cuisin|restaurant|chef/,'🍳','🔥'],[/voyage dans le temps|temporel/,'⏳','🌀'],[/western|cow-?boy|sh[ée]rif/,'🤠','🌵'],[/foot|sport|match/,'🏆','⚽'],[/amour|romance|mariage/,'💌','🌹'],[/mer\b|oc[ée]an|[îi]le/,'🌊','🐚']].some(function(x){if(x[0].test(t))L.push(x[1],x[2]);return L.length>=6;});return L.length?L:['🎬','⭐','🍿'];}
 
 /* ---------- les profils « Qui regarde ? » (demandé le 21/12/2026) ----------
    · ton profil : la reprise vient de ton compte Stremio, et ce que tu regardes va dans TON tracker
