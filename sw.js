@@ -14,16 +14,19 @@ var SHELL='shell-'+V, HORS='images-hors', CIMG='cimg-v18', API='api-v18', LIB='l
    Maintenant il n'y a qu'UNE copie sur l'appareil. À chaque ouverture, on demande au site ses 2 premiers Ko et sa taille :
    même version = la copie s'ouvre tout de suite ; autre version = on prend la nouvelle, et elle remplace l'ancienne.
    La copie seule ne sert que sans réseau. Les films téléchargés sont rangés ailleurs : rien ici n'y touche. */
-var PAGE=new URL('./',self.location.href).href, TETE=2048, prise=null;
+var PAGE=new URL('./',self.location.href).href, TETE=2048, prise=null, suivi=null, fraiche=null, fraicheT=0, sure=0;
 function limite(p,ms){return new Promise(function(ok,non){var t=setTimeout(function(){non(new Error('trop lent'));},ms);p.then(function(v){clearTimeout(t);ok(v);},function(e){clearTimeout(t);non(e);});});}
 function hache(b){var t=new Uint8Array(b),h=5381,i,n=Math.min(TETE,t.length);for(i=0;i<n;i++)h=((h*33)^t[i])>>>0;return h.toString(36);}
 /* la version en ligne, sans tout télécharger */
 function enLigne(){return fetch(PAGE+'?tete='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-'+(TETE-1)}}).then(function(r){
     if(!r.ok)throw new Error('http '+r.status);var m=r.status===206&&/\/(\d+)\s*$/.exec(r.headers.get('content-range')||'');
     return r.arrayBuffer().then(function(b){return (m?m[1]:b.byteLength)+'-'+hache(b);});});}
+/* lue morceau par morceau, pour savoir où on en est */
+function corps(r){if(!r.body||!r.body.getReader)return r.arrayBuffer();var L=[],n=0,l=r.body.getReader();
+  return (function lis(){return l.read().then(function(x){if(x.done){var t=new Uint8Array(n),o=0;L.forEach(function(b){t.set(b,o);o+=b.length;});return t.buffer;}L.push(x.value);n+=x.value.length;if(suivi)try{suivi(n);}catch(_){}return lis();});})();}
 /* la page entière (une seule fois à la fois) ; coupée en route, ou remplacée par la page d'une borne Wi-Fi, elle est refusée */
 function prends(){return prise||(prise=fetch(PAGE+'?maj='+Date.now(),{cache:'no-store'}).then(function(r){
-    if(!r.ok)throw new Error('http '+r.status);return r.arrayBuffer().then(function(b){
+    if(!r.ok)throw new Error('http '+r.status);return corps(r).then(function(b){
       if(b.byteLength<2e5||new TextDecoder().decode(new Uint8Array(b,b.byteLength-300)).indexOf('</html>')<0)throw new Error('page incomplète');
       return new Response(b,{status:200,headers:{'content-type':'text/html; charset=utf-8','x-ct':b.byteLength+'-'+hache(b)}});});})
   .then(function(r){prise=null;return r;},function(e){prise=null;throw e;}));}
@@ -34,17 +37,29 @@ function range(res){var copie=res.clone();return res.clone().text().then(functio
         .then(function(){return caches.open(SHELL);}).then(function(s){return s.put(PAGE,copie);})
         .then(function(){return c.keys();}).then(function(K){return Promise.all(K.filter(function(q){var u=new URL(q.url);return /\/nocta\//.test(u.pathname)&&u.searchParams.has('v')&&u.searchParams.get('v')!==v;}).map(function(q){return c.delete(q);}));});});});}
 function gardee(){return caches.open(SHELL).then(function(c){return c.match(PAGE);});}
-function page(e,req){return gardee().then(function(copie){
-    function nouvelle(){return prends().then(function(r){e.waitUntil(range(r).catch(function(){}));return r.clone();});}
-    if(!copie)return nouvelle().catch(function(){return fetch(req);}).catch(function(){return new Response('',{status:504,statusText:'offline'});});
-    if(self.navigator.onLine===false)return copie;
-    return limite(enLigne(),6000).then(function(v){return v===copie.headers.get('x-ct')?copie:limite(nouvelle(),30000);}).catch(function(){return copie;});});}
+/* Une nouvelle version à prendre (22/12/2026) : avant, l'écran restait vide pendant tout le téléchargement. Maintenant, un petit écran arrive tout de suite,
+   sa barre avance pour de vrai, puis l'appli s'ouvre. Si ça ne vient pas, la copie de l'appareil s'ouvre à la place. */
+var ATTENTE='<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#181124"><title>Mon Ciné Tracker ✦</title><style>html,body{height:100%;margin:0;background:#181124}body{display:grid;place-content:center;justify-items:center;gap:16px;color:#fff;font:700 clamp(24px,3.4vw,38px)/1.1 Fredoka,"Segoe UI",system-ui,sans-serif}img{width:84px;height:84px;border-radius:22px}i{width:190px;height:5px;border-radius:9px;background:#ffffff22;overflow:hidden}i b{display:block;height:100%;border-radius:9px;background:#ff4d6d;transform:scaleX(.03);transform-origin:0 0;transition:transform .3s}small{font:500 14px system-ui,sans-serif;opacity:.7}</style></head><body><img src="icon-192.png" alt=""><span>Mon Ciné Tracker</span><i><b id="p"></b></i><small>Je prends la dernière version…</small>';
+function attente(e,taille){var enc=new TextEncoder(),C,vu=0;function dit(t){try{C.enqueue(enc.encode(t));}catch(_){}}
+  var flux=new ReadableStream({start:function(c){C=c;dit(ATTENTE);}});
+  suivi=function(n){var k=taille?Math.min(99,Math.floor(n/taille*100)):0;if(k>=vu+4){vu=k;dit('<style>#p{transform:scaleX('+(k/100)+')!important}</style>');}};
+  e.waitUntil(limite(prends(),45000).then(function(r){fraiche=r.clone();fraicheT=Date.now();e.waitUntil(range(r).catch(function(){}));},function(){sure=Date.now()+20000;})
+    .then(function(){suivi=null;dit('<style>#p{transform:none!important}</style><script>location.reload()</scr'+'ipt></body></html>');try{C.close();}catch(_){}}));
+  return new Response(flux,{status:200,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}});}
+function page(e,req){
+  if(fraiche){var f=fraiche;fraiche=null;if(Date.now()-fraicheT<30000)return Promise.resolve(f);}   /* elle vient d'arriver : donnée une fois */
+  return gardee().then(function(copie){
+    if(!copie)return prends().then(function(r){e.waitUntil(range(r).catch(function(){}));return r.clone();}).catch(function(){return fetch(req);}).catch(function(){return new Response('',{status:504,statusText:'offline'});});
+    if(self.navigator.onLine===false||Date.now()<sure)return copie;
+    return limite(enLigne(),2500).then(function(v){return v===copie.headers.get('x-ct')?copie:attente(e,parseInt(v,10));}).catch(function(){return copie;});});}
 /* l'appli déjà ouverte demande la nouvelle version : elle est prise en arrière-plan, et s'ouvrira d'un coup */
 self.addEventListener('message',function(e){var p=e.ports&&e.ports[0];if(!e.data||e.data.ct!=='maj')return;
   e.waitUntil(Promise.all([enLigne(),gardee()]).then(function(a){if(a[1]&&a[1].headers.get('x-ct')===a[0])return;return prends().then(range);}).catch(function(){}).then(function(){if(p)p.postMessage(1);}));});
 
 self.addEventListener('install',function(e){
-  e.waitUntil(prends().then(range).then(function(){return caches.open(SHELL);}).then(function(c){return c.addAll(['./manifest.webmanifest','./icon-192.png','./icon-512.png']);}).then(function(){return self.skipWaiting();}));
+  /* Chrome demande sinon la page entière au site en même temps qu'il réveille ce fichier : pour rien, la copie suffit */
+  try{if(e.addRoutes)e.waitUntil(Promise.resolve(e.addRoutes({condition:{requestMode:'navigate'},source:'fetch-event'})).catch(function(){}));}catch(_){}
+  e.waitUntil(Promise.all([enLigne().catch(function(){return '';}),gardee()]).then(function(a){if(a[1]&&a[0]&&a[1].headers.get('x-ct')===a[0])return;return prends().then(range);}).then(function(){return caches.open(SHELL);}).then(function(c){return c.addAll(['./manifest.webmanifest','./icon-192.png','./icon-512.png']);}).then(function(){return self.skipWaiting();}));
 });
 /* les vieilles copies du site sont supprimées, et une appli encore ouverte sur l'ancienne version passe toute seule à la nouvelle */
 function repond(c){return new Promise(function(ok){var m=new MessageChannel();m.port1.onmessage=function(){ok(true);};setTimeout(function(){ok(false);},4000);c.postMessage({ct:'la'},[m.port2]);});}

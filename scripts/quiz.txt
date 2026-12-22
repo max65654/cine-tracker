@@ -254,3 +254,211 @@
 3 | Avec qui la mère de Kevin finit-elle le voyage ? | Un groupe de polka | Un routier | Une équipe de hockey | Un prêtre | Dans leur camionnette de location, toute la nuit.
 3 | Qui sauve Kevin dans Central Park ? | La dame aux pigeons | Un policier à cheval | Le portier de l’hôtel | Le patron du magasin de jouets | Elle couvre les voleurs de graines.
 3 | Que lui offre le patron du magasin de jouets ? | Deux tourterelles | Une boule à neige | Un train | Un ours en peluche | Il doit en donner une à quelqu’un de très spécial.
+== Stranger Things | tv_66732
+1 | Quel est le plat préféré d’Onze ? | Les gaufres | La pizza | Le poulet frit | Les frites | Elle en vole même dans une supérette, les yeux dans les yeux avec le vendeur.
+1 | À quel jeu jouent les garçons dans le sous-sol de Mike ? | Donjons et Dragons | Le Monopoly | Les échecs | Le Risk | Leurs monstres portent tous le nom d’un monstre du jeu.
+1 | Que se passe-t-il quand Onze utilise ses pouvoirs ? | Elle saigne du nez | Ses yeux deviennent rouges | Ses cheveux se dressent | Elle s’endort | Elle s’essuie toujours d’un revers de main.
+1 | Avec quoi Joyce lit-elle les messages de Will, lettre par lettre ? | Des guirlandes lumineuses | Un miroir | Une vieille radio | Un jeu de cartes | Elle peint tout l’alphabet sur le mur du salon.
+1 | Comment s’appelle le monde parallèle ? | Le Monde à l’envers | Le Monde d’en bas | La Zone noire | L’Autre Côté | La même ville, en plus sombre, plus froid et plein de racines.
+2 | Quelle chanson sauve Max de Vecna ? | « Running Up That Hill » | « Material Girl » | « Every Breath You Take » | « Should I Stay or Should I Go » | Ses amis lui mettent la cassette de Kate Bush dans les oreilles juste à temps.
+2 | Quel nom Dustin donne-t-il à la bestiole trouvée dans sa poubelle ? | D’Artagnan | Gizmo | Yoda | Aramis | « Dart » pour les intimes, jusqu’à ce qu’il mange le chat.
+2 | Que vendent Steve et Robin au centre commercial ? | Des glaces | Des disques | Des pizzas | Des baskets | En costume de marin, chez Scoops Ahoy.
+2 | Que joue Eddie pour attirer les chauves-souris ? | Un solo de guitare | De la batterie | De la trompette | Une cassette de Noël | « Master of Puppets », debout sur le toit de sa caravane.
+2 | Quel travail d’été fait Billy dans la saison 3 ? | Maître-nageur | Livreur | Mécanicien | Serveur | Toutes les mamans de la piscine le surveillent de près.
+3 | Qui était Vecna avant de devenir un monstre ? | Le numéro 001 du laboratoire | Le frère du docteur Brenner | Un soldat russe | Un ami d’Eddie | C’est Onze qui l’a envoyé de l’autre côté.
+3 | Quelle chanson Dustin et Suzie chantent-ils par radio en pleine urgence ? | « L’Histoire sans fin » | « Ghostbusters » | « Africa » | « Time After Time » | Elle refuse de donner le code tant qu’il ne chante pas.
+3 | Qu’est-ce qui met Joyce sur la piste dans la saison 3 ? | Ses aimants tombent du frigo | Le téléphone reste muet | Des corbeaux meurent | Sa montre tourne à l’envers | Une énorme machine tourne en secret sous la ville.
+3 | Que cachent les Russes sous le centre commercial ? | Une machine pour ouvrir la porte du Monde à l’envers | Un missile | Une prison | Un sous-marin | On y descend par un ascenseur géant caché dans une réserve.
+3 | Que Hopper laisse-t-il dans une boîte dans la forêt à la fin de la première saison ? | Des gaufres | Un talkie-walkie | Une lettre | Un blouson | Il a bien deviné qui viendrait les chercher.
+== Breaking Bad | tv_1396
+1 | Quelle matière enseigne Walter White ? | La chimie | Les maths | L’histoire | La biologie | Jesse a été son élève, et pas le meilleur.
+1 | De quelle couleur est la drogue qui le rend célèbre ? | Bleue | Verte | Rose | Jaune | Elle est aussi la plus pure du marché.
+1 | Quel nom se donne Walter dans le milieu ? | Heisenberg | Einstein | Oppenheimer | Newton | « Dis mon nom. »
+1 | Où Walt et Jesse font-ils leurs débuts ? | Dans un camping-car | Dans une cave | Dans une école | Dans une usine | Au milieu du désert, à l’abri des regards.
+1 | Que vend le restaurant de Gus Fring ? | Du poulet frit | Des pizzas | Des tacos | Des steaks | Los Pollos Hermanos, une affaire en or.
+2 | Que collectionne Hank ? | Des minéraux | Des timbres | Des pièces | Des casquettes | Et surtout, ne dis jamais que ce sont des cailloux.
+2 | Comment Gus Fring meurt-il ? | Dans une explosion | D’une balle | Empoisonné | Noyé | Il a encore le temps de rajuster sa cravate en sortant.
+2 | Qu’est-ce qui traverse le plafond de Jesse ? | Une baignoire rongée par l’acide | Un aquarium | Une machine à laver | Un chauffe-eau | Walt avait pourtant demandé un bac en plastique.
+2 | Qu’est-ce qui obsède Walt pendant tout un épisode, dans le laboratoire ? | Une mouche | Une fuite d’eau | Une tache | Un bruit de moteur | Il passe la nuit à la chasser avec Jesse.
+2 | Où finit la pizza que Walt lance de colère ? | Sur le toit de la maison | Dans la piscine | Sur sa voiture | Dans un arbre | Entière, et du premier coup.
+3 | Avec quoi Hector Salamanca répond-il aux questions ? | Une petite sonnette | Un sifflet | Une ardoise | Un klaxon | Elle est fixée à son fauteuil roulant.
+3 | Quel livre fait tout comprendre à Hank ? | Des poèmes de Walt Whitman | Une bible | Un manuel de chimie | Un roman policier | Il l’ouvre aux toilettes, et tombe sur la dédicace.
+3 | Que vole l’équipe dans un train ? | De la méthylamine | De l’argent | De l’or | Des armes | Ils remplacent le liquide par de l’eau pour que personne ne remarque rien.
+3 | Qu’est-ce que Walt cache dans le coffre de sa voiture à la toute fin ? | Une mitrailleuse sur un bras motorisé | Une bombe | Un lance-flammes | Un fusil de chasse | Il la déclenche avec la clé de la voiture.
+3 | Quelle est la couleur préférée de Marie ? | Le violet | Le vert | Le rouge | L’orange | Vêtements, murs, vaisselle : tout y passe.
+== Game of Thrones | tv_1399
+1 | Quelle est la devise des Stark ? | « L’hiver vient » | « Feu et sang » | « Entends-moi rugir » | « Ce qui est mort ne saurait mourir » | Chez eux, même en été, il neige.
+1 | En quoi est fait le Trône de fer ? | En épées fondues | En os de dragon | En or | En pierre noire | Les épées des ennemis vaincus, et on s’y coupe encore.
+1 | Que Daenerys fait-elle éclore dans le bûcher ? | Trois dragons | Deux loups | Un phénix | Cinq serpents | Elle en ressort sans une brûlure.
+1 | Quel animal reçoit chaque enfant Stark au début ? | Un louveteau | Un faucon | Un poulain | Un chien de chasse | Des bébés loups géants, un pour chacun, même pour Jon.
+1 | Quel est le seul mot que dit Hodor ? | « Hodor » | « Bran » | « Hiver » | « Non » | Il arrive quand même à tout faire comprendre.
+2 | Que fait Jaime quand Bran le surprend avec Cersei ? | Il le pousse par la fenêtre | Il lui offre de l’or | Il l’emmène à la capitale | Il le fait jurer de se taire | Toute l’histoire part de là.
+2 | Comment meurt Joffrey ? | Empoisonné à son mariage | D’une flèche | En tombant de cheval | Étouffé dans son lit | Et Tyrion est accusé tout de suite.
+2 | Que perd Jaime Lannister ? | Sa main droite | Un œil | Une jambe | Sa langue | La main de l’épée, bien sûr.
+2 | Qui tue le Roi de la Nuit ? | Arya | Jon | Daenerys | Bran | Elle lâche son poignard d’une main et le rattrape de l’autre.
+2 | Comment meurt Viserys, le frère de Daenerys ? | Couronné d’or fondu | Noyé | Brûlé par un dragon | Poignardé dans son sommeil | Il réclamait sa couronne : on la lui a donnée.
+3 | D’où vient le nom de Hodor ? | D’un ordre : bloquer la porte | D’un vieux roi | De son village | D’une chanson | « Hold the door » en version originale, répété jusqu’à devenir « Hodor ».
+3 | Comment s’appelle l’épée d’Arya ? | Aiguille | Glace | Grand-Griffe | Féale | Un cadeau de Jon, parce qu’elle est fine comme elle.
+3 | Quel dragon passe du côté du Roi de la Nuit ? | Viserion | Drogon | Rhaegal | Balerion | Touché par une lance de glace, il se relève avec les yeux bleus.
+3 | Que Cersei fait-elle exploser au feu grégeois ? | Le Grand Septuaire | Le port | Le Donjon Rouge | Les écuries royales | Elle regarde de loin, un verre de vin à la main.
+3 | Qui a vraiment empoisonné Jon Arryn ? | Sa femme Lysa | Cersei | Jaime | Varys | Sur une idée de Littlefinger.
+== Friends | tv_1668
+1 | Comment s’appelle le café où ils passent leurs journées ? | Le Central Perk | Le Monk’s | Le MacLaren’s | Le Café Manhattan | Et le canapé orange est presque toujours libre pour eux.
+1 | Quel est le métier de Ross ? | Paléontologue | Dentiste | Avocat | Pilote | Il peut parler de dinosaures pendant des heures.
+1 | Quel animal a Ross au début de la série ? | Un singe | Un furet | Un perroquet | Un iguane | Marcel, qui finit par tourner dans un film.
+1 | De quoi parle la chanson la plus célèbre de Phoebe ? | D’un chat qui sent mauvais | D’un chien perdu | D’un pigeon amoureux | D’un train de nuit | « Smelly Cat » en version originale.
+1 | Dans quelle tenue Rachel débarque-t-elle au café dans le tout premier épisode ? | En robe de mariée | En pyjama | En tenue de ski | En survêtement | Elle vient de s’enfuir de son propre mariage.
+2 | Quelle excuse Ross répète-t-il pendant des années après avoir trompé Rachel ? | Qu’ils faisaient une pause | Qu’il avait trop bu | Qu’il l’avait prise pour une autre | Qu’elle avait commencé | La dispute la plus longue de la télé.
+2 | Quel ordre Ross hurle-t-il en montant un canapé dans l’escalier ? | « Pivotez ! » | « Poussez ! » | « Soulevez ! » | « Reculez ! » | Le canapé finit coupé en deux.
+2 | Que Monica se met-elle sur la tête pour faire rire Chandler ? | Une dinde | Une citrouille | Un abat-jour | Une marmite | Avec des lunettes de soleil, et il lui dit « je t’aime » pour la première fois.
+2 | Pour qui Phoebe porte-t-elle des bébés ? | Pour son frère | Pour sa sœur jumelle | Pour Monica | Pour une cliente | Et ils sont trois d’un coup.
+2 | Dans quelle ville Monica et Chandler se retrouvent-ils ensemble pour la première fois ? | Londres | Las Vegas | Paris | Miami | Au mariage de Ross, pendant que tout le monde dort.
+3 | Quels animaux Joey et Chandler gardent-ils dans leur appartement ? | Un poussin et un canard | Deux hamsters | Un lapin et une tortue | Un chaton et un poisson | Le poussin devient vite un coq, et réveille tout l’immeuble.
+3 | Comment Joey se venge-t-il de Chandler, qui a caché ses caleçons ? | Il enfile tous ses vêtements d’un coup | Il vend son fauteuil | Il repeint sa chambre | Il jette ses chaussures | Et il fait sa gym avec.
+3 | Que met Rachel par erreur dans son dessert de Thanksgiving ? | De la viande hachée | De la moutarde | Du sel | Du fromage de chèvre | Deux pages du livre de recettes étaient collées.
+3 | Quel médecin Joey joue-t-il dans un feuilleton ? | Drake Ramoray | Steve Monroe | Victor Lane | Alan Baxter | Il tombe dans une cage d’ascenseur… puis revient.
+3 | Qu’est-ce qui brille dans le noir pendant un rendez-vous de Ross ? | Ses dents | Sa chemise | Ses cheveux | Sa montre | Il les avait blanchies beaucoup trop longtemps.
+== Squid Game | tv_93405
+1 | Quel est le premier jeu ? | Un, deux, trois, soleil | Les billes | Le tir à la corde | La marelle | La grande poupée tourne la tête, et gare à celui qui bouge.
+1 | Qu’arrive-t-il à ceux qui perdent ? | Ils sont abattus | Ils rentrent chez eux | Ils deviennent gardes | Ils paient le double | Personne ne les avait prévenus au premier jeu.
+1 | De quelle couleur est la tenue des gardes ? | Rose | Bleue | Noire | Jaune | Avec un masque noir pour ne jamais montrer leur visage.
+1 | Que voit-on sur les masques des gardes ? | Un rond, un triangle ou un carré | Un cœur, un pique ou un trèfle | Des numéros | Des têtes d’animaux | Le carré commande, le triangle porte l’arme, le rond travaille.
+1 | Dans quoi tombe l’argent de la cagnotte ? | Une énorme tirelire cochon | Un coffre-fort | Une fontaine | Un grand filet | Elle pend juste au-dessus des lits.
+2 | Quelle forme Gi-hun doit-il découper dans le biscuit au sucre ? | Un parapluie | Une étoile | Un rond | Un triangle | La plus difficile de toutes.
+2 | Comment Gi-hun s’en sort-il avec son biscuit ? | En le léchant | En le chauffant au briquet | En le cassant d’un coup sec | En l’échangeant | La chaleur et la langue font fondre le sucre.
+2 | À quoi jouent-ils deux par deux, avec un seul survivant ? | Aux billes | Aux cartes | Aux dés | Au bras de fer | Chacun avait choisi la personne en qui il avait confiance.
+2 | Que risque Gi-hun à chaque fois qu’il perd contre le recruteur du métro ? | Une gifle | Une amende | Un gage | Un coup de pied | Et il continue, rouge jusqu’aux oreilles.
+2 | Quel numéro porte Gi-hun ? | 456 | 218 | 067 | 101 | C’est aussi le nombre de joueurs.
+3 | Qui a créé les jeux ? | Le vieux monsieur au numéro 001 | Le chef masqué | Le recruteur du métro | Un client américain | Il voulait s’amuser une dernière fois.
+3 | Qui est le chef masqué pour le policier infiltré ? | Son frère | Son père | Son ancien patron | Son cousin | Il le cherchait depuis le début.
+3 | Quelle ruse les sauve au tir à la corde ? | Trois pas en avant d’un coup | Mouiller la corde | S’attacher à un poteau | Enlever leurs chaussures | Les autres perdent l’équilibre, surpris.
+3 | De quelle couleur Gi-hun se teint-il les cheveux à la fin de la première saison ? | En rouge | En blond | En bleu | En vert | Et il fait demi-tour juste avant de monter dans l’avion.
+3 | À quoi ressemblent les cercueils ? | À des cadeaux avec un nœud | À des caisses de fruits | À des lits d’enfant | À des valises | Noirs, avec un gros ruban rose.
+== Mercredi | tv_119051
+1 | Comment s’appelle l’école de Mercredi ? | Nevermore | Ravenmoor | Blackwood | Hawthorne | Ses parents s’y sont rencontrés.
+1 | De quelle couleur s’habille-t-elle ? | En noir | En violet | En rouge | En vert | Elle se dit allergique aux couleurs.
+1 | Qui la suit partout à l’école pour l’aider ? | La Chose, une main toute seule | Une chauve-souris | Un corbeau | Un majordome | Ses parents l’avaient envoyée pour la surveiller.
+1 | De quel instrument joue-t-elle ? | Du violoncelle | Du piano | De la harpe | De l’orgue | Sur le balcon, en pleine nuit.
+1 | Qu’est censée devenir Enid, sa colocataire ? | Une louve-garou | Une vampire | Une sirène | Une gorgone | Il lui faut toute la première saison pour y arriver.
+2 | Que jette-t-elle dans la piscine pour venger son frère ? | Des piranhas | Des méduses | Des anguilles | Du savon | C’est comme ça qu’elle se fait renvoyer de son ancien lycée.
+2 | Que fait-elle une heure par jour, sans exception ? | Elle écrit son roman | Elle dresse des corbeaux | Elle dort dans un cercueil | Elle nettoie sa guillotine | À la machine à écrire, et sans être dérangée.
+2 | Que lui arrive-t-il quand elle touche certaines personnes ? | Elle a des visions | Elle les endort | Elle devient invisible | Elle perd la voix | Sa tête part d’un coup en arrière.
+2 | Où travaille Tyler ? | Dans un café | Dans une librairie | Dans un garage | Dans un cinéma | Elle répare sa machine à expresso dès leur rencontre.
+2 | Qu’est-ce qui tombe du plafond pendant le bal ? | De la peinture rouge | De la neige | Des chauves-souris | Des plumes noires | Elle est déçue : ce n’est même pas du vrai sang.
+3 | Qui est le monstre de la première saison ? | Tyler | Xavier | Eugene | Ajax | Elle s’en rend compte en l’embrassant.
+3 | Qui le commandait en secret ? | Mme Thornhill, la prof de botanique | La directrice Weems | Le shérif | La psychologue | Ses bottes rouges l’ont trahie.
+3 | Quel geste ouvre le passage secret de la statue ? | Claquer deux fois des doigts | Frapper trois fois | Souffler une bougie | Tirer un livre | Un clin d’œil au générique de La Famille Addams.
+3 | De quoi s’occupe Eugene à l’école ? | Des abeilles | Des serpents | Des corbeaux | Des plantes carnivores | Mercredi devient le deuxième membre de son club.
+3 | Quelle épreuve gagne-t-elle avec l’équipe d’Enid ? | Une course de bateaux | Un tournoi d’escrime | Un concours de chant | Une course de balais | Elles rament déguisées en chats noirs.
+== La Casa de Papel | tv_71446
+1 | Le masque des braqueurs représente quel peintre ? | Salvador Dalí | Pablo Picasso | Joan Miró | Francisco de Goya | Avec ses moustaches pointées vers le ciel.
+1 | Que sont les surnoms des braqueurs ? | Des noms de villes | Des planètes | Des fleurs | Des chiffres | Interdiction de donner son vrai nom.
+1 | De quelle couleur sont leurs combinaisons ? | Rouges | Noires | Orange | Bleues | Les otages portent les mêmes, pour tromper la police.
+1 | Quelle chanson italienne chantent-ils ensemble ? | « Bella ciao » | « Volare » | « Ti amo » | « Azzurro » | Le Professeur l’a apprise de son grand-père.
+1 | Comment appelle-t-on le cerveau de la bande ? | Le Professeur | Le Patron | Le Maestro | Le Général | Il remonte toujours ses lunettes du bout du doigt.
+2 | Que font-ils dans la Fabrique de la monnaie ? | Ils impriment leurs propres billets | Ils vident le coffre | Ils brûlent les réserves | Ils effacent des dettes | Comme ça, techniquement, ils ne volent personne.
+2 | Que vont-ils chercher à la Banque d’Espagne ? | De l’or | Des diamants | Des tableaux | Des billets | La réserve est noyée dès qu’on y touche.
+2 | Qui raconte l’histoire ? | Tokyo | Rio | Nairobi | Denver | Sa voix nous accompagne depuis la toute première scène.
+2 | Quel nom prend l’inspectrice Raquel en rejoignant la bande ? | Lisbonne | Madrid | Rome | Athènes | Elle était pourtant chargée de les arrêter.
+2 | Que plie le Professeur quand il réfléchit ? | Du papier, en origami | Des serviettes | Du fil de fer | Des cartes à jouer | De petites figures, même en plein braquage.
+3 | Quel lien unit le Professeur et Berlin ? | Ils sont frères | Ils sont cousins | Ils sont père et fils | Ils étaient voisins | Peu de gens de la bande le savent.
+3 | Comment le Professeur fait-il pleuvoir des billets sur Madrid ? | Avec des dirigeables | Avec un hélicoptère | Du haut d’une tour | Avec un canon | Toute la ville descend dans la rue, et la police est débordée.
+3 | En quoi l’or est-il fondu pour sortir de la banque ? | En petits grains | En fils | En statuettes | En pièces | Il voyage ensuite dans des tuyaux.
+3 | Comment la police attire-t-elle Nairobi à la fenêtre ? | En faisant venir son fils | En jouant de la musique | En coupant le courant | Avec une fausse lettre | Et un tireur attendait en face.
+3 | Qui est Moscou pour Denver ? | Son père | Son oncle | Son parrain | Son frère | Il l’a embarqué pour le sortir d’une histoire de dettes.
+== Hunger Games | movie_70160 movie_101299 movie_131631 movie_131634
+1 | Pourquoi Katniss part-elle aux Jeux ? | Elle prend la place de sa petite sœur | Elle est tirée au sort | Elle a volé du pain | Elle veut la récompense | « Je suis volontaire ! »
+1 | Quelle est l’arme de Katniss ? | L’arc | La lance | Le trident | Le fouet | Elle chassait en cachette pour nourrir sa famille.
+1 | Quel oiseau porte-t-elle en broche ? | Un geai moqueur | Un aigle | Un corbeau | Une colombe | Il devient le symbole de la révolte.
+1 | De quel district viennent Katniss et Peeta ? | Le 12 | Le 1 | Le 7 | Le 11 | Celui des mines de charbon.
+1 | Que fabrique la famille de Peeta ? | Du pain | Des vêtements | Des bougies | Du savon | Un pain brûlé, lancé sous la pluie, a sauvé Katniss.
+2 | Que fait-elle tomber sur ses ennemis endormis au pied de son arbre ? | Un nid de guêpes | Une branche en feu | Un filet | Des pierres | C’est la petite Rue qui le lui montre du doigt.
+2 | Comment Katniss et Peeta forcent-ils le Capitole à garder deux gagnants ? | Ils menacent d’avaler des baies empoisonnées | Ils refusent de bouger | Ils cassent les caméras | Ils s’enfuient dans la forêt | Le président ne le leur pardonnera jamais.
+2 | En quoi Peeta blessé se camoufle-t-il au bord de la rivière ? | En rocher | En tronc d’arbre | En tas de feuilles | En buisson | Décorer des gâteaux, ça sert.
+2 | À quoi ressemble l’arène de L’Embrasement, vue d’en haut ? | À une horloge | À une étoile | À une spirale | À un damier | Un danger différent à chaque heure.
+2 | En quoi se transforme la robe de mariée de Katniss ? | En geai moqueur | En armure | En robe de flammes bleues | En robe d’eau | Cinna le paie très cher.
+3 | Qui Katniss tue-t-elle à la place du président Snow ? | La présidente Coin | Plutarch | Effie | Le général du district 2 | Elle avait compris que rien n’allait changer.
+3 | Quelle note obtient-elle devant les juges la première fois ? | 11 sur 12 | 8 sur 12 | 5 sur 12 | 12 sur 12 | Elle avait tiré dans la pomme de leur cochon rôti.
+3 | Que fait Johanna Mason dans l’ascenseur ? | Elle enlève sa robe | Elle casse le miroir | Elle sort une hache | Elle fond en larmes | Peeta et Haymitch apprécient, Katniss beaucoup moins.
+3 | Que contient le premier parachute envoyé à Katniss ? | Une crème contre les brûlures | Du pain | De l’eau | Un couteau | Haymitch s’est enfin mis au travail.
+3 | Avec quoi couvre-t-elle le corps de Rue ? | Des fleurs | Sa veste | Des feuilles mortes | Du sable | Puis elle lève trois doigts vers la caméra.
+== Intouchables | movie_77338
+1 | Quel sport a coûté ses jambes à Philippe ? | Le parapente | La moto | Le ski | L’équitation | Et il n’a qu’une envie : y retourner.
+1 | Pourquoi Driss vient-il à l’entretien au début ? | Pour une signature, et toucher le chômage | Pour voler un tableau | Pour accompagner un ami | Parce que sa mère l’a inscrit | Il n’avait aucune envie d’être pris.
+1 | Comment finit la blague « Pas de bras… » ? | « … pas de chocolat » | « … pas de bonbon » | « … pas de dessert » | « … pas de câlin » | Philippe met un moment à en rire.
+1 | Sur quel groupe Driss fait-il danser tout le monde à l’anniversaire ? | Earth, Wind & Fire | Abba | Queen | Daft Punk | Après un très long concert de musique classique.
+1 | Quel objet précieux Driss glisse-t-il dans sa poche au début ? | Un œuf de Fabergé | Une montre | Une bague | Une statuette | Philippe y tenait énormément.
+2 | Dans quelle voiture roulent-ils à fond la nuit ? | Une Maserati | Une Ferrari | Une Porsche | Une Jaguar | Elle dormait sous une bâche, dans la cour.
+2 | Comment se débarrassent-ils de la police ? | Philippe fait semblant d’avoir une crise | Driss accélère | Ils se cachent dans un parking | Ils paient l’amende | Les policiers les escortent même jusqu’à l’hôpital.
+2 | Que devient le tableau peint par Driss ? | Il est vendu 11 000 euros | Il finit à la poubelle | Il est exposé au musée | Il est volé | Philippe l’a fait passer pour un grand talent inconnu.
+2 | Comment Philippe garde-t-il le contact avec Éléonore ? | Par lettres | Par téléphone | Par vidéo | Par sa fille | Driss trouve ça beaucoup trop lent, et il l’appelle.
+2 | Que verse Driss sur la jambe de Philippe, pour voir ? | De l’eau bouillante | Des glaçons | De la peinture | Du vinaigre | Il n’en revient pas : Philippe ne sent rien.
+3 | Qu’est-ce qui fait hurler de rire Driss à l’opéra ? | Un arbre qui chante | Une perruque qui tombe | Un spectateur qui ronfle | Le chapeau du chef | Quatre heures de spectacle, en allemand.
+3 | Que fait Driss en rasant Philippe ? | Il lui essaie toutes sortes de moustaches | Il s’endort | Il lui coupe les cheveux | Il lui met du parfum | Certaines ne le font pas rire du tout.
+3 | Que Driss rapporte-t-il à Philippe à la fin ? | L’œuf de Fabergé | Les clés de la voiture | Un chèque | Une cassette | Il l’avait cherché partout.
+3 | Que fait Driss au voisin toujours mal garé ? | Il le sort de sa voiture pour lui faire lire le panneau | Il lui crève un pneu | Il appelle la fourrière | Il le bloque toute la nuit | Le lendemain, la place est libre.
+3 | Qui arrive au restaurant dans la dernière scène ? | Éléonore | La fille de Philippe | Le médecin | Le notaire | Driss a tout organisé dans son dos.
+== La Reine des neiges | movie_109445 movie_330457
+1 | De quoi rêve Olaf, le bonhomme de neige ? | De l’été | D’un nouveau nez | D’un château | D’un traîneau | Il ne sait pas bien ce que la chaleur fait à la neige…
+1 | Comment s’appelle le renne de Kristoff ? | Sven | Oaken | Bulda | Grand Pabbie | Kristoff parle pour lui, avec une autre voix.
+1 | Que vend Kristoff ? | De la glace | Du poisson | Des traîneaux | Du bois | En plein hiver éternel, c’est mal tombé.
+1 | Que construit Elsa en chantant « Libérée, délivrée » ? | Un palais de glace | Un village de neige | Un bateau gelé | Une armée de flocons | Tout en haut de la montagne, loin de tout le monde.
+1 | Que propose Anna à sa sœur à travers la porte ? | De faire un bonhomme de neige | De s’enfuir | D’aller au bal | De patiner sur le lac | Et la porte reste fermée pendant des années.
+2 | Que porte Elsa pour cacher ses pouvoirs ? | Des gants | Une cape | Un collier | Un voile | Anna lui en arrache un en plein bal, et tout s’emballe.
+2 | Chez qui Kristoff emmène-t-il Anna pour la soigner ? | Chez les trolls | Chez une sorcière | Chez un médecin du port | Chez les moines | Ils croient d’abord qu’il leur présente sa fiancée.
+2 | Qu’est-ce qui sauve Anna à la fin ? | Elle se jette devant Elsa pour la protéger | Un baiser de Hans | Un baiser de Kristoff | Une potion | Il fallait un geste d’amour, et c’était le sien.
+2 | Que veut vraiment Hans ? | Le trône d’Arendelle | Les pouvoirs d’Elsa | Se venger de son père | La glace du royaume | Il l’avoue à Anna au lieu de l’embrasser.
+2 | Que croquent Kristoff et Sven chacun leur tour ? | Une carotte | Une pomme | Un sucre d’orge | Un bout de pain | Le même bout, et ça ne gêne personne.
+3 | Combien de grands frères a Hans ? | Douze | Sept | Trois | Cinq | Certains ont fait comme s’il était invisible pendant deux ans.
+3 | Que propose Oaken en plus de sa boutique ? | Un sauna | Une auberge | Une patinoire | Un massage | Toute sa famille est dedans, et dit bonjour.
+3 | Quel surnom Olaf donne-t-il au géant de neige ? | Guimauve | Flocon | Glaçon | Boule de gomme | Il finit par essayer la couronne d’Elsa.
+3 | Dans le deuxième film, qu’est-ce qui fait souffrir la forêt enchantée ? | Un barrage | Un incendie | Une mine | Une malédiction de sorcière | Le cadeau du grand-père était un piège.
+3 | Dans le deuxième film, quel petit animal de feu Elsa apprivoise-t-elle ? | Une salamandre | Un renard | Un oiseau | Un papillon | Elle lui fait tomber des flocons sur la langue.
+== Coco | movie_354912
+1 | De quel instrument Miguel rêve-t-il de jouer ? | De la guitare | De la trompette | Du violon | De l’accordéon | Il a fabriqué la sienne en cachette, au grenier.
+1 | Qu’est-ce qui est interdit chez Miguel ? | La musique | Le chocolat | Les chiens | La télé | Depuis qu’un ancêtre est parti chanter et n’est jamais revenu.
+1 | Que fabrique toute la famille ? | Des chaussures | Du pain | Des guitares | Des bougies | Miguel doit prendre la suite, qu’il le veuille ou non.
+1 | Comment s’appelle le chien qui suit Miguel ? | Dante | Pepita | Chicharrón | Ernesto | Sa langue pend toujours du même côté.
+1 | Que faut-il pour qu’un mort puisse venir voir sa famille le soir de la fête ? | Sa photo sur l’autel | Une bougie allumée à minuit | Un billet | Une chanson | Celle de Hector n’est nulle part.
+2 | En quoi est fait le pont entre les deux mondes ? | En pétales de fleurs orange | En os | En papier découpé | En lumière bleue | Des œillets d’Inde, la fleur des morts au Mexique.
+2 | Que fait Miguel juste avant de se retrouver chez les morts ? | Il joue sur la guitare d’un tombeau | Il tombe dans un puits | Il mange une offrande | Il souffle une bougie | On ne vole pas un mort le soir de sa fête.
+2 | Qui est vraiment Hector ? | Le papa de Mamá Coco | Le frère d’Ernesto | Un ancien voisin | Un professeur de musique | Miguel s’était trompé d’ancêtre depuis le début.
+2 | Qu’arrive-t-il à un mort quand plus personne ne se souvient de lui ? | Il disparaît pour de bon | Il redevient vivant | Il se change en animal | Il perd la parole | Un ami de Hector s’efface sous nos yeux.
+2 | Quelle peintre célèbre Miguel croise-t-il chez les morts ? | Frida Kahlo | Mary Cassatt | Berthe Morisot | Georgia O’Keeffe | Elle prépare un spectacle très, très personnel.
+3 | Comment Ernesto de la Cruz est-il mort ? | Écrasé par une cloche | Empoisonné | En tombant de cheval | Noyé | En plein concert, devant tout le monde.
+3 | De quoi Hector croyait-il être mort ? | D’un chorizo avarié | D’une chute | D’un coup de froid | D’un accident de train | La vérité est dans un vieux film d’Ernesto.
+3 | À quoi ressemble Pepita, la guide de Mamá Imelda ? | À un grand félin ailé | À un dragon | À un aigle à deux têtes | À un serpent à plumes | Chez les vivants, ce n’est qu’un petit chat.
+3 | Avec quoi la grand-mère de Miguel chasse-t-elle un musicien ? | Une chaussure | Un balai | Une louche | Un parapluie | Dans cette famille, on a de quoi faire.
+3 | Comment Miguel passe-t-il inaperçu parmi les squelettes ? | Le visage maquillé en tête de mort | Sous un drap | Dans une malle | Avec un masque de carton | C’est Hector qui le maquille.
+== Ratatouille | movie_2062
+1 | Où Rémy se cache-t-il pour guider Linguini ? | Sous sa toque | Dans sa poche | Dans sa manche | Sous son tablier | Heureusement, elle laisse passer un peu de lumière.
+1 | Comment Rémy dirige-t-il les gestes de Linguini ? | En lui tirant les cheveux | En lui parlant à l’oreille | En lui tapant sur l’épaule | En sifflant | Ils s’entraînent longtemps, les yeux bandés.
+1 | Dans quelle ville se passe l’histoire ? | Paris | Lyon | Nice | Bruxelles | Rémy la découvre d’un coup, du haut d’un toit.
+1 | Quel plat sert-on au terrible critique à la fin ? | Une ratatouille | Une soupe | Un soufflé | Une omelette | Un plat de paysan, en fines rondelles.
+1 | Quel est le don de Rémy ? | Un odorat exceptionnel | Une force étonnante | Une mémoire parfaite | Une belle voix | Il reconnaît chaque ingrédient d’un plat.
+2 | À quoi la ratatouille fait-elle penser Anton Ego ? | Au plat de sa mère quand il était petit | À son premier restaurant | À un voyage en Italie | À son mariage | Il en laisse tomber son stylo.
+2 | Quel travail son père donne-t-il à Rémy ? | Renifler la nourriture pour repérer le poison | Monter la garde | Creuser les tunnels | Surveiller les petits | Avec un nez pareil, il espérait mieux.
+2 | Qui est en réalité Linguini ? | Le fils de Gusteau | Le neveu de Skinner | Un critique déguisé | Un voleur de recettes | Une lettre et un cheveu le prouvent.
+2 | Quelle phrase a rendu Gusteau célèbre ? | « Tout le monde peut cuisiner » | « Le goût avant tout » | « Un plat ne ment jamais » | « Le beurre sauve tout » | C’est aussi le titre de son livre.
+2 | Comment Linguini fait-il le service tout seul le dernier soir ? | En patins à roulettes | À vélo | Avec un chariot | En courant pieds nus | Pendant que des dizaines de rats cuisinent derrière.
+3 | Que veut vendre Skinner avec le visage de Gusteau ? | Des surgelés | Des casseroles | Des tabliers | Des bonbons | Avec un Gusteau déguisé autrement sur chaque boîte.
+3 | Que Rémy fait-il cuire sur un toit quand la foudre tombe ? | Un champignon au fromage | Un épi de maïs | Une brochette de fraises | Un œuf | Et le goût devient incroyable.
+3 | Quelle forme a la pièce où écrit Anton Ego ? | Un cercueil | Une assiette | Un piano | Une étoile | Sa machine à écrire a une tête de mort.
+3 | Sur quoi Rémy flotte-t-il dans les égouts en perdant sa famille ? | Le livre de Gusteau | Une casserole | Une boîte à chaussures | Une planche à pain | Il n’a pas voulu le lâcher.
+3 | Que montre son père à Rémy pour le mettre en garde contre les humains ? | Une vitrine de rats morts | Un chat endormi | Une affiche | Un fromage empoisonné | La boutique existe vraiment, à Paris.
+== Le Monde de Nemo | movie_12 movie_127380
+1 | De quoi souffre Dory ? | Elle oublie tout très vite | Elle a peur du noir | Elle nage de travers | Elle n’entend rien | Sauf une adresse, qu’elle n’oublie jamais.
+1 | Qu’a Nemo de différent ? | Une nageoire plus petite | Une rayure en moins | Un œil plus gros | Une queue abîmée | Son père l’appelle sa nageoire porte-bonheur.
+1 | Dans quoi vivent Nemo et son père ? | Une anémone | Une épave | Un coquillage | Une grotte | Il faut s’y frotter deux fois avant de sortir.
+1 | Où Nemo se retrouve-t-il enfermé ? | Dans l’aquarium d’un dentiste | Dans un restaurant | Dans un zoo | Dans un bateau | Avec vue sur le fauteuil et la fraise.
+1 | Que crient sans arrêt les mouettes ? | « À moi ! » | « Poisson ! » | « Par ici ! » | « Attrape ! » | Toutes en même temps, sans jamais se fatiguer.
+2 | Quelle langue Dory croit-elle parler ? | Le baleine | Le dauphin | Le requin | La tortue | Et ça finit par marcher.
+2 | Qu’a juré le requin Bruce ? | De ne plus manger de poisson | De ne plus nager la nuit | De ne plus mentir | De ne plus quitter son épave | Il tient jusqu’à la première goutte de sang.
+2 | Quelle adresse Dory répète-t-elle ? | P. Sherman, 42 Wallaby Way, Sydney | P. Fisher, 24 Koala Street, Perth | B. Sherman, 12 Ocean Road, Sydney | P. Sherman, 42 Opera Street, Melbourne | Elle était écrite sur le masque de plongée.
+2 | Avec qui Marin traverse-t-il l’océan dans le grand courant ? | Des tortues | Des dauphins | Des raies | Des baleines | Le chef a cent cinquante ans et se sent encore jeune.
+2 | Pourquoi les poissons ont-ils si peur de Darla ? | Elle secoue le sac jusqu’à tuer le poisson | Elle oublie de les nourrir | Elle les donne au chat | Elle vide l’aquarium | C’est la nièce du dentiste, et c’est bientôt son anniversaire.
+3 | Combien d’œufs reste-t-il après l’attaque du barracuda ? | Un seul | Deux | Trois | Dix | Marin lui promet que rien ne lui arrivera jamais.
+3 | Où finissent les poissons de l’aquarium après leur évasion ? | Dans le port, coincés dans leurs sacs | Dans l’évier | Dans une fontaine | Dans un verre d’eau | « Et maintenant ? »
+3 | Avec quoi Nemo bloque-t-il le filtre de l’aquarium ? | Un petit caillou | Une algue | Un coquillage | Une pièce | Il a fallu s’y reprendre à deux fois.
+3 | Grâce à quelle lumière Dory lit-elle l’adresse au fond de l’eau ? | Celle d’un poisson des profondeurs | Celle d’une méduse | Celle d’un sous-marin | Celle de la lune | Il voulait surtout les manger.
+3 | Comment les poissons échappent-ils au filet de pêche ? | En nageant tous vers le bas | En mordant les mailles | En faisant les morts | En sautant par-dessus bord | C’est l’idée de Nemo, apprise dans l’aquarium.
