@@ -148,7 +148,7 @@ export async function monter(hote, B) {
   if (!document.getElementById('nocta-fonts')) { const l = document.createElement('link'); l.id = 'nocta-fonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Archivo+Black&family=Bebas+Neue&family=Anton&display=swap'; document.head.appendChild(l); }
   /* la barre du haut : l'essentiel dedans, le reste dans « Plus » (demandé le 22/12/2026) ; en petit écran, Jeux et Sagas passent aussi dans « Plus » */
   const BARRE = [['accueil', 'Accueil'], ['series', 'Séries'], ['films', 'Films'], ['jeux', 'Jeux'], ['sagas', 'Sagas']], SERRE = [['jeux', 'Jeux', 'manette'], ['sagas', 'Sagas', 'pile']],
-    PLUS = [['making', 'Making of', 'making'], ['ceremonies', 'Cérémonies', 'coupe'], ['ma-liste', 'Ma liste', 'check'], ['hors-ligne', 'Téléchargements', 'dl'], ['nouveautes', 'Nouveautés', 'eclat'], ['animation', 'Animation', 'palette'], ['langues', 'Langues', 'globe']];
+    PLUS = [['making', 'Making of', 'making'], ['ceremonies', 'Cérémonies', 'coupe'], ['ma-liste', 'Ma liste', 'check'], ['mestops', 'Mes tops', 'coupe'], ['hors-ligne', 'Téléchargements', 'dl'], ['nouveautes', 'Nouveautés', 'eclat'], ['animation', 'Animation', 'palette'], ['langues', 'Langues', 'globe']];
   const quel = () => B.profs().find(p => p.on) || { id: 'moi', n: moi(), c: 0 };
   S.innerHTML = `<style>${css}</style><div id="app"><header id="nav">${guirlande(EPOQUE)}<a class="logo" data-go="accueil" role="button" tabindex="0" aria-label="Streamly, accueil" style="--lg:url(${LOGO})"><img src="${LOGO}" alt="Streamly" width="420" height="102" decoding="async"><i class="lu" aria-hidden="true"></i>${NOEL ? BONNET : ''}</a>
     <nav class="barre verre" id="tabs" aria-label="Menu"><i class="goutte" aria-hidden="true"></i>${BARRE.map(([k, n]) => `<a data-go="${k}" role="button" tabindex="0"${SERRE.some(x => x[0] === k) ? ' class="lrg"' : ''}>${n}</a>`).join('')}<button id="plus" aria-haspopup="true" aria-expanded="false">Plus ${I.tri}</button><button class="sbtn" id="sbtn" aria-label="Rechercher" title="Rechercher un film, une série…">${I.loupe}</button>
@@ -770,6 +770,7 @@ export async function monter(hote, B) {
   let pile = [];
   const retiens = () => { pile.push({ ou, q, tout, g: { ...genre }, y: hote.scrollTop, f: !modal.hidden && mT ? mT.id : '' }); if (pile.length > 30) pile.shift(); };
   function va(k, muet) {
+    if (k === 'mestops') { if (window.CineTops) window.CineTops.ouvre(); return; }   /* 🏆 par-dessus Streamly : classer, ou soirée en direct */
     if (k === 'accueil') pile = []; else if (!muet) retiens();
     if (!modal.hidden) ferme(); if (k !== 'recherche') { avant = k; if (qi.value) { qi.value = ''; q = ''; } } ou = k; montre();
   }
