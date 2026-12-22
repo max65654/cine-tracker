@@ -14,7 +14,7 @@ svg{width:1em;height:1em;fill:currentColor;flex:none}
 /* ---------- Navigation ---------- */
 #nav{position:fixed;inset:0 0 auto;z-index:40;height:var(--nav);display:flex;align-items:center;gap:clamp(10px,2vw,28px);padding:0 var(--gut);background:linear-gradient(#000c,#0000);transition:background .35s}
 #nav.solid{background:#0b0b0b}
-.logo{font:400 34px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.5px;color:var(--acc);flex:none}
+.logo{position:relative;font:400 34px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.5px;color:var(--acc);flex:none}
 .tabs{display:flex;gap:2px;align-items:center;flex:1;overflow:hidden}
 .tabs a{padding:7px 11px;border-radius:999px;font-size:14px;color:#e5e5e5;white-space:nowrap;transition:color .2s,background .2s}
 .tabs a:hover{color:#b3b3b3}
@@ -301,6 +301,12 @@ select.sel{appearance:none;background:#000 url("data:image/svg+xml,%3Csvg xmlns=
 .foot .code:hover{color:#fff}
 .foot .note{font-size:12px;margin-top:8px}
 
+/* ---------- 🎄 le mode Noël : rien que des déplacements, faits par la carte graphique ---------- */
+.bonnet{position:absolute;left:-10px;top:-16px;width:26px;transform:rotate(-17deg);pointer-events:none}
+#neige{position:fixed;inset:0;z-index:30;overflow:hidden;pointer-events:none;contain:strict;transition:opacity 1.2s}#neige.dort{opacity:0}#neige[hidden],#modal:not([hidden])~#neige{display:none}
+#neige i{position:absolute;top:0;border-radius:50%;background:#fff;animation:neige 12s linear infinite}
+@keyframes neige{0%{transform:translate3d(0,-3vh,0)}33%{transform:translate3d(var(--a),32vh,0)}66%{transform:translate3d(var(--b),68vh,0)}100%{transform:translate3d(0,103vh,0)}}
+@media (max-width:760px){#neige i:nth-child(n+17){display:none}.bonnet{left:-8px;top:-13px;width:22px}}@media (prefers-reduced-motion:reduce){#neige{display:none}}
 /* ---------- Une bande par thème : des dégradés fixes (rien qui bouge, rien de flou : ça ne coûte rien au défilement) ---------- */
 .pband{position:relative;margin-top:clamp(26px,3.4vw,46px);padding:clamp(44px,5.4vw,86px) 0;overflow:hidden;background:linear-gradient(var(--bg),transparent 18%,transparent 82%,var(--bg)),radial-gradient(60% 95% at 16% 50%,var(--b),transparent 72%),linear-gradient(100deg,var(--a) 20%,var(--bg))}
 .pbin{display:grid;grid-template-columns:minmax(260px,27%) minmax(0,1fr);align-items:center;gap:clamp(12px,2.4vw,40px);padding-left:var(--gut)}

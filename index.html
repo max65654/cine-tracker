@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="735c06de565f">
+<meta charset="UTF-8"><meta name="ct-version" content="3ae2045c924e">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
 <title>Mon Ciné Tracker ✦</title>
@@ -2254,6 +2254,15 @@ document.addEventListener('error',function(e){var t=e.target;if(!t||t.tagName!==
     +'@media (hover:none){html body{background-attachment:scroll!important}}';
   document.head.appendChild(st);
 })();</script>
+<script>/* ====== 🎄 Mode Noël (demandé le 22/12/2026), du 1er décembre au 2 janvier : un bonnet sur le logo, et quelques flocons à l'ouverture qui s'en vont tout seuls. Ensuite plus rien ne tourne. ====== */
+(function(){var d=new Date(),j=(d.getMonth()+1)*100+d.getDate();if(j>102&&j<1201)return;
+  document.head.insertAdjacentHTML('beforeend','<style>header .brand{position:relative}header .brand .bonnet{position:absolute;left:-.42em;top:-.5em;width:1.12em;transform:rotate(-17deg);pointer-events:none;z-index:1}'
+    +'#neige-tk{position:fixed;inset:0;z-index:60;overflow:hidden;pointer-events:none;contain:strict}#neige-tk i{position:absolute;top:0;border-radius:50%;background:#fff;box-shadow:0 0 2px #0003;transform:translate3d(0,-4vh,0);animation:neigeTk 11s linear 2}'
+    +'@keyframes neigeTk{0%{transform:translate3d(0,-4vh,0)}50%{transform:translate3d(var(--a),50vh,0)}100%{transform:translate3d(0,104vh,0)}}@media(prefers-reduced-motion:reduce){#neige-tk{display:none}}</style>');
+  document.addEventListener('DOMContentLoaded',function(){var b=document.querySelector('header .brand'),n=0;if(b)b.insertAdjacentHTML('beforeend','<svg class="bonnet" viewBox="0 0 64 52" aria-hidden="true"><path d="M9 39C11 18 25 4 42 7c12 2 18 13 16 26-1 4-7 4-8 0-1-6-4-10-9-10 5 5 8 9 8 16z" fill="#d81f2a"/><path d="M33 9C24 15 19 26 19 38h7c0-12 4-21 13-29z" fill="#fff" opacity=".18"/><circle cx="54" cy="35" r="7" fill="#fff"/><rect x="3" y="35" width="50" height="13" rx="6.5" fill="#fff"/><path d="M8 45c12 3 28 3 40 0" stroke="#c9d6e2" stroke-width="2" stroke-linecap="round" fill="none"/></svg>');
+    (function va(){var de=document.documentElement;if(++n>200)return;if(document.hidden||de.classList.contains('maint-lock')||/(^| )nf22-(page|on)( |$)/.test(de.className)||document.getElementById('acl-ov')||document.getElementById('cine-intro'))return setTimeout(va,1500);
+      var e=document.createElement('div'),h='',i,s;e.id='neige-tk';e.setAttribute('aria-hidden','true');for(i=0;i<16;i++){s=3+Math.random()*5;h+='<i style="left:'+(Math.random()*100).toFixed(1)+'%;width:'+s.toFixed(1)+'px;height:'+s.toFixed(1)+'px;opacity:'+(.5+Math.random()*.45).toFixed(2)+';--a:'+Math.round(Math.random()*70-35)+'px;animation-duration:'+(9+Math.random()*5).toFixed(1)+'s;animation-delay:'+(Math.random()*7).toFixed(1)+'s"></i>';}
+      e.innerHTML=h;document.body.appendChild(e);setTimeout(function(){e.remove();},36000);})();});})();</script>
 <script>/* ====== 🙈 ZS21 · ZÉRO SPOILER « Avengers: Doomsday » jusqu'au lundi 21/12/2026 à 14h15 (l'heure de ta séance) ======
    Demandé le 18/12/2026. Jusque-là :
    - tout ce qui parle du film est flouté (cartes, fiche entière, bande-annonce coupée) et ne s'ouvre pas,
@@ -32084,7 +32093,7 @@ var NF22={on:false,b:null,o:null,v:null,h:null,app:null,cur:null,add:null,addAt:
 var NF22_PK='nf22Pend|'+STR16_K;   /* progression pas encore envoyée : sur cet appareil seulement, par compte */
 var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Mon Netflix ouvert à ce compte ? les autres profils ? (copie sur l'appareil, pour marcher sans réseau) */
 var NF22_VK='nf22Vus|'+STR16_K;    /* films et épisodes finis, pas encore cochés dans ta collection */
-var NF22_V='9';                    /* à monter quand un fichier de nocta/ change */
+var NF22_V='10';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
 function nf22Is(){return !!(NF22.o&&NF22.o.style.display!=='none');}                                      /* le lecteur est-il à l'écran ? */
