@@ -1,6 +1,6 @@
 {
-  "name": "Mon Ciné Tracker",
-  "short_name": "Ciné Tracker",
+  "name": "Streamly",
+  "short_name": "Streamly",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -33,7 +33,7 @@
     "standalone"
   ],
   "id": "./",
-  "description": "Tes films et séries : collection, planning, Pass, jeux et actus ciné.",
+  "description": "Tes films et séries : regarder, suivre, classer, jouer.",
   "categories": [
     "entertainment",
     "lifestyle"
