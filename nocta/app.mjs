@@ -15,6 +15,10 @@ const I = {
   close: svg('M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z'),
   bell: svg('M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1l-2-2z'),
   info: svg('M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z'),
+  making: svg('M4 11h16v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM3.500 7.200l15.700-4.100.7 2.700L4.200 9.900z'), coupe: svg('M7 3h10v2h3v3a4 4 0 0 1-3.700 4A5 5 0 0 1 13 14.800V18h3v3H8v-3h3v-3.200A5 5 0 0 1 7.700 12 4 4 0 0 1 4 8V5h3zM6 7v1a2 2 0 0 0 1.100 1.800L7 7zm11 0l-.1 2.800A2 2 0 0 0 18 8V7z'),
+  eclat: svg('M11 3l2.100 5.900L19 11l-5.900 2.100L11 19l-2.100-5.900L3 11l5.900-2.100zM19 15l1 2.500 2.500 1-2.500 1L19 22l-1-2.500-2.500-1 2.500-1z'), palette: svg('M12 3a9 9 0 0 0 0 18c1.100 0 1.800-.8 1.800-1.800 0-.5-.2-.9-.5-1.200a1.700 1.700 0 0 1 1.300-2.800H17a4.500 4.500 0 0 0 4.500-4.500C21.500 6.300 17.200 3 12 3zM6.500 12a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm3-4a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm5 0a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm3 4a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3z'),
+  globe: svg('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.900 6H16a15.700 15.700 0 0 0-1.400-3.600A8 8 0 0 1 18.900 8zM12 4c.8 1.200 1.500 2.500 1.900 4h-3.800c.4-1.500 1.100-2.800 1.900-4zM4.300 14a8 8 0 0 1 0-4h3.400a17 17 0 0 0 0 4zm.8 2H8c.3 1.300.8 2.500 1.400 3.600A8 8 0 0 1 5.100 16zM8 8H5.100a8 8 0 0 1 4.300-3.600C8.800 5.500 8.300 6.700 8 8zm4 12c-.8-1.200-1.500-2.500-1.900-4h3.800c-.4 1.500-1.100 2.800-1.900 4zm2.300-6H9.700a15 15 0 0 1 0-4h4.600a15 15 0 0 1 0 4zm.3 5.600c.6-1.100 1.100-2.300 1.400-3.600h2.900a8 8 0 0 1-4.300 3.600zM16.300 14a17 17 0 0 0 0-4h3.400a8 8 0 0 1 0 4z'),
+  manette: svg('M7.500 6h9a5.500 5.500 0 0 1 5.400 4.600l.9 5.600a2.700 2.700 0 0 1-4.700 2.200L15.700 16H8.300l-2.400 2.400a2.700 2.700 0 0 1-4.700-2.200l.9-5.600A5.500 5.500 0 0 1 7.500 6zM7 8.500V10H5.500v1.500H7V13h1.500v-1.500H10V10H8.500V8.500zm8.500 3.500a1.200 1.200 0 1 0 0-2.400 1.200 1.200 0 0 0 0 2.400zm2.500 1.800a1.200 1.200 0 1 0 0-2.400 1.200 1.200 0 0 0 0 2.400z'), pile: svg('M12 3l10 5-10 5L2 8zm-7.700 8.200L12 15l7.700-3.800L22 12.300l-10 5-10-5zm0 4L12 19l7.700-3.800L22 16.300l-10 5-10-5z'),
   loupe: svg('M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z'),
   crayon: svg('M3 17.2V21h3.8L17.8 10 14 6.2 3 17.2zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8L19 8.8 20.7 7z'),
   gens: svg('M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0h-1c1.2.8 2 2 2 3.5V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z'),
@@ -56,6 +60,7 @@ const jour = () => new Date().toISOString().slice(0, 10);
 /* 🎄 le décor suit l'époque tout seul, toute l'année (demandé le 22/12/2026) : [du, au, nom]. Les couleurs sont dans style.css (data-ep) ; ici, les ampoules et ce qui tombe. */
 const AUJ = new Date(), MM = AUJ.getMonth() + 1, EPOQUE = MM === 12 ? 'noel' : MM === 10 ? 'halloween' : MM === 7 ? 'ete' : 'serie', NOEL = EPOQUE === 'noel', AN = (MM === 12 && AUJ.getDate() === 31) || (MM === 1 && AUJ.getDate() === 1);
 const TOMBE = { noel: 34, halloween: 9 };
+const ici = f => new URL(f + new URL(import.meta.url).search, new URL('.', import.meta.url)).href, LOGO = ici('streamly-barre.webp'), LOGO3D = ici('streamly.webp');   /* fabriqués avec Blender (blender/logo3d.py) */
 const BONNET = `<svg class="bonnet" viewBox="0 0 64 52" aria-hidden="true"><path d="M9 39C11 18 25 4 42 7c12 2 18 13 16 26-1 4-7 4-8 0-1-6-4-10-9-10 5 5 8 9 8 16z" fill="#d81f2a"/><path d="M33 9C24 15 19 26 19 38h7c0-12 4-21 13-29z" fill="#fff" opacity=".18"/><circle cx="54" cy="35" r="7" fill="#fff"/><rect x="3" y="35" width="50" height="13" rx="6.5" fill="#fff"/><path d="M8 45c12 3 28 3 40 0" stroke="#c9d6e2" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`;
 /* la neige : de petits ronds que la carte graphique déplace toute seule, la page ne travaille pas ; déjà éparpillés au départ */
 const flocons = (n, q) => Array.from({ length: n }, () => { const h = (a, b) => a + Math.random() * (b - a), s = h(3, 8), d = h(9, 14) + (8 - s) * 1.3; return `<i${q ? ` class="${q}"` : ''} style="left:${h(0, 100).toFixed(1)}%;--s:${s.toFixed(1)}px;opacity:${h(.45, .95).toFixed(2)};--a:${h(-34, 34) | 0}px;--b:${h(-34, 34) | 0}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${h(0, d).toFixed(1)}s"></i>`; }).join('');
@@ -141,17 +146,18 @@ export async function monter(hote, B) {
   const rc = await fetch(new URL('style.css' + new URL(import.meta.url).search, new URL('.', import.meta.url)), limite(20e3)); if (!rc.ok) throw new Error('style');
   const css = await rc.text(), S = hote.shadowRoot || hote.attachShadow({ mode: 'open' }), moi = () => { try { return B.nom() || ''; } catch { return ''; } };
   if (!document.getElementById('nocta-fonts')) { const l = document.createElement('link'); l.id = 'nocta-fonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Archivo+Black&family=Bebas+Neue&family=Anton&display=swap'; document.head.appendChild(l); }
-  const ONG = [['accueil', 'Accueil'], ['series', 'Séries'], ['films', 'Films'], ['jeux', 'Jeux'], ['sagas', 'Sagas'], ['making', 'Making of'], ['ceremonies', 'Cérémonies'], ['ma-liste', 'Ma liste'], ['hors-ligne', 'Téléchargements'], ['nouveautes', 'Nouveautés'], ['langues', 'Langues']];
+  /* la barre du haut : l'essentiel dedans, le reste dans « Plus » (demandé le 22/12/2026) ; en petit écran, Jeux et Sagas passent aussi dans « Plus » */
+  const BARRE = [['accueil', 'Accueil'], ['series', 'Séries'], ['films', 'Films'], ['jeux', 'Jeux'], ['sagas', 'Sagas']], SERRE = [['jeux', 'Jeux', 'manette'], ['sagas', 'Sagas', 'pile']],
+    PLUS = [['making', 'Making of', 'making'], ['ceremonies', 'Cérémonies', 'coupe'], ['ma-liste', 'Ma liste', 'check'], ['hors-ligne', 'Téléchargements', 'dl'], ['nouveautes', 'Nouveautés', 'eclat'], ['animation', 'Animation', 'palette'], ['langues', 'Langues', 'globe']];
   const quel = () => B.profs().find(p => p.on) || { id: 'moi', n: moi(), c: 0 };
-  S.innerHTML = `<style>${css}</style><div id="app"><header id="nav">${guirlande(EPOQUE)}<a class="logo" data-go="accueil" role="button" tabindex="0" aria-label="NOCTA, accueil">NOCTA${NOEL ? BONNET : ''}</a>
-    <nav class="tabs" id="tabs">${ONG.map(([k, n]) => `<a data-go="${k}" role="button" tabindex="0">${n}</a>`).join('')}</nav>
-    <button class="browse" id="browse">Parcourir ${I.tri}</button>
-    <div class="search" id="search"><button class="sbtn ic" id="sbtn" aria-label="Rechercher">${I.loupe}</button><input id="q" type="search" placeholder="Rechercher un film, une série…" autocomplete="off" aria-label="Rechercher un film ou une série"></div>
+  S.innerHTML = `<style>${css}</style><div id="app"><header id="nav">${guirlande(EPOQUE)}<a class="logo" data-go="accueil" role="button" tabindex="0" aria-label="Streamly, accueil" style="--lg:url(${LOGO})"><img src="${LOGO}" alt="Streamly" width="420" height="102" decoding="async"><i class="lu" aria-hidden="true"></i>${NOEL ? BONNET : ''}</a>
+    <nav class="barre verre" id="tabs" aria-label="Menu"><i class="goutte" aria-hidden="true"></i>${BARRE.map(([k, n]) => `<a data-go="${k}" role="button" tabindex="0"${SERRE.some(x => x[0] === k) ? ' class="lrg"' : ''}>${n}</a>`).join('')}<button id="plus" aria-haspopup="true" aria-expanded="false">Plus ${I.tri}</button><button class="sbtn" id="sbtn" aria-label="Rechercher" title="Rechercher un film, une série…">${I.loupe}</button>
+      <div class="search" id="search" role="search">${I.loupe}<input id="q" type="search" placeholder="Rechercher un film, une série…" autocomplete="off" aria-label="Rechercher un film ou une série"><button id="qx" aria-label="Fermer la recherche" title="Fermer">${I.close}</button></div></nav>
     <div class="tools"><button class="ic" id="dlb" data-go="hors-ligne" aria-label="Mes téléchargements" title="Mes téléchargements">${I.dl}<span class="bd" id="dlbd" hidden></span></button>
       <button class="ic" id="bell" aria-label="Nouveautés du jour">${I.bell}<span class="bd" id="bd" hidden></span></button>
       <button class="me" id="me" aria-label="Menu">${ava(quel())}${I.tri}</button>
       <button class="ic" id="quit" aria-label="Retour au Ciné Tracker" title="Retour au Ciné Tracker">${I.close}</button></div>
-    <div class="menu nav2" id="nav2" hidden></div><div class="menu bell" id="bellmenu" hidden></div><div class="menu" id="memenu" hidden></div></header>
+    <div class="menu plus verre" id="nav2" hidden>${SERRE.map(([k, n, i]) => `<a data-go="${k}" role="button" tabindex="0" class="ser">${I[i]}${n}</a>`).join('')}${PLUS.map(([k, n, i]) => `<a data-go="${k}" role="button" tabindex="0">${I[i]}${n}</a>`).join('')}</div><div class="menu bell" id="bellmenu" hidden></div><div class="menu" id="memenu" hidden></div></header>
     <main id="view"></main><footer class="foot">Films, séries, images et notes : données TMDB. Tops : Netflix France. Les sources viennent des add-ons de ton compte Stremio.</footer></div>
     <div id="hover"></div><div id="modal" class="ov" hidden></div><div id="choix" class="ov" hidden></div><div id="neige" class="${EPOQUE}" aria-hidden="true">${TOMBE[EPOQUE] ? flocons(TOMBE[EPOQUE]) : ''}${AN ? flocons(22, 'or') : ''}</div><div id="gate" class="gate" hidden></div><div id="qz" class="qz" role="dialog" aria-modal="true" aria-label="Quiz" hidden></div><div id="toast" role="status" aria-live="polite"></div>`;
   hote.dataset.ep = EPOQUE;
@@ -166,11 +172,11 @@ export async function monter(hote, B) {
     const nav = S.querySelector('#nav'); nav.querySelectorAll('.guir,.coin').forEach(x => x.remove()); nav.insertAdjacentHTML('afterbegin', guirlande(EPOQUE)); const lg = S.querySelector('.logo'); lg.querySelectorAll('.ob').forEach(x => x.remove()); if (d.c) lg.insertAdjacentHTML('beforeend', `<span class="ob${/^lunet/.test(d.c) ? ' lun' : ''}">${svgO(d.c)}</span>`);
     const n = S.querySelector('#neige'); n.querySelectorAll('.ob,.pluie,.eclats').forEach(x => x.remove()); n.insertAdjacentHTML('beforeend', flotte(d));
     const g = S.querySelector('#gate'); if (!g.hidden) { g.querySelectorAll('.guir,.coin').forEach(x => x.remove()); g.insertAdjacentHTML('afterbegin', guirlande(EPOQUE)); }
-    const f = S.querySelector('.foot'); let z = f.querySelector('.fm'); if (EPOQUE === 'serie' && m) { if (!z) { z = document.createElement('div'); z.className = 'fm'; f.prepend(z); } z.innerHTML = `<span>Ce mois-ci, NOCTA est aux couleurs de</span> <b data-lm="tv_${m.tv}">${esc(String(m.n || '').replace(/\s*[—–(].*$/, '').trim())}</b>`; }
+    const f = S.querySelector('.foot'); let z = f.querySelector('.fm'); if (EPOQUE === 'serie' && m) { if (!z) { z = document.createElement('div'); z.className = 'fm'; f.prepend(z); } z.innerHTML = `<span>Ce mois-ci, Streamly est aux couleurs de</span> <b data-lm="tv_${m.tv}">${esc(String(m.n || '').replace(/\s*[—–(].*$/, '').trim())}</b>`; }
   }
   const $ = (s, r = S) => r.querySelector(s), $$ = (s, r = S) => [...r.querySelectorAll(s)];
   const vue = $('#view'), hov = $('#hover'), modal = $('#modal'), qi = $('#q'), fin = matchMedia('(hover:hover) and (pointer:fine)');
-  let ou = 'accueil', avant = 'accueil', q = '', uni = 'all', tour = 0, D = { reprendre: [], encours: [], msg: null }, tops = null, tT = 0;
+  let ou = 'accueil', avant = 'accueil', q = '', tour = 0, D = { reprendre: [], encours: [], msg: null }, tops = null, tT = 0;
   const genre = { movie: '', tv: '' }, langue = { l: 'ko', mt: 'tv', tri: 'popularity.desc' }, cleN = () => { const p = quel(); return 'notes' + (p.id === 'moi' ? '' : '|' + p.id); };
   let notes = LS.get(cleN(), {});
   const toast = (m, annule) => { const e = $('#toast'); e.textContent = m; if (annule) { const b = document.createElement('button'); b.textContent = 'Annuler'; b.onclick = () => { e.classList.remove('on', 'act'); annule(); }; e.append(b); } e.classList.toggle('act', !!annule); e.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => e.classList.remove('on', 'act'), annule ? 7000 : 2600); };
@@ -533,7 +539,7 @@ export async function monter(hote, B) {
   }
   function details(t) {
     return t.det ||= api(`${t.mt}/${t.tid}`, { append_to_response: 'credits,images,videos,recommendations,external_ids,keywords,' + (t.mt === 'tv' ? 'content_ratings' : 'release_dates'), include_image_language: 'fr,en,null', include_video_language: 'fr,en' }).then(d => {
-      titre({ ...d, media_type: t.mt, genre_ids: (d.genres || []).map(g => g.id) }); t.min = d.runtime || (d.episode_run_time || [])[0] || 0; t.saisons = d.number_of_seasons || 0; t.liste = (d.seasons || []).filter(s => s.season_number > 0);
+      titre({ ...d, media_type: t.mt, genre_ids: (d.genres || []).map(g => g.id) }); t.min = d.runtime || (d.episode_run_time || [])[0] || 0; if (t.mt === 'movie' && t.min < 40 && (t.bientot || (d.genres || []).every(g => g.id !== 16) && !(d.vote_count > 20))) t.min = 0; t.saisons = d.number_of_seasons || 0; t.liste = (d.seasons || []).filter(s => s.season_number > 0);
       const L = (d.images && d.images.logos) || [], l = L.find(x => x.iso_639_1 === 'fr' && !/svg$/.test(x.file_path)) || L.find(x => x.iso_639_1 === 'en' && !/svg$/.test(x.file_path)); t.logo = l ? l.file_path : '';
       const fr = t.mt === 'tv' ? ((d.content_ratings || {}).results || []).find(x => x.iso_3166_1 === 'FR') : (((d.release_dates || {}).results || []).find(x => x.iso_3166_1 === 'FR') || {}).release_dates?.find(x => x.certification);
       const a = fr && (fr.rating || fr.certification); t.age = a ? (/^\d+$/.test(a) ? a + '+' : a) : '';
@@ -555,7 +561,7 @@ export async function monter(hote, B) {
 
   const perso = () => rangeeS(moi() ? 'Reprendre avec le profil de ' + moi() : 'Reprendre', D.reprendre, 'resume') + rangeeS('Mes téléchargements', B.gardes(), 'garde', carteG) + rangeeS('Mes séries en cours', D.encours, 'series');
   const msg = () => D.msg ? `<div class="avis">${esc(D.msg.t)} ${D.msg.b ? `<button class="btn w sq" data-avis="${D.msg.a}">${esc(D.msg.b)}</button>` : ''}</div>` : '';
-  const pilule = () => `<div class="uni"><div role="tablist">${[['all', 'Pour vous'], ['movie', 'Cinéma'], ['tv', 'Séries'], ['anim', 'Animation']].map(([k, n]) => `<button role="tab" class="${uni === k ? 'on' : ''}" data-uni="${k}">${n}</button>`).join('')}</div></div>`;
+
   /* une bande par thème (demandé le 22/12/2026, à la place de « NOCTA+ ») : la première suit l'époque (Noël, hiver, Saint-Valentin, été, Halloween…), l'autre change chaque jour */
   const THEMES = { hiver: ['Au cœur de l’hiver', 'De la neige dehors, un bon film dedans.', '#06182a', '#2f749e', () => decouvre('movie', { with_keywords: '10794|1442', without_keywords: 207317 })], ete: ['Films de l’été', 'Des vacances, du soleil et de l’aventure.', '#04222a', '#c07d0c', () => G('movie', '12,10751')], horreur: ['Films d’horreur', 'Fantômes, monstres et sueurs froides. Éteins la lumière.', '#240306', '#8f0e16', () => G('movie', '27')], noel: ['Films de Noël', 'Un plaid, un chocolat chaud, et c’est parti.', '#062412', '#a3151b', () => decouvre('movie', { with_keywords: 207317 })],
     fete: ['Pour le Nouvel An', 'De quoi rire et faire la fête en attendant minuit.', '#1d1403', '#a67c1a', () => melange(decouvre('movie', { with_keywords: 613, with_genres: '35|10749|18' }), G('movie', '35', { 'vote_average.gte': 7, 'vote_count.gte': 2500 }))],
@@ -647,7 +653,7 @@ export async function monter(hote, B) {
       e.innerHTML = sec('Les quiz de ce que tu as vu', f(V)) + sec(V.length ? 'D’autres quiz (attention, ils racontent la fin)' : 'Tous les quiz (attention, ils racontent la fin)', f(N)); anime2(e);
       const h = $('#gqh'); if (h) h.innerHTML = (V.length > 2 ? V : A).slice(0, 5).map(([t], i) => `<img style="--i:${i}" src="${IMG}w500${t.b}" alt="" decoding="async">`).join('');
     }).catch(() => { const e = $('#gqs'); if (z === tour && e) e.innerHTML = '<p class="empty">📶 Le quiz ne charge pas, réessaie dans un instant.</p>'; });
-    return `<section class="gqz"><div class="gqh" id="gqh" aria-hidden="true"></div><div class="gqb"><span class="mtg">Le jeu de NOCTA</span><h1>Le Grand Quiz</h1><p>Des questions sur ce qui se passe vraiment à l’écran, sur les films et séries que tu as finis.</p><div class="gqn" role="group" aria-label="Difficulté">${[1, 2, 3].map(n => `<button data-gniv="${n}" class="${n === nivQ ? 'on' : ''}">${NIV[n]}</button>`).join('')}</div><div class="btns"><button class="btn w" data-qz="-1">${I.play} Jouer</button></div><p class="gqr" id="gqr">${recG()}</p></div></section>`
+    return `<section class="gqz"><div class="gqh" id="gqh" aria-hidden="true"></div><div class="gqb"><span class="mtg">Le jeu de Streamly</span><h1>Le Grand Quiz</h1><p>Des questions sur ce qui se passe vraiment à l’écran, sur les films et séries que tu as finis.</p><div class="gqn" role="group" aria-label="Difficulté">${[1, 2, 3].map(n => `<button data-gniv="${n}" class="${n === nivQ ? 'on' : ''}">${NIV[n]}</button>`).join('')}</div><div class="btns"><button class="btn w" data-qz="-1">${I.play} Jouer</button></div><p class="gqr" id="gqr">${recG()}</p></div></section>`
       + `<div id="gqs">${sec('Les quiz de ce que tu as vu', fant(''))}</div>`
       + sec('Tes jeux', solo.map(c).join('') + carteJ('arene', 'Ciné-Arène', 'Tes films s’affrontent', '#2b0a3d', '#ff3b5c') + (J.moi && J.avent ? carteJ('avent', 'Calendrier de l’Avent', J.avent.o + ' cases ouvertes sur ' + J.avent.t, '#0b4d1d', '#c92a2a', J.avent.j ? '' : 'Case du jour') : '') + carteJ('roue', 'Quoi regarder ce soir ?', 'La roue, le duel, le tournoi', '#7a3b00', '#ffb703'))
       + sec('À plusieurs', (J.defis >= 0 ? carteJ('defis', 'Défis entre potes', J.defis ? J.defis + ' à jouer' : 'Lance un défi à un pote', '#10243f', '#4cc9f0', J.defis ? String(J.defis) : '') : '') + mul.map(c).join(''));
@@ -679,7 +685,7 @@ export async function monter(hote, B) {
   }
   function suiteQ() {
     const j = QJ; if (!j || !j.fait) return; if (++j.n < j.L.length) return poseQ();
-    const b = j.ok.filter(Boolean).length, n = j.L.length, R1 = recQ(), c = j.i < 0 ? 'grand' : lesQ[j.i].n, m = R1[c] ||= {}, v = j.i < 0 ? b : b / n, rec = !(m[j.niv] >= v) && b > 0; if (rec) { m[j.niv] = v; LS.set(cleQ(), R1); } const xp = B.quizFini(b, j.niv, j.i < 0 ? 'NOCTA' : c), e = etoiles(b / n);
+    const b = j.ok.filter(Boolean).length, n = j.L.length, R1 = recQ(), c = j.i < 0 ? 'grand' : lesQ[j.i].n, m = R1[c] ||= {}, v = j.i < 0 ? b : b / n, rec = !(m[j.niv] >= v) && b > 0; if (rec) { m[j.niv] = v; LS.set(cleQ(), R1); } const xp = B.quizFini(b, j.niv, j.i < 0 ? 'Streamly' : c), e = etoiles(b / n);
     qz.innerHTML = fondQ((j.i < 0 ? j.L[0].t : lesQ[j.i]).b) + `<div class="qzc fin"><span class="qzt">${j.i < 0 ? 'Le Grand Quiz' : esc(c)} · ${NIV[j.niv]}</span><div class="qsc">${b}<small> / ${n}</small></div>${etoH(e)}<p>${b === n ? 'Sans faute, tu connais tout par cœur !' : e === 2 ? 'Très fort !' : e === 1 ? 'Pas mal, tu peux faire mieux.' : 'Il est temps de les revoir !'}${rec ? ' <b>Nouveau record.</b>' : ''}</p><p class="qpt">${j.pts} points${xp ? ` · +${xp} XP pour ton Pass` : ''}</p><div class="btns"><button class="btn w" data-qstart="${j.i}|${j.niv}">Rejouer</button>${j.niv < 3 ? `<button class="btn g" data-qstart="${j.i}|${j.niv + 1}">Passer en ${NIV[j.niv + 1].toLowerCase()}</button>` : ''}<button class="btn g" data-qx>Fermer</button></div>${j.rate.length ? `<div class="qrt"><h3>Ce qui t’a échappé</h3>${j.rate.map(x => `<p>${esc(x.q[1])}<b>${esc(x.q[2])}</b></p>`).join('')}</div>` : ''}</div>`;
   }
   function fermeQ() { clearTimeout(QJ && QJ.to); QJ = null; qz.hidden = true; qz.innerHTML = ''; if (ou === 'jeux') montre({ garde: 1 }); }
@@ -687,10 +693,7 @@ export async function monter(hote, B) {
   document.addEventListener('keydown', e => { if (qz.hidden || !B.visible() || e.ctrlKey || e.metaKey || e.altKey) return; const k = '1234'.indexOf(e.key), a = 'abcd'.indexOf(e.key.toLowerCase()), n = k >= 0 ? k : a; if (n >= 0 && QJ && !QJ.fait && QJ.rep) { e.preventDefault(); reponds(n); } });
   const P = {
     accueil() {
-      const s = uni === 'anim' ? melange(G('movie', '16'), G('tv', '16')) : pourToi(uni === 'all' ? '' : uni); hero.vide = uni === 'all' && !B.gouts().length;
-      bandeau(s); let h = pilule() + bandeauVide + msg();
-      if (uni === 'movie' || uni === 'tv') return h + rangee(uni === 'tv' ? 'Top 10 des séries aujourd’hui : France' : 'Top 10 des films aujourd’hui : France', top10(uni), { t: 'T' }) + rangeesG(uni);
-      if (uni === 'anim') return h + rangee('Films d’animation', G('movie', '16'), { tout: 1 }) + rangee('Séries animées', G('tv', '16'), { tout: 1 }) + rangee('Animés japonais', G('tv', '16', { with_original_language: 'ja' }), { tout: 1 }) + rangee('Films japonais animés', G('movie', '16', { with_original_language: 'ja' }), { tout: 1 }) + rangee('Les mieux notés', G('movie', '16', { sort_by: 'vote_average.desc', 'vote_count.gte': 1500 }), { t: 'P' }) + rangee('En famille', G('movie', '16,10751'), { tout: 1 });
+      hero.vide = !B.gouts().length; bandeau(pourToi('')); const h = bandeauVide + msg();
       const vu = B.dernier();
       const bm = `<div id="mois">${leM ? bandeMois(leM) : ''}</div>`, sm = EPOQUE === 'serie';   /* hors Noël, Halloween et juillet, la série du mois passe avant tout le reste */
       return h + univers() + perso() + (sm ? bm : bande(themeSaison())) + rangee('Ma liste', listeImg(), { min: 1, k: 'list' }) + rangee('Vient de sortir en français', nouvelles, { min: 1, k: 'vf', tout: 1 }) + rangee('Top 10 des séries aujourd’hui : France', top10('tv'), { t: 'T', k: 'top-tv' }) + (sm ? bande(themeSaison()) : bm) + rangee('Notre sélection pour vous', pourToi('', 5), { t: 'P', k: 'toi' }) + rangee('Films du moment', page('trending/movie/day', {}, 'movie'), { tout: 1, k: 'moment' })
@@ -700,6 +703,10 @@ export async function monter(hote, B) {
         + rangee('Cinéma français', decouvre('movie', { with_original_language: 'fr' }), { tout: 1 }) + rangee('Les grands classiques', decouvre('movie', { sort_by: 'vote_average.desc', 'vote_count.gte': 2500, 'primary_release_date.lte': '1999-12-31' }), { t: 'P', tout: 1 }) + rangeesG('tv');
     },
     series: () => type('tv'), films: () => type('movie'), jeux: () => pageJeux(),
+    animation() {
+      bandeau(melange(G('movie', '16'), G('tv', '16')), 4);
+      return '<div class="phead"><h1>Animation</h1></div>' + bandeauVide + rangee('Films d’animation', G('movie', '16'), { tout: 1 }) + rangee('Séries animées', G('tv', '16'), { tout: 1 }) + rangee('Animés japonais', G('tv', '16', { with_original_language: 'ja' }), { tout: 1 }) + rangee('Films japonais animés', G('movie', '16', { with_original_language: 'ja' }), { tout: 1 }) + rangee('Les mieux notés', G('movie', '16', { sort_by: 'vote_average.desc', 'vote_count.gte': 1500 }), { t: 'P' }) + rangee('En famille', G('movie', '16,10751'), { tout: 1 });
+    },
     sagas() {
       const z = tour, sec = (n, k, A, E) => A.length ? `<section class="row" data-sgr="${k}"><h2>${esc(n)}${A.length > 6 ? `<span class="ex" data-va="sagasde:${k}">Tout voir (${A.length}) ›</span>` : ''}</h2>${rail(A.slice(0, 24).map(s => carteSg(s, E)).join(''))}</section>` : '';
       lesSagas().then(L => { const v = $('#sgl'), E = B.etats(); if (z !== tour || !v) return; v.innerHTML = sec('Tu les as commencées : ce qu’il te reste à voir', 'cours', mesSg(L, E), E) + GSG.map(([k, n]) => sec(n, k, L.filter(s => s.g === k), E)).join('') + sec('Sagas finies', 'finies', mesSg(L, E, 1), E); anime2(v); })
@@ -740,9 +747,20 @@ export async function monter(hote, B) {
     else if (SOUS[k[0]]) h = SOUS[k[0]](k[1], k.slice(2).join(':'));
     else if (k[0] === 'plat') { const p = PLATEFORMES.find(x => x[0] == k[1]), f = { with_watch_providers: p[0], watch_region: 'FR', 'vote_count.gte': 5 }; bandeau(decouvre('tv', f), 4); h = tete(p[1]) + bandeauVide + rangee('Séries populaires', decouvre('tv', f), { tout: 1 }) + rangee('Films populaires', decouvre('movie', f), { tout: 1 }) + [['Action', 28, 10759], ['Comédies', 35, 35], ['Policiers', 80, 80], ['Science-fiction', 878, 10765], ['Animation', 16, 16], ['Drames', 18, 18]].map(([n, a, b]) => rangee(n, melange(G('movie', a, f), G('tv', b, f)), { tout: 1 })).join(''); }
     else h = (P[ou] || P.accueil)();
-    vue.innerHTML = `<div class="page${ou === 'jeux' ? ' nu' : ''}">${h}</div>`; anime(vue); $$('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.go === ou)); hote.scrollTop = o.garde ? y : 0; if (ou === 'accueil' && uni === 'all') { images(D.encours); poseMois(); }
+    vue.innerHTML = `<div class="page${ou === 'jeux' ? ' nu' : ''}">${h}</div>`; anime(vue); allume(); hote.scrollTop = o.garde ? y : 0; if (ou === 'accueil') { images(D.encours); poseMois(); }
     if (k[0] === 'univ') fondVideo($('#uh'), (UNIVERS.find(x => x.id === k[1]) || { v: [] }).v, { boucle: 1, sous: 1 });
   }
+  /* la goutte de verre sous l'onglet ouvert glisse de l'un à l'autre. Les places sont mesurées une fois (puis si la fenêtre ou la police change), jamais pendant qu'une page se construit */
+  const barre = $('#tabs'), gt = $('.goutte'), plus = $('#plus'); let places = null, la = null, rT = 0;
+  const mesure = () => { const M = new Map(); $$('#tabs>a,#plus').forEach(a => { if (a.offsetWidth) M.set(a.dataset.go || 'plus', [a.offsetLeft, a.offsetWidth]); }); places = M.size ? M : null; };
+  function allume() {
+    $$('#tabs>a,#nav2>a').forEach(a => { const o = a.dataset.go === ou; a.classList.toggle('on', o); if (o) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    if (!places) mesure(); const dansPlus = PLUS.some(x => x[0] === ou) || (SERRE.some(x => x[0] === ou) && !(places && places.has(ou))), p = places && places.get(dansPlus ? 'plus' : ou);
+    plus.classList.toggle('on', dansPlus); barre.classList.toggle('cherche', ou === 'recherche' || S.activeElement === qi); gt.classList.toggle('la', !!p); if (!p) { la = null; return; } if (la && la[0] === p[0] && la[1] === p[1]) return;
+    gt.style.width = p[1] + 'px'; gt.style.transform = `translateX(${p[0]}px)`;
+    if (la && gt.animate) gt.animate([{ transform: `translateX(${la[0]}px) scaleX(${la[1] / p[1]})` }, { transform: `translateX(${p[0]}px)` }], { duration: 430, easing: 'cubic-bezier(.3,1.25,.45,1)' }); la = p;
+  }
+  const remesure = () => { clearTimeout(rT); rT = setTimeout(() => { places = la = null; allume(); }, 150); }; addEventListener('resize', remesure); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', remesure);
   let tout = null; const fonds = new Map();
   function images(L) {
     L.slice(0, 16).forEach(c => { if (c.dos || !c.tmdb) return; const k = (c.type === 'series' ? 'tv/' : 'movie/') + c.tmdb, pose = u => { if (!u) return; c.dos = u; const n = cartes.indexOf(c), e = n >= 0 && $(`.nf22-card[data-c="${n}"]`); if (!e) return; const i = $('img', e); if (i) i.src = u; else e.insertAdjacentHTML('afterbegin', im(u)); };
@@ -750,12 +768,12 @@ export async function monter(hote, B) {
   }
   /* le chemin parcouru : Retour ramène à la page d'avant, au même endroit, avec la fiche qui était ouverte */
   let pile = [];
-  const retiens = () => { pile.push({ ou, q, uni, tout, g: { ...genre }, y: hote.scrollTop, f: !modal.hidden && mT ? mT.id : '' }); if (pile.length > 30) pile.shift(); };
+  const retiens = () => { pile.push({ ou, q, tout, g: { ...genre }, y: hote.scrollTop, f: !modal.hidden && mT ? mT.id : '' }); if (pile.length > 30) pile.shift(); };
   function va(k, muet) {
     if (k === 'accueil') pile = []; else if (!muet) retiens();
     if (!modal.hidden) ferme(); if (k !== 'recherche') { avant = k; if (qi.value) { qi.value = ''; q = ''; } } ou = k; montre();
   }
-  function revient() { const p = pile.pop(); if (!modal.hidden) ferme(); if (!p) return va('accueil'); ({ ou, q, uni, tout } = p); Object.assign(genre, p.g); qi.value = ou === 'recherche' ? q : ''; if (ou !== 'recherche') avant = ou; montre(); hote.scrollTop = p.y; if (p.f) ouvre(p.f); }
+  function revient() { const p = pile.pop(); if (!modal.hidden) ferme(); if (!p) return va('accueil'); ({ ou, q, tout } = p); Object.assign(genre, p.g); qi.value = ou === 'recherche' ? q : ''; if (ou !== 'recherche') avant = ou; montre(); hote.scrollTop = p.y; if (p.f) ouvre(p.f); }
 
   const lien = (k, n) => `<button class="ln" data-va="${esc(k)}">${esc(n)}</button>`;
   const dVF = t => { const v = t.bientot ? -1 : vfC(t); return v === 1 ? `<span class="vf">${t.vo === 'fr' ? 'Français' : 'VF'}</span>` : v === 0 ? '<span class="vf non">Pas de version française</span>' : v === 2 || auCine(t) ? '<span class="vf non">Encore au cinéma</span>' : ''; };
@@ -845,9 +863,9 @@ export async function monter(hote, B) {
   function ferme() { clearTimeout(baT); modal.hidden = true; modal.innerHTML = ''; mT = null; }
 
   /* ---------- menus ---------- */
-  function fermeMenus() { ['#nav2', '#bellmenu', '#memenu'].forEach(m => { $(m).hidden = true; }); }
+  function fermeMenus() { ['#nav2', '#bellmenu', '#memenu'].forEach(m => { $(m).hidden = true; }); $('#plus').setAttribute('aria-expanded', false); }
   const menu = (m, f) => { const e = $(m), o = e.hidden; fermeMenus(); if (o) { f(e); e.hidden = false; } };
-  $('#browse').onclick = () => menu('#nav2', e => { e.innerHTML = ONG.map(([k, n]) => `<a data-go="${k}" role="button" class="${ou === k ? 'on' : ''}">${n}</a>`).join(''); });
+  $('#plus').onclick = () => menu('#nav2', e => { const b = $('#plus').getBoundingClientRect(), n = $('#nav').getBoundingClientRect(), l = 250; e.style.left = Math.max(8, Math.min(n.width - l - 8, b.left - n.left + b.width / 2 - l / 2)) + 'px'; $('#plus').setAttribute('aria-expanded', true); });
   const neufs = () => lesTops().then(j => ((j.fr || {}).items || []).filter(x => x.d <= jour()).slice(0, 8));
   $('#bell').onclick = () => menu('#bellmenu', async e => { e.innerHTML = '<p style="padding:16px">…</p>'; const L = await neufs(); LS.set('vu', jour()); $('#bd').hidden = true; e.innerHTML = L.map(x => { const t = titre(x); return t ? `<button class="nt" data-info="${t.id}">${im(visu(t, 'w300'))}<div><b>${esc(x.w || 'Nouveau')}</b>${esc(t.n)}<br><small>Sorti le ${esc(dateFr(x.d))}</small></div></button>` : ''; }).join('') || '<p style="padding:16px">Rien de neuf aujourd’hui.</p>'; });
   neufs().then(L => { const n = L.filter(x => x.d === jour()).length; if (n && LS.get('vu', '') !== jour()) { $('#bd').textContent = n; $('#bd').hidden = false; } });
@@ -855,21 +873,29 @@ export async function monter(hote, B) {
   $('#quit').onclick = () => B.quitter();
   /* ---------- recherche ---------- */
   let qT = 0;
-  $('#sbtn').onclick = () => qi.focus();
+  const chercheIci = () => { if (barre.classList.contains('cherche')) return qi.focus(); fermeMenus(); barre.classList.add('cherche'); qi.focus({ preventScroll: true }); };
+  $('#sbtn').onclick = chercheIci;
+  $('#qx').onclick = () => { clearTimeout(qT); qi.value = ''; qi.blur(); if (ou === 'recherche') { q = ''; revient(); } else barre.classList.remove('cherche'); };
+  qi.addEventListener('blur', () => setTimeout(() => { if (!qi.value.trim() && ou !== 'recherche' && S.activeElement !== qi) barre.classList.remove('cherche'); }, 150));
+  /* taper une lettre n'importe où ouvre la recherche (sauf pendant un film, un jeu, une fiche ou un choix de profil) */
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || !/^[\p{L}\p{N}]$/u.test(e.key) || !B.visible() || !modal.hidden || !gate.hidden || !chx.hidden || !qz.hidden) return;
+    let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(a.tagName) || a.isContentEditable)) return; chercheIci();
+  });
   qi.addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => { const w = qi.value.trim(); if (w) { if (ou !== 'recherche') retiens(); q = w; ou = 'recherche'; montre(); } else if (ou === 'recherche') { q = ''; revient(); } }, 260); });
 
   /* ---------- « Qui est-ce ? » : chacun son profil, chacun sa reprise, sa liste et son tracker ---------- */
   const gate = $('#gate');
   function porte() {
-    const P = B.profs(); gate.innerHTML = `${guirlande(EPOQUE)}<div><h1>Qui est-ce ?</h1><div class="ps">${P.map(p => `<button data-prof="${p.id}">${ava(p)}<span>${esc(p.n)}</span></button>`).join('')}</div>${B.comptes() ? `<button class="ger" data-gerer>Gérer les profils</button>` : ''}</div>`;
+    const P = B.profs(); gate.innerHTML = `${guirlande(EPOQUE)}<div><img class="lgz" src="${LOGO3D}" alt="Streamly" width="1100" height="362"><h1>Qui est-ce ?</h1><div class="ps">${P.map(p => `<button data-prof="${p.id}">${ava(p)}<span>${esc(p.n)}</span></button>`).join('')}</div>${B.comptes() ? `<button class="ger" data-gerer>Gérer les profils</button>` : ''}</div>`;
     cacheHover(); fermeMenus(); gate.hidden = false;
   }
   function gerer() {
     const L = B.comptes() || []; cacheHover(); fermeMenus(); gate.hidden = false;
-    gate.innerHTML = `<div class="gg"><h1>Gérer les profils</h1><p>Un profil, c’est un compte du tracker. Ce que la personne regarde va dans <b>son</b> tracker, jamais dans le tien. Elle retrouve aussi NOCTA dans son compte.</p>${L.map(u => `<div class="gl">${ava({ n: u.n, c: 1 })}<b>${esc(u.n)}${u.on && u.str != null ? `<small>${u.str ? '🟣 Regarde avec ton Stremio' : '🔒 Ton Stremio est que pour toi'}</small>` : ''}</b>${u.on && u.str != null ? `<button class="btn ${u.str ? 'g' : 'w'} sq" data-partage="${esc(u.uid)}|${u.str ? 0 : 1}">${u.str ? '🔒 Bloquer' : '👥 Partager'}</button>` : ''}<button class="btn ${u.on ? 'g' : 'w'} sq" data-acces="${esc(u.uid)}|${u.on ? 0 : 1}">${u.on ? 'Retirer' : 'Ajouter'}</button></div>`).join('') || '<p>Aucun autre compte validé dans le tracker pour le moment.</p>'}<button class="btn w sq" data-gfin>Terminé</button></div>`;
+    gate.innerHTML = `<div class="gg"><h1>Gérer les profils</h1><p>Un profil, c’est un compte du tracker. Ce que la personne regarde va dans <b>son</b> tracker, jamais dans le tien. Elle retrouve aussi Streamly dans son compte.</p>${L.map(u => `<div class="gl">${ava({ n: u.n, c: 1 })}<b>${esc(u.n)}${u.on && u.str != null ? `<small>${u.str ? '🟣 Regarde avec ton Stremio' : '🔒 Ton Stremio est que pour toi'}</small>` : ''}</b>${u.on && u.str != null ? `<button class="btn ${u.str ? 'g' : 'w'} sq" data-partage="${esc(u.uid)}|${u.str ? 0 : 1}">${u.str ? '🔒 Bloquer' : '👥 Partager'}</button>` : ''}<button class="btn ${u.on ? 'g' : 'w'} sq" data-acces="${esc(u.uid)}|${u.on ? 0 : 1}">${u.on ? 'Retirer' : 'Ajouter'}</button></div>`).join('') || '<p>Aucun autre compte validé dans le tracker pour le moment.</p>'}<button class="btn w sq" data-gfin>Terminé</button></div>`;
   }
   /* on repart à neuf avec le profil choisi */
-  function profil() { gate.hidden = true; gate.innerHTML = ''; notes = LS.get(cleN(), {}); const a = $('#me .av'); if (a) a.outerHTML = ava(quel()); D = { reprendre: [], encours: [], msg: null }; ferme(); uni = 'all'; va('accueil'); }
+  function profil() { gate.hidden = true; gate.innerHTML = ''; notes = LS.get(cleN(), {}); const a = $('#me .av'); if (a) a.outerHTML = ava(quel()); D = { reprendre: [], encours: [], msg: null }; ferme(); va('accueil'); }
   async function prends(id) { gate.innerHTML = '<div class="spin"></div>'; gate.hidden = false; fermeMenus(); try { await B.prendre(id); } catch { } profil(); B.rafraichir(1); }
 
   /* ---------- choisir sa source, ou la version à garder ---------- */
@@ -890,7 +916,7 @@ export async function monter(hote, B) {
   S.addEventListener('click', e => {
     const c = s => e.target.closest(s); let x;
     if (!c('.rate')) $$('.rp').forEach(r => { r.hidden = true; });
-    if (!c('.menu,#bell,#me,#browse')) fermeMenus();
+    if (!c('.menu,#bell,#me,#plus')) fermeMenus();
     if (!c('.ddl') && $('#gpop')) $('#gpop').hidden = true;
     if ((x = c('[data-ddl]'))) { const p = x.nextElementSibling, o = p.hidden; p.hidden = !o; x.setAttribute('aria-expanded', o); if (o) { const s = $('.on', p); if (s) p.scrollTop = s.offsetTop - p.clientHeight / 2 + 20; } return; } fermeDd();
     if (c('[data-ret]')) return revient();
@@ -934,7 +960,6 @@ export async function monter(hote, B) {
     if ((x = c('#simmore'))) { x.classList.toggle('open', $('#sim').classList.toggle('open')); return; }
     if ((x = c('[data-tout]'))) { tout = { nom: x.dataset.nom, source: R.get(x.dataset.tout).source }; return va('tout'); }
     if ((x = c('[data-plat]'))) return va('plat:' + x.dataset.plat);
-    if ((x = c('[data-uni]'))) { uni = x.dataset.uni; return montre({ garde: 1 }); }
     if ((x = c('[data-dot]'))) return diapo(+x.dataset.dot);
     if (c('#gbtn')) { const g = $('#gpop'); g.hidden = !g.hidden; return; }
     if ((x = c('[data-genre]'))) { genre[ou === 'series' ? 'tv' : 'movie'] = x.dataset.genre; return montre(); }
@@ -957,7 +982,7 @@ export async function monter(hote, B) {
   }
   setTimeout(() => surveille().catch(() => { }), 20000);
   S.addEventListener('change', e => { const t = e.target; if (t.id === 'lmt') { langue.mt = t.value; if (/date/.test(langue.tri)) langue.tri = 'popularity.desc'; } else if (t.id === 'll') langue.l = t.value; else if (t.id === 'lt') langue.tri = t.value; else return; montre({ garde: 1 }); });
-  S.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]:not(button)')) { e.preventDefault(); e.target.click(); } else if (e.target === qi) e.stopPropagation(); });
+  S.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]:not(button)')) { e.preventDefault(); e.target.click(); } else if (e.target === qi) { e.stopPropagation(); if (e.key === 'Escape') $('#qx').click(); } });
 
   const badge2 = () => { const n = B.gardes().filter(g => !g.fini && !g.err).length, b = $('#dlbd'); b.hidden = !n; b.textContent = n || ''; };
   va(navigator.onLine === false ? 'hors-ligne' : 'accueil'); badge2(); const ne = Date.now(); if (!B.choisi() && B.profs().length > 1) porte();
@@ -966,7 +991,7 @@ export async function monter(hote, B) {
     profils() { const a = $('#me .av'); if (a) a.outerHTML = ava(quel()); if (gate.hidden) { if (!B.choisi() && B.profs().length > 1 && Date.now() - ne < 8000 && modal.hidden && chx.hidden && ou === 'accueil' && B.visible()) porte(); } else if (!$('.gg', gate) && $('.ps', gate)) { if (B.profs().length > 1) porte(); else gate.hidden = true; } },
     profil, aller(k) { gate.hidden = true; ferme(); va(k); }, ouvrir: k => { gate.hidden = true; return ouvreK(k); },
     /* les rangées à toi se remettent à jour sans recharger la page */
-    vu: traits, donnees(d) { const D0 = D, sg = L => L.map(c => [c.tt, c.tmdb, c.vid, c.name, c.sub, c.pc].join('|')).join('¦'); D = { ...D, ...d }; traits(); if (hero.vide && ou === 'accueil' && uni === 'all' && B.gouts().length) { hero.vide = false; bandeau(pourToi()); } D.encours.concat(D.reprendre).forEach(c => { const u = !c.dos && fonds.get((c.type === 'series' ? 'tv/' : 'movie/') + c.tmdb); if (u) c.dos = u; }); if (ou !== 'accueil' || uni !== 'all') return; const p = $('.page'); if (!p) return; const change = [['resume', 'reprendre'], ['series', 'encours']].filter(([, q]) => sg(D0[q]) !== sg(D[q])).map(x => x[0]), neuf = document.createElement('div'); if (change.length) neuf.innerHTML = perso(); this.gardes();
+    vu: traits, donnees(d) { const D0 = D, sg = L => L.map(c => [c.tt, c.tmdb, c.vid, c.name, c.sub, c.pc].join('|')).join('¦'); D = { ...D, ...d }; traits(); if (hero.vide && ou === 'accueil' && B.gouts().length) { hero.vide = false; bandeau(pourToi()); } D.encours.concat(D.reprendre).forEach(c => { const u = !c.dos && fonds.get((c.type === 'series' ? 'tv/' : 'movie/') + c.tmdb); if (u) c.dos = u; }); if (ou !== 'accueil') return; const p = $('.page'); if (!p) return; const change = [['resume', 'reprendre'], ['series', 'encours']].filter(([, q]) => sg(D0[q]) !== sg(D[q])).map(x => x[0]), neuf = document.createElement('div'); if (change.length) neuf.innerHTML = perso(); this.gardes();
       change.forEach(k => { const a = $(`[data-row="${k}"]`, p), b = $(`[data-row="${k}"]`, neuf); if (a && b) { const x = $('.track', a).scrollLeft; a.replaceWith(b); anime2(b); if (x) $('.track', b).scrollLeft = x; } }); const m = $('.avis', p); if (m) m.remove(); if (D.msg) $('#hero', p)?.insertAdjacentHTML('afterend', msg()); images(D.encours); },
     gardes() {
       badge2(); const L0 = B.gardes(), k0 = $('#dkb'); if (k0) { const x = barreD(); if (k0.dataset.x !== x) { k0.dataset.x = x; k0.innerHTML = x; } } $$('[data-dl]').forEach(b => { const [id, s, e] = b.dataset.dl.split('|'), t = T.get(id); if (!t) return; const g = gDe(t, +s || 0, +e || 0, L0), x = dlT(g); if (b.dataset.e !== x) { b.dataset.e = b.title = x; b.setAttribute('aria-label', x); b.innerHTML = b.matches('.circ') ? dlR(g) : dlI(g); b.classList.toggle('ok', !!(g && g.fini)); } });
