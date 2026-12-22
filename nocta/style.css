@@ -73,7 +73,7 @@ select.sel{appearance:none;background:#000 url("data:image/svg+xml,%3Csvg xmlns=
 .uni button:not(.on):hover{background:#ffffff1f}
 
 /* ---------- Hero ---------- */
-.hero{position:relative;margin:0 var(--gut);height:clamp(360px,calc((100vw - 2*var(--gut))*.4625),78vh);border-radius:14px;overflow:hidden;background:#000;box-shadow:0 20px 60px #000a}
+.hero{position:relative;margin:0 var(--gut);height:clamp(360px,calc((100vw - 2*var(--gut))*.4625),78vh);border-radius:14px;overflow:hidden;background:var(--card,#181818);box-shadow:0 20px 60px #000a}
 .hs{position:absolute;inset:0;opacity:0;transition:opacity .9s;pointer-events:none}
 .hs.on{opacity:1;pointer-events:auto}
 .hs .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
