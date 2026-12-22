@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="0cb760616a26">
+<meta charset="UTF-8"><meta name="ct-version" content="735c06de565f">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
 <title>Mon Ciné Tracker ✦</title>
@@ -2219,6 +2219,18 @@ document.addEventListener('error',function(e){var t=e.target;if(!t||t.tagName!==
     else if(fi&&!film)try{window.nfVideos&&nfVideos();}catch(_){}
     film=fi;
     var d=c&&vif!==1&&!fenetre();if(d)dort=1;else if(dort)reveille();};
+  /* 🧘 22/12/2026 — les décors qui bougent sans fin. Un reflet qui glisse ou une lueur qui respire oblige à redessiner la page à chaque image, même quand on ne touche à rien,
+     et même s'ils sont plus bas, hors de l'écran. Ils se posent au bout de quelques secondes et ne tournent pas hors de l'écran ; ils repartent quand on y revient.
+     Les mouvements qui ne coûtent rien (déplacement, rotation, transparence) continuent. */
+  var GR=/^(offset|easing|composite|computedOffset|transform|opacity|translate|scale|rotate)$/,CHER={},SU=window.WeakMap?new WeakMap():null;
+  function coute(a){var n=a.animationName;if(n in CHER)return CHER[n];var c=false;try{a.effect.getKeyframes().forEach(function(k){for(var x in k)if(!GR.test(x))c=true;});}catch(_){}return CHER[n]=c;}
+  function pose(){if(dort||busy||document.hidden||!SU||!document.getAnimations)return;var T=Date.now(),H=innerHeight,W=innerWidth;
+    document.getAnimations().forEach(function(a){var e=a.effect,c=e&&e.target,s,r;if(!c||!a.animationName||!coute(a)||e.getTiming().iterations!==Infinity)return;
+      s=SU.get(a);if(!s)SU.set(a,s={t:0,p:0});r=c.getBoundingClientRect();
+      if(!r.width||r.bottom<-40||r.top>H+40||r.right<-40||r.left>W+40){if(!s.p){s.p=1;a.pause();}s.t=0;return;}
+      if(!s.t){s.t=T;if(s.p){s.p=0;a.play();}}
+      else if(!s.p&&T-s.t>5000){s.p=1;a.pause();a.currentTime=0;}});}
+  oi.call(window,function(){try{pose();}catch(_){}},1500);
   document.head.insertAdjacentHTML('beforeend','<style id="nf-veille">html.nf-cache body>header,html.nf-cache body>main,html.nf-cache body>footer,html.nf-cache #top-promo{content-visibility:hidden!important;contain-intrinsic-size:auto var(--nfh,0px)!important}'
     +'html.nf-cache .bg54,html.nf-cache #v29-bg,html.nf-cache #bg39,html.nf-cache #spot38,html.nf-cache #cine-particles,html.nf-cache #v29-fall,html.nf-cache .side-promo,html.nf-cache #sat-plate,html.nf-cache .page-sweep,html.nf-cache #ms31-cv,html.nf-cache .ms31-b,html.nf22-on #nocta-hote{display:none!important}</style>');
   function mark(){busy=1;clearTimeout(bt);bt=setTimeout(flush,200);}
@@ -6188,12 +6200,15 @@ document.getElementById('import-file').addEventListener('change',function(e){
 
 /* ====== BANDES-ANNONCES (TMDB → YouTube) ====== */
 var trailerCache={};
+/* la VF d'abord, puis la VOSTFR, l'anglais seulement s'il n'y a rien en français ; une bande-annonce avant un teaser ; à égalité, la plus récente (22/12/2026) */
+function baRang(v){return (v.iso_639_1==='fr'?(/\bvost|sous[- ]?titr/i.test(v.name||'')?10:0):20)+(v.type==='Trailer'?0:v.type==='Teaser'?1:2);}
+function baTri(a,b){return baRang(a)-baRang(b)||String(b.published_at||'').localeCompare(String(a.published_at||''));}
 function fetchTrailerKey(item){
   return new Promise(function(resolve){
     if(!item.tmdbId){resolve(null);return;}
     var ck='vf'+item.tmdbType+item.tmdbId+(item.season?('s'+item.season):'');
     if(trailerCache[ck]!==undefined){resolve(trailerCache[ck]);return;}
-    function pickVid(list){list=(list||[]).filter(function(v){return v.site==='YouTube';});var _fr=list.filter(function(v){return v.iso_639_1==='fr'&&(v.type==='Trailer'||v.type==='Teaser');}).sort(function(a,b){return (a.type==='Trailer'?0:1)-(b.type==='Trailer'?0:1)||(b.official?1:0)-(a.official?1:0);});if(_fr[0])return _fr[0];function ofType(t){return list.find(function(v){return v.type===t;});}return (ofType('Trailer')||ofType('Teaser')||ofType('Clip')||ofType('Featurette')||ofType('Opening Credits')||list[0]||null);}
+    function pickVid(list){list=(list||[]).filter(function(v){return v.site==='YouTube';}).sort(baTri);var _fr=list.filter(function(v){return v.iso_639_1==='fr'&&(v.type==='Trailer'||v.type==='Teaser');});if(_fr[0])return _fr[0];function ofType(t){return list.find(function(v){return v.type===t;});}return (ofType('Trailer')||ofType('Teaser')||ofType('Clip')||ofType('Featurette')||ofType('Opening Credits')||list[0]||null);}
     // Si on connaît la saison précise (ex: notif "Attentes" sur une saison à venir),
     // on cherche les vidéos DE CETTE SAISON, pas celles de toute la série —
     // sinon l'API renvoie les trailers de toutes les saisons mélangées et on
@@ -6215,11 +6230,11 @@ function fetchTrailerKey(item){
     // généralement tout ce qui est disponible, langue par langue confondues.
     fetch(baseAll).then(function(r){return r.json();}).then(function(d0){
       var p0=pickVid(d0.results);
-      if(p0){trailerCache[ck]=p0.key;resolve(p0.key);return;}
+      if(p0&&p0.iso_639_1==='fr'){trailerCache[ck]=p0.key;resolve(p0.key);return;}   /* sinon on cherche encore en français avant de prendre l'anglais */
       // 2) Repli explicite fr-FR puis en-US, au cas où l'appel sans langue serait
       // vide pour une raison quelconque (fiche toute fraîche, cache TMDB, etc.)
       fetch(base+'&language=fr-FR').then(function(r){return r.json();}).then(function(d){
-        var p=pickVid(d.results);
+        var p=pickVid(d.results)||p0;
         if(p){trailerCache[ck]=p.key;resolve(p.key);return;}
         fetch(base+'&language=en-US').then(function(r){return r.json();}).then(function(d2){var p2=pickVid(d2.results);trailerCache[ck]=p2?p2.key:null;resolve(p2?p2.key:null);})
         .catch(function(){trailerCache[ck]=null;resolve(null);});
@@ -17776,8 +17791,8 @@ function avStage(canvas,opts){opts=opts||{};var st={alive:true,g:null,rot:opts.r
     var px=0;canvas.addEventListener('pointerdown',function(e){st.drag=true;px=e.clientX;st.moved=0;});window.addEventListener('pointerup',function(){if(st.drag&&st.moved<4&&opts.onTap)opts.onTap();st.drag=false;});
     canvas.addEventListener('pointermove',function(e){if(!st.drag)return;var dx=e.clientX-px;px=e.clientX;st.moved+=Math.abs(dx);st.rot+=dx*.012;st.spin=0;});
     st.set(opts.cfg||avCfg());
-    var last=performance.now(),t0=last;st.next=last+2500;
-    function loop(now){if(!st.alive)return;st.raf=requestAnimationFrame(loop);if(!document.body.contains(canvas)){st.stop();return;}if(document.hidden)return;var dt=Math.min(.1,(now-last)/1000);last=now;var t=(now-t0)/1000;
+    var last=performance.now(),t0=last;st.next=last+2500;st.vu=true;try{new IntersectionObserver(function(E){st.vu=E[E.length-1].isIntersecting;}).observe(canvas);}catch(_){}
+    function loop(now){if(!st.alive)return;st.raf=requestAnimationFrame(loop);if(!document.body.contains(canvas)){st.stop();return;}if(document.hidden||!st.vu){last=now;return;}var dt=Math.min(.1,(now-last)/1000);last=now;var t=(now-t0)/1000;
       if(st.g){var u=st.g.userData;u.mixer.update(dt);if(opts.autoRot&&!st.drag)st.rot+=dt*opts.autoRot;st.g.rotation.y+=(st.rot-st.g.rotation.y)*.2;avTick(st.g,t);
         if(st.until&&now>st.until){st.until=0;u.play(u.rest,false,.25);}
         if(opts.fidget&&!st.until&&now>st.next){st.next=now+4000+Math.random()*4000;st.act(opts.fidget[Math.floor(Math.random()*opts.fidget.length)]);}}
@@ -23241,7 +23256,7 @@ function playBlindMusic(body,qs,names,au){var r=0,sc=names.map(function(){return
   var obs=setInterval(function(){if(!document.body.contains(body)){stop();clearInterval(obs);}},1000);}
 GAMES.splice(2,0,{id:'bmus',ico:'🎵',n:'Blind test musique',d:'5 secondes de la bande originale : devine le film ou la série',tag:'Arcade'});
 (function(){var oO=openGame;openGame=function(id,ctx){if(id==='bmus'){gameBlindMusic();return;}return oO(id,ctx);};
-  var st=document.createElement('style');st.textContent='.bm-box{max-width:520px;margin:0 auto 12px;padding:18px;border-radius:20px;background:radial-gradient(circle at 50% 30%,#4a1760,#12081f);color:#fff}.bm-vis{display:flex;gap:5px;align-items:flex-end;justify-content:center;height:90px;margin-bottom:12px}.bm-vis i{width:10px;height:12px;border-radius:5px;background:linear-gradient(180deg,#ffd23f,#ff4d6d);transition:height .2s}.bm-vis.on i{animation:bmBar .6s ease-in-out infinite alternate}.bm-vis i:nth-child(odd){animation-delay:-.3s}.bm-vis i:nth-child(3n){animation-duration:.45s}@keyframes bmBar{from{height:10px}to{height:86px}}.clp-ld{color:#fff;font-weight:700}';document.head.appendChild(st);})();
+  var st=document.createElement('style');st.textContent='.bm-box{max-width:520px;margin:0 auto 12px;padding:18px;border-radius:20px;background:radial-gradient(circle at 50% 30%,#4a1760,#12081f);color:#fff}.bm-vis{display:flex;gap:5px;align-items:flex-end;justify-content:center;height:90px;margin-bottom:12px}.bm-vis i{width:10px;height:86px;border-radius:5px;background:linear-gradient(180deg,#ffd23f,#ff4d6d);transform:scaleY(.14);transform-origin:50% 100%;transition:transform .2s}.bm-vis.on i{animation:bmBar .6s ease-in-out infinite alternate}.bm-vis i:nth-child(odd){animation-delay:-.3s}.bm-vis i:nth-child(3n){animation-duration:.45s}@keyframes bmBar{from{transform:scaleY(.12)}to{transform:scaleY(1)}}.clp-ld{color:#fff;font-weight:700}';document.head.appendChild(st);})();
 
 /* ====== 😀 Nouvelles emotes : des personnages et objets de films et séries (créations originales) ====== */
 Object.assign(EMO_CHARS,{shark:{n:'Croc le requin',r:'rare'},dino:{n:'Rex le dino',r:'rare'},ghost:{n:'Boo le fantôme',r:'épique'},robot:{n:'Bip le robot',r:'épique'},alien:{n:'Zorg l\'alien',r:'légendaire'},mummy:{n:'Momo la momie',r:'épique'}});
@@ -24369,7 +24384,7 @@ function trNorm(kind,d){if(!d)return null;var tv=kind==='tv';return {kind:kind,i
   bds:((d.images&&d.images.backdrops)||[]).filter(function(b){return b.file_path&&(!b.iso_639_1||b.iso_639_1==='xx');}).slice(0,6).map(function(b){return b.file_path;}),
   vids:((d.videos&&d.videos.results)||[]).filter(function(v){return v.site==='YouTube'&&v.key;})};}
 function trBestVideo(vids){if(!vids||!vids.length)return null;
-  function sc(v){var s=0;if(v.type==='Trailer')s+=40;else if(v.type==='Teaser')s+=20;else return -1;if(v.official)s+=8;if(v.iso_639_1==='fr')s+=6;else if(v.iso_639_1==='en')s+=3;if(/vf|vostfr|vo\b|official|officielle|bande/i.test(v.name||''))s+=1;if(/reaction|r[ée]action|breakdown|explained/i.test(v.name||''))s-=50;return s;}
+  function sc(v){var s=0;if(v.type==='Trailer')s+=40;else if(v.type==='Teaser')s+=20;else return -1;if(v.official)s+=8;if(v.iso_639_1==='fr')s+=/\bvost|sous[- ]?titr/i.test(v.name||'')?60:80;else if(v.iso_639_1==='en')s+=3;if(/vf|vostfr|vo\b|official|officielle|bande/i.test(v.name||''))s+=1;if(/reaction|r[ée]action|breakdown|explained/i.test(v.name||''))s-=50;return s;}
   var b=vids.map(function(v){return {v:v,s:sc(v)};}).filter(function(x){return x.s>=0;}).sort(function(a,b){return b.s-a.s||String(b.v.published_at||'').localeCompare(String(a.v.published_at||''));})[0];
   return b?b.v:null;}
 function trDetails(kind,id){kind=trKind(kind);var ck='d'+kind+id,c=trCacheGet(ck,6*36e5);if(c)return Promise.resolve(c);
@@ -26067,7 +26082,7 @@ function m33Load(it){
     return Promise.all(sn.map(function(n){return ivJson('https://api.themoviedb.org/3/tv/'+it.tmdbId+'/season/'+n+'/videos?api_key='+TMDB+'&include_video_language=fr,en,null').then(function(r){return ((r&&r.results)||[]).map(function(v){return Object.assign({_s:n},v);});}).catch(function(){return [];});})).then(function(ex){
       ex.forEach(function(l){vids=vids.concat(l);});
       var seen={},V=vids.filter(function(v){if(!v||v.site!=='YouTube'||!v.key||seen[v.key]||!(v.type in M33_T))return false;seen[v.key]=1;return true;});
-      V.sort(function(a,b){return (M33_T[a.type]-M33_T[b.type])||((b.iso_639_1==='fr')-(a.iso_639_1==='fr'))||((b.official?1:0)-(a.official?1:0))||(new Date(b.published_at||0)-new Date(a.published_at||0));});
+      V.sort(function(a,b){return (M33_T[a.type]-M33_T[b.type])||baTri(a,b);});
       var im=d.images||{},vote=function(a,b){return ((a.iso_639_1?1:0)-(b.iso_639_1?1:0))||((b.vote_average||0)-(a.vote_average||0));};
       var bd=(im.backdrops||[]).filter(function(x){return (x.width||0)>=1000;}).sort(vote).slice(0,14).map(function(x){return {u:m33Img(x.file_path,'w1280')};});
       var po=(im.posters||[]).slice().sort(function(a,b){return ((b.vote_average||0)-(a.vote_average||0));}).slice(0,14).map(function(x){return {u:m33Img(x.file_path,'w500')};});
@@ -32069,7 +32084,7 @@ var NF22={on:false,b:null,o:null,v:null,h:null,app:null,cur:null,add:null,addAt:
 var NF22_PK='nf22Pend|'+STR16_K;   /* progression pas encore envoyée : sur cet appareil seulement, par compte */
 var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Mon Netflix ouvert à ce compte ? les autres profils ? (copie sur l'appareil, pour marcher sans réseau) */
 var NF22_VK='nf22Vus|'+STR16_K;    /* films et épisodes finis, pas encore cochés dans ta collection */
-var NF22_V='8';                    /* à monter quand un fichier de nocta/ change */
+var NF22_V='9';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
 function nf22Is(){return !!(NF22.o&&NF22.o.style.display!=='none');}                                      /* le lecteur est-il à l'écran ? */
