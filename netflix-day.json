@@ -1,22 +1,18 @@
 {
   "_info": "Top Netflix France du jour, lu depuis la France avec scripts/netflix-fr.mjs (ou relevé à la main). Prioritaire 30 h après « at », ensuite le robot calcule le top tout seul.",
-  "at": "2026-12-21T20:48:22.152Z",
+  "at": "2026-12-22T17:10:45.339Z",
   "tv": [
     "Les caméras cachées de François Damiens",
     "La Cage",
     "Lupin",
+    "Emily in Paris",
     "From",
     "Nous, les arnaqueurs",
-    "Emily in Paris",
-    "Tyson Fury vs. Anthony Joshua",
-    "Djadel Show",
-    "The Body",
-    "Orgueil et Préjugés"
+    "Validé",
+    "The Body"
   ],
   "films": [
     "Bad Day",
-    "Au nom d'un autre",
-    "Protection (très) rapprochée",
-    "Ninho : Le prix à payer"
+    "Au nom d'un autre"
   ]
 }

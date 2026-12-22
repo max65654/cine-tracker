@@ -1,4 +1,4 @@
-/* ▶ Mon Netflix · le son des films (21/12/2026)
+/* ▶ Mon Netflix · le son des films (21/12/2026) et leur avance (22/12/2026)
    Chrome sait afficher la 4K mais pas lire les sons de cinéma (Dolby AC3 / E-AC3 / Atmos, DTS) : le film était muet.
    Ici : on lit le fichier petit à petit, l'image est recopiée telle quelle (aucune perte, la 4K reste la 4K)
    et seul le son est converti en direct, dans la page. Pas besoin de Stremio, marche aussi avec un film gardé hors ligne. */
@@ -7,8 +7,298 @@ import * as MB from './mediabunny.min.mjs';
 const MS = window.ManagedMediaSource || window.MediaSource;
 const NATIFS = { aac: 'mp4a.40.2', opus: 'opus', mp3: 'mp3', vorbis: 'vorbis', flac: 'flac' };
 const attendre = ms => new Promise(ok => setTimeout(ok, ms));
-const avecDelai = (p, ms) => { let t; return Promise.race([p, new Promise((_, ko) => { t = setTimeout(() => ko(new Error('delai')), ms); })]).finally(() => clearTimeout(t)); };
 
+/* ---------- 📦 l'avance ----------
+   Avant, le film était demandé au fur et à mesure : à la moindre baisse de la Wi-Fi, il s'arrêtait.
+   Ici il arrive au plus vite, dans l'ordre, et se range : d'abord en mémoire, puis dans le rangement privé du navigateur (effacé à la fin du film).
+   Une Wi-Fi qui faiblit ou coupe une minute ne se voit plus, et on connaît sa vraie vitesse. */
+const KO = 1024, MO = KO * KO, BLOC = 4 * MO;
+const MOBILE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900;
+const avecDelai = (p, ms) => { let t; return Promise.race([p, new Promise((_, ko) => { t = setTimeout(() => ko(new Error('delai')), ms); })]).finally(() => clearTimeout(t)); };
+const signal = () => { let ok; const p = new Promise(r => { ok = r; }); return { p, ok }; };
+const http = n => Object.assign(new Error('http ' + n), { http: n });
+
+export class Avance {
+  /* demande(adresse, options) → la réponse du site */
+  constructor(url, demande) {
+    Object.assign(this, { url, demande, blocs: new Map(), sondes: [], petits: new Set(), taille: 0, pos: 0, lu: 0, max: 8 * MO, mem: 0, tour: 0, saut: 0, fini: false, panne: null, mes: [], vitesse: 0, fen: 0, chauffe: 0, saute: false, luA: 0, dernier: Date.now(), recu: 0, disque: !MOBILE, file: Promise.resolve(), bouge: signal(), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
+  }
+  init(plage, sg) { return { headers: { Range: plage }, signal: sg, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }; }
+  annonce() { const b = this.bouge; this.bouge = signal(); b.ok(); }
+
+  /* premier contact : la taille du film, et ça commence à arriver. « entier » : ce site ne sait pas donner un morceau de fichier */
+  async ouvre() {
+    for (let k = 0; ; k++) {
+      const c = this.ctl = new AbortController(); let r;
+      try { r = await this.demande(this.url, this.init('bytes=0-', c.signal)); }
+      catch (e) { if (this.fini || k >= (navigator.onLine === false ? 5 : 1)) throw e; await this.reseau(400); continue; }   /* un refus se voit tout de suite ; une petite coupure se retente */
+      if (r.status !== 206) { c.abort(); throw Object.assign(http(r.status), { entier: r.ok }); }
+      const m = /\/(\d+)\s*$/.exec(r.headers.get('content-range') || ''); this.taille = m ? +m[1] : +r.headers.get('content-length') || 0;
+      if (!this.taille) { c.abort(); throw Object.assign(new Error('taille inconnue'), { entier: true }); }
+      this.dernier = Date.now(); this.tire(r, c); return this.taille;
+    }
+  }
+  /* le film est lancé : on peut prendre beaucoup d'avance (jamais plus du quart de la place libre, peu sur un forfait mobile) */
+  async large() {
+    let m = 1536 * MO; const n = navigator.connection || {};
+    try { const e = await navigator.storage.estimate(); if (e.quota) m = Math.min(m, (e.quota - e.usage) / 4); } catch { }
+    if (n.type === 'cellular' || n.saveData) m = Math.min(m, 100 * MO);
+    if (m < 200 * MO || !(navigator.storage && navigator.storage.getDirectory)) this.disque = false;
+    this.max = this.disque ? m : Math.min(m, (MOBILE ? 40 : 140) * MO); this.annonce();
+  }
+  reseau(ms) { return navigator.onLine === false ? new Promise(ok => { const f = () => { removeEventListener('online', f); clearInterval(t); ok(); }, t = setInterval(() => { if (this.fini || navigator.onLine !== false) f(); }, 1500); addEventListener('online', f); }) : attendre(ms); }
+  plein() { const d = this.pos - this.lu; return d > this.max || (d > 16 * MO && this.mem > (MOBILE ? 48 : 168) * MO); }
+
+  /* le gros téléchargement : un seul à la fois, toujours vers l'avant. Une demande coincée est relancée au bout de 10 s */
+  async tire(r, c) {
+    const n = ++this.tour, ok = () => !this.fini && n === this.tour; let essais = 0;
+    while (ok()) {
+      try {
+        if (!r) {
+          while (this.pos < this.taille && this.la(this.pos, this.pos + 1)) { const i = Math.floor(this.pos / BLOC); this.pos = i * BLOC + this.blocs.get(i).a; }
+          if (this.pos >= this.taille || this.plein()) { await Promise.race([this.bouge.p, attendre(1000)]); continue; }
+          c = this.ctl = new AbortController(); r = await avecDelai(this.demande(this.url, this.init(`bytes=${this.pos}-`, c.signal)), 12000);
+          if (!ok()) break; if (r.status !== 206) throw http(r.status);
+        }
+        const rd = r.body.getReader(); r = null;
+        for (; ;) {
+          if (this.plein()) { const t = Date.now(); this.mes = []; while (ok() && this.plein()) { if (Date.now() - t > 25000) throw { calme: 1 }; await Promise.race([this.bouge.p, attendre(1000)]); } }
+          const x = await avecDelai(rd.read(), 10000); if (!ok()) break; if (x.done) { if (this.pos < this.taille) await attendre(150); break; }
+          this.recoit(x.value); essais = 0; if (this.pos < this.taille && this.la(this.pos, this.pos + 1)) { c.abort(); break; }
+        }
+      } catch (e) {
+        r = null; if (c) c.abort(); if (!ok()) break; this.mes = []; if (e && e.calme) continue;   /* assez d'avance : on raccroche, on rappellera */
+        if (++essais > (e && e.http ? (e.http === 429 || e.http >= 500 ? 6 : 2) : 1e9)) { this.panne = e; this.annonce(); return; }
+        await this.reseau(Math.min(6000, 300 * 2 ** essais));
+      }
+    }
+    if (c) c.abort();
+  }
+  recoit(v) {
+    const t = Date.now(), M = this.mes; this.dernier = t; this.recu += v.length;
+    if (!M.length) this.chauffe = t + 500; if (t < this.chauffe) M.length = 0;   /* le tout début (démarrage, morceaux déjà reçus) fausserait la mesure */
+    M.push([t, v.length]); while (M.length > 2 && t - M[0][0] > 12000) M.shift();
+    for (let o = 0; o < v.length && this.pos < this.taille;) {
+      const i = Math.floor(this.pos / BLOC), d = this.pos - i * BLOC; let b = this.blocs.get(i);
+      if (!b || !b.d || b.a !== d) { if (b) this.jette(i); b = { de: d, a: d, d: new Uint8Array(Math.min(BLOC, this.taille - i * BLOC)), f: null }; this.blocs.set(i, b); this.mem += b.d.length; }
+      const k = Math.min(v.length - o, b.d.length - d); b.d.set(v.subarray(o, o + k), d); b.a = d + k; this.pos += k; o += k; if (b.a === b.d.length) this.range(i, b);
+    }
+    this.annonce();
+  }
+  /* la vraie vitesse de la connexion, en octets par seconde (0 = pas encore connue) */
+  vite() { const M = this.mes, n = M.length; if (n > 5 && M[n - 1][0] - M[0][0] > 1300) { let o = 0; for (let k = 1; k < n; k++) o += M[k][1]; this.fen = M[n - 1][0] - M[0][0]; this.vitesse = o / this.fen * 1000; } return this.vitesse; }
+
+  /* loin devant : le morceau passe sur le disque, la mémoire se libère */
+  dossier() { return this.dos ||= (async () => { if (navigator.locks) navigator.locks.request('nf22-avance-' + this.id, () => new Promise(ok => { this.lache = ok; })).catch(() => { }); return (await (await navigator.storage.getDirectory()).getDirectoryHandle('avance', { create: true })).getDirectoryHandle(this.id, { create: true }); })(); }
+  range(i, b) {
+    if (!this.disque || i * BLOC - this.lu < 40 * MO) return;
+    this.file = this.file.then(async () => {
+      if (this.fini || this.blocs.get(i) !== b || !b.d) return;
+      const h = await (await this.dossier()).getFileHandle(String(i), { create: true }), w = await h.createWritable(); await w.write(b.d.subarray(b.de, b.a)); await w.close();
+      if (this.blocs.get(i) === b && b.d) { this.mem -= b.d.length; b.n = b.d.length; b.f = h; b.d = null; this.annonce(); }
+    }).catch(() => { this.disque = false; });
+  }
+  jette(i) { const b = this.blocs.get(i); if (!b) return; this.blocs.delete(i); if (b.d) this.mem -= b.d.length; if (b.f) this.dossier().then(d => d.removeEntry(String(i))).catch(() => { }); }
+
+  la(a, b) { for (let i = Math.floor(a / BLOC); i * BLOC < b; i++) { const x = this.blocs.get(i), z = i * BLOC; if (!x || z + x.de > Math.max(a, z) || z + x.a < Math.min(b, z + BLOC)) return false; } return true; }
+  async prends(a, b) {
+    const r = new Uint8Array(b - a);
+    for (let i = Math.floor(a / BLOC); i * BLOC < b; i++) {
+      const x = this.blocs.get(i), z = i * BLOC; if (!x) return null;
+      if (!x.d) { await (x.lit ||= x.f.getFile().then(f => f.arrayBuffer()).then(t => { if (t.byteLength !== x.a - x.de) throw new Error('coupé'); const d = new Uint8Array(x.n); d.set(new Uint8Array(t), x.de); x.d = d; x.f = null; x.lit = null; this.mem += x.n; this.dossier().then(d => d.removeEntry(String(i))).catch(() => { }); })); if (!x.d) return null; }
+      r.set(x.d.subarray(Math.max(a, z) - z, Math.min(b, z + BLOC) - z), Math.max(a, z) - a);
+    }
+    return r;
+  }
+  /* combien d'octets d'affilée sont déjà là à partir de a */
+  suite(a, max = Infinity) { let m = a; while (m - a < max) { const i = Math.floor(m / BLOC), x = this.blocs.get(i), z = i * BLOC; if (!x || z + x.de > m || z + x.a <= m) break; m = z + x.a; } return m - a; }
+  /* le lecteur demande les octets a → b (utile() faux : il est passé à autre chose) */
+  async lis(a, b, utile) {
+    for (; ;) {
+      if (this.fini || (utile && !utile())) throw new Error('fermé');
+      const s = this.sondes.find(s => a >= s.a && b <= s.a + s.d.length); if (s) return s.d.slice(a - s.a, b - s.a);
+      if (this.la(a, b)) { let d = null; try { d = await this.prends(a, b); } catch { for (let i = Math.floor(a / BLOC); i * BLOC < b; i++) this.jette(i); } if (d) { this.luA = Date.now(); this.avancee(a); return d; } continue; }
+      if (this.panne) throw this.panne;
+      let m = a; while (m < b && this.la(m, m + 1)) { const i = Math.floor(m / BLOC); m = i * BLOC + this.blocs.get(i).a; }
+      if (m < this.pos || m - this.pos > 6 * MO) {
+        if (this.saute) { this.saute = false; this.va(m); continue; }   /* tu viens de sauter dans le film : on y va tout de suite */
+        /* ailleurs dans le fichier : une petite lecture (l'index du film, un son rangé loin) se fait à part ; une grosse, ou qui continue alors que plus rien ne se lit ici, c'est un saut dans le film */
+        const suite = this.sondes.some(s => s.a < a && s.a + s.d.length >= a - 64 * KO);
+        if ((b - a <= 600 * KO && !(suite && Date.now() - this.luA > 1500)) || Date.now() - this.saut < 1200) { await this.sonde(a, b, suite); continue; }
+        this.va(m);
+      }
+      this.avancee(a); await this.bouge.p;
+    }
+  }
+  va(m) { if (this.ctl) this.ctl.abort(); for (const [i, b] of this.blocs) { const z = i * BLOC; if (z + BLOC < m - 28 * MO || z > m + (b.d ? 60 * MO : this.max)) this.jette(i); } this.pos = m; this.saut = Date.now(); this.mes = []; this.annonce(); this.tire(); }
+  avancee(a) { this.lu = a; for (const i of this.blocs.keys()) if ((i + 1) * BLOC < a - 28 * MO) this.jette(i); }
+  async sonde(a, b, suite) {
+    const z = Math.min(this.taille, Math.max(b, a + (suite ? 1024 : 256) * KO));
+    for (let k = 0; ;) {
+      const c = new AbortController(); this.petits.add(c);
+      try { const r = await avecDelai(this.demande(this.url, this.init(`bytes=${a}-${z - 1}`, c.signal)), 12000); if (r.status !== 206) throw http(r.status); const d = new Uint8Array(await avecDelai(r.arrayBuffer(), 15000)); if (d.length < b - a) throw new Error('coupé'); this.dernier = Date.now(); this.sondes.push({ a, d }); if (this.sondes.length > 12) this.sondes.shift(); return; }
+      catch (e) { c.abort(); if (this.fini || ++k > (e.http ? 2 : 6)) throw e; await this.reseau(300 * 2 ** k); }
+      finally { this.petits.delete(c); }
+    }
+  }
+  ferme() {
+    if (this.fini) return; this.fini = true; this.tour++; if (this.ctl) this.ctl.abort(); this.petits.forEach(c => c.abort()); this.annonce(); this.blocs.clear(); this.sondes = []; this.mem = 0;
+    this.file.then(() => { if (this.dos) return navigator.storage.getDirectory().then(d => d.getDirectoryHandle('avance')).then(d => d.removeEntry(this.id, { recursive: true })); }).catch(() => { }).then(() => { if (this.lache) this.lache(); });
+  }
+}
+
+/* une page fermée en plein film laisse son avance sur le disque : on l'efface (sauf si un autre onglet s'en sert) */
+export async function menage() {
+  try {
+    if (!navigator.locks) return; const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('avance'), L = []; for await (const n of d.keys()) L.push(n);
+    for (const n of L) await navigator.locks.request('nf22-avance-' + n, { ifAvailable: true }, v => v && d.removeEntry(n, { recursive: true }));
+  } catch { }
+}
+menage();
+
+/* ---------- 🧵 le fil ----------
+   La bibliothèque lit un MKV par gros blocs (plusieurs secondes de film) et cherche le son à part : après un saut, il fallait télécharger deux blocs entiers avant la première image.
+   Ici, image et son sortent dans l'ordre du fichier, dès que leurs octets sont là ; et l'index du film dit d'avance combien pèse la suite. */
+const nombre = (d, p, n) => { let v = 0; for (let k = 0; k < n; k++) v = v * 256 + d[p + k]; return v; };
+const vint = (d, p) => { const n = Math.clz32(d[p]) - 23; if (n > 8 || p + n > d.length) return null; let v = d[p] & (255 >> n), plein = v === (255 >> n); for (let k = 1; k < n; k++) { v = v * 256 + d[p + k]; plein = plein && d[p + k] === 255; } return { n, v: plein ? -1 : v }; };   /* -1 : taille inconnue */
+const element = (d, p) => { const n = Math.clz32(d[p]) - 23, t = n < 5 ? vint(d, p + n) : null; return t && { id: nombre(d, p, n), n: n + t.n, t: t.v }; };
+/* tout ce qu'on peut croiser au milieu d'un film : bloc, heure, images et sons, bourrage, index, étiquettes… Autre chose = morceau abîmé */
+const CONNUS = new Set([0x1F43B675, 0xE7, 0xA3, 0xA0, 0xAB, 0xA7, 0xEC, 0xBF, 0x5854, 0xAF, 0x1C53BB6B, 0x1254C367, 0x114D9B74, 0x1549A966, 0x1654AE6B, 0x1941A469, 0x1043A770, 0x18538067, 0x1A45DFA3]);
+
+export class Fil {
+  static peut(video) { try { const T = video._backing.internalTrack, C = T.cuePoints; return C.length > 0 && T.segment.timestampFactor > 0 && C.every(c => c.clusterPosition > 0 && c.time >= 0) && typeof T.demuxer.decodeBlockData === 'function'; } catch { return false; } }
+  /* lire(a, b) → les octets ; dispo(a) → combien sont déjà là ; aller(p) : prévient qu'on va lire à partir de p */
+  constructor({ lire, dispo, taille, video, son, aller }) {
+    const T = video._backing.internalTrack;
+    Object.assign(this, { lire, dispo, video, aller, T, S: son._backing.internalTrack, F: T.segment.timestampFactor, C: T.cuePoints, fin: Math.min(taille, T.segment.elementEndPos || taille), de: 0, buf: null, p: 0, tc: 0, n: 0, file: [], garde: null, fini: false });
+  }
+  async lis(a, n) {
+    const b = this.buf; if (b && a >= this.de && a + n <= this.de + b.length) return b.subarray(a - this.de, a - this.de + n);
+    const d = await this.lire(a, Math.min(this.fin, a + Math.max(n, Math.min(512 * KO, this.dispo(a)))), () => !this.fini); this.buf = d; this.de = a; return d.subarray(0, n);
+  }
+  repere(t) { const C = this.C, u = t * this.F + this.T.codecDelay + .5; let k = 0, b = C.length - 1; while (k < b) { const m = (k + b + 1) >> 1; if (C[m].time <= u) k = m; else b = m - 1; } return k; }
+  /* le poids du film (octets par seconde) sur les s secondes à partir de t */
+  octets(t, s) { const C = this.C, i = this.repere(t), j = Math.min(C.length - 1, Math.max(i + 1, this.repere(t + s))), d = (C[j].time - C[i].time) / this.F; return d > 0 ? Math.max(0, C[j].clusterPosition - C[i].clusterPosition) / d : 0; }
+
+  /* se place sur la dernière image complète avant t, et la rend (suivant() la redonnera) */
+  async va(t) {
+    for (let k = this.repere(t); ; k--) {
+      this.file = []; this.garde = null; this.tc = 0; this.p = this.C[k].clusterPosition; if (this.aller) this.aller(this.p);
+      const avant = []; let x; while ((x = await this.suivant()) && !(x.v && x.v.type === 'key')) if (x.s) avant.push(x);
+      if (!k && !x) return null;
+      if (x && (!k || (x.v.timestamp <= t + .01 && (await this.video.determinePacketType(x.v)) !== 'delta'))) { this.file = [...avant, x, ...this.file]; return x.v; }
+    }
+  }
+  /* le morceau suivant : { v } une image, { s } du son, null à la fin */
+  async suivant() {
+    while (!this.file.length) {
+      if (this.p >= this.fin) { const g = this.garde; if (!g) return null; this.garde = null; this.sonPret(g, null); continue; }
+      const h = await this.lis(this.p, Math.min(24, this.fin - this.p)), e = element(h, 0), z = this.p + (e ? e.n : 0);
+      if (!e || !CONNUS.has(e.id) || (e.id !== 0x1F43B675 && e.id !== 0x18538067 && (e.t < 0 || z + e.t > this.fin))) { const c = this.C.find(c => c.clusterPosition > this.p); this.p = c ? c.clusterPosition : this.fin; continue; }   /* abîmé : on reprend au repère suivant */
+      if (e.id === 0x1F43B675 || e.id === 0x18538067) { this.p = z; continue; }   /* on entre dedans */
+      this.p = z + e.t;
+      if (e.id === 0xE7) this.tc = nombre(await this.lis(z, e.t), 0, e.t);
+      else if (e.id === 0xA3) { const k = vint(h, e.n); if (k && this.mienne(k.v)) { const d = await this.lis(z, e.t); if (d.length === e.t) this.bloc(d, null, 0); } }
+      else if (e.id === 0xA0) {
+        const g = await this.lis(z, Math.min(32, e.t)), a = element(g, 0), k = a && a.id === 0xA1 ? vint(g, a.n) : null; if (k && !this.mienne(k.v)) continue;
+        const d = await this.lis(z, e.t); let B = null, cle = true, dur = 0; if (d.length < e.t) continue;
+        for (let p = 0, x; p < d.length && (x = element(d, p)) && x.t >= 0; p += x.n + x.t) { const q = p + x.n; if (x.id === 0xA1) B = d.subarray(q, q + x.t); else if (x.id === 0xFB) cle = false; else if (x.id === 0x9B) dur = nombre(d, q, x.t); }
+        const m = B && vint(B, 0); if (m && this.mienne(m.v)) this.bloc(B, cle, dur);
+      }
+    }
+    return this.file.shift();
+  }
+  mienne(id) { return id === this.T.id || id === this.S.id; }
+  paquet(x, cle, ts, dur, X) { return new MB.EncodedPacket(x, cle ? 'key' : 'delta', (ts - X.codecDelay) / this.F, dur / this.F, this.n++, x.length); }
+  bloc(d, cle, dur) {
+    const k = vint(d, 0), q = k.n, X = k.v === this.T.id ? this.T : this.S, ts = this.tc + (((d[q] << 8 | d[q + 1]) << 16) >> 16), fl = d[q + 2]; let L = [d.subarray(q + 3)];
+    if (fl & 6) L = this.separe(L[0], (fl >> 1) & 3); if (!L.length) return;
+    if (X.decodingInstructions.length) L = L.map(x => X.demuxer.decodeBlockData(X, x));
+    if (cle === null) cle = !!(fl & 128);
+    if (X === this.T) { const u = dur || X.defaultDuration || this.F / 24; L.forEach((x, i) => this.file.push({ v: this.paquet(x, cle, ts + i * u, u, X) })); return; }
+    const g = this.garde; this.garde = { ts, L, dur }; if (g) this.sonPret(g, ts);   /* la durée d'un son se connaît à l'heure du suivant */
+  }
+  sonPret(g, apres) {
+    const X = this.S, n = g.L.length, normal = g.dur || Math.round(n * (X.defaultDuration || 0)); let d = apres === null ? 0 : apres - g.ts;
+    if (!(d > 0) || (normal && d > normal + .06 * this.F)) d = normal || (this.dern || .032 * this.F) * n; else this.dern = d / n;
+    const h = k => g.ts + Math.floor(d * k / n); g.L.forEach((x, k) => this.file.push({ s: this.paquet(x, true, h(k), h(k + 1) - h(k), X) }));
+  }
+  /* plusieurs sons rangés dans un même bloc : 1 = tailles à la suite, 2 = tailles égales, 3 = différences de tailles */
+  separe(d, mode) {
+    const n = d[0] + 1, T = []; let p = 1;
+    if (mode === 2) { const t = Math.floor((d.length - 1) / n); for (let i = 0; i < n; i++) T.push(t); }
+    else {
+      let s = 0, t = 0;
+      for (let i = 0; i < n - 1; i++) {
+        if (mode === 1) { t = 0; for (let x = 255; x === 255 && p < d.length;) { x = d[p++]; t += x; } }
+        else { const v = vint(d, p); if (!v) return []; p += v.n; t = i ? t + v.v - (2 ** (7 * v.n - 1) - 1) : v.v; }
+        T.push(t); s += t;
+      }
+      T.push(d.length - p - s);
+    }
+    if (T.some(t => !(t > 0))) return []; return T.map(t => d.subarray(p, p += t));
+  }
+  ferme() { this.fini = true; this.buf = null; }
+}
+/* les autres fichiers (MP4…) : la bibliothèque donne l'image et le son, remis ici dans l'ordre des heures */
+class Paires {
+  constructor(video, son, av) { Object.assign(this, { vs: new MB.EncodedPacketSink(video), as: new MB.EncodedPacketSink(son), av }); }
+  async va(t) {
+    if (this.av) this.av.saute = true;
+    const cle = (await this.vs.getKeyPacket(t, { verifyKeyPackets: true })) || (await this.vs.getFirstPacket()); if (!cle) return null;
+    const ps = (await this.as.getPacket(Math.max(0, cle.timestamp))) || (await this.as.getFirstPacket()); if (!ps) throw new Error('son vide');
+    this.V = { i: this.vs.packets(cle, undefined, { verifyKeyPackets: true }) }; this.A = { i: this.as.packets(ps) }; return cle;
+  }
+  async tete(X) { if (!X.x && !X.fin) { const r = await X.i.next(); X.x = r.value; X.fin = !!r.done; } return X.x; }
+  async suivant() { const v = await this.tete(this.V), s = await this.tete(this.A); if (v && (!s || v.timestamp <= s.timestamp)) { this.V.x = null; return { v }; } this.A.x = null; return s ? { s } : null; }
+  octets() { return 0; }
+  ferme() { for (const X of [this.V, this.A]) if (X) X.i.return().catch(() => { }); }
+}
+
+/* ---------- 🔊 le son ---------- */
+const HZ = 48000, R2 = Math.SQRT1_2, SERRE = 64, TROU = 2400;   /* en échantillons : 1,3 ms et 50 ms */
+/* ce que chaque oreille reçoit de chaque voie (ordre du cinéma : gauche, droite, centre, grave, arrières). Les voix des acteurs sont au centre */
+const MELANGE = [null, [[1], [1]], [[1, 0], [0, 1]], [[1, 0, R2], [0, 1, R2]], [[1, 0, R2, .5], [0, 1, R2, .5]], [[1, 0, R2, R2, 0], [0, 1, R2, 0, R2]], [[1, 0, R2, 0, R2, 0], [0, 1, R2, 0, 0, R2]], [[1, 0, R2, 0, .5, R2, 0], [0, 1, R2, 0, .5, 0, R2]], [[1, 0, R2, 0, .5, 0, .5, 0], [0, 1, R2, 0, 0, .5, 0, .5]]];
+/* Tout son converti devient du stéréo à 48 000 Hz, posé exactement à son heure. La bibliothèque perdait les voix des sons 3.0, 5.0 et 7.1, s'arrêtait quand un film passe
+   du 5.1 au stéréo, et gardait 5 secondes de son avant d'en donner. Ici un retard ou un trou devient du silence, et un son qui avance (ou retarde) sur ses propres heures
+   est étiré d'un rien : il ne se décale jamais de l'image. */
+export class Stereo {
+  constructor(t0) { Object.assign(this, { f: t0 * HZ, n: Math.round(t0 * HZ), exact: true, x: new Float32Array(0) }); }   /* f : où on en est ; n : arrondi, ce qui est déjà écrit */
+  morceau(data) { const timestamp = this.n / HZ; this.n += data.length / 2; return { timestamp, data, format: 'f32', numberOfChannels: 2, sampleRate: HZ }; }
+  silence(k) { const L = []; for (k = Math.round(k); k > 0; k -= HZ) L.push(this.morceau(new Float32Array(Math.min(k, HZ) * 2))); this.f = this.n; this.exact = true; return L; }
+  /* le film avance sans son : du silence jusqu'à t, sinon l'image attendrait */
+  comble(t) { return this.silence(t * HZ - this.n); }
+  pose(s) {
+    const c = s.numberOfChannels, n = s.numberOfFrames, [G, D] = MELANGE[Math.min(c, 8)], e = s.timestamp * HZ - this.f; let L = [], long = n * HZ / s.sampleRate, saute = 0;
+    if (e > (this.exact ? .5 : TROU)) L = this.silence(e);
+    else if (e < (this.exact ? -.5 : -TROU)) saute = Math.round(-e);
+    else if (Math.abs(e) > SERRE) long += Math.max(-.05 * long, Math.min(.05 * long, (e - Math.sign(e) * SERRE) / 4));
+    if (saute >= long) { this.exact = true; return L; }   /* déjà entendu */
+    this.exact = false; this.f += long - saute;
+    const m = Math.round(this.f) - this.n, tout = m + saute, pas = tout === Math.round(long) && long === n ? 1 : n / tout, x = this.x.length < n * c ? this.x = new Float32Array(n * c) : this.x, y = new Float32Array(m * 2);
+    s.copyTo(x.subarray(0, n * c), { planeIndex: 0, format: 'f32' });
+    for (let o = 0; o < 2; o++) {
+      const g = o ? D : G, lit = i => { let v = 0; for (let k = 0; k < g.length; k++) if (g[k]) v += g[k] * x[i * c + k]; return v; };
+      for (let j = saute, q = o; j < tout; j++, q += 2) {
+        let v; if (pas === 1) v = lit(j); else { const p = j * pas, i = Math.min(n - 1, p | 0); v = lit(i); if (i + 1 < n) v += (p - i) * (lit(i + 1) - v); }
+        if (c > 2) { const a = Math.abs(v); if (a > .8) v = Math.sign(v) * (.8 + .2 * Math.tanh((a - .8) / .2)); }   /* plusieurs voies fortes ensemble : arrondi au lieu de grésiller */
+        y[q] = v;
+      }
+    }
+    L.push(this.morceau(y)); return L;
+  }
+}
+/* Un son recopié tel quel est joué d'affilée par le navigateur, sans regarder ses heures : en retard au départ, troué ou qui dérive, il se décale de l'image pour tout le reste du film.
+   Rend vrai dès que ça arrive (il faut alors le convertir). hz : sa fréquence */
+const TAILLES = [120, 240, 480, 512, 576, 960, 1024, 1152, 1536, 1920, 2048, 2304, 2880, 4096, 4608, 8192];
+export class Heures {
+  constructor(t0, hz) { Object.assign(this, { t0, hz, a: null, k: 0, fin: t0 }); }
+  mal(s) {
+    const t = s.timestamp, trou = t - this.fin; this.fin = t + s.duration; if (this.a === null) { this.a = t; return trou > .25; }
+    this.k++; if (trou > .1) return true; if (this.k < 40) return false;
+    const moy = (t - this.a) / this.k * this.hz, n = TAILLES.reduce((a, b) => Math.abs(b - moy) < Math.abs(a - moy) ? b : a); return Math.abs(moy / n - 1) < .06 && Math.abs(t - this.a - this.k * n / this.hz) > .045;
+  }
+}
 let decodeurs = {};
 function decodeur(codec) {
   if (codec === 'ac3' || codec === 'eac3') return decodeurs.ac3 ||= import('./mediabunny-ac3.min.mjs').then(m => m.registerAc3Decoder());
@@ -16,28 +306,28 @@ function decodeur(codec) {
   return Promise.resolve();
 }
 /* ce que ce navigateur ouvre tout seul : MP4 et WebM partout, MKV seulement dans Chrome et ses cousins */
-const CHROMIUM = !!window.chrome || /\bChrom(e|ium)\//.test(navigator.userAgent);
-const conteneurOk = n => /^(mp4|quicktime|webm)/i.test(n) || (/matroska/i.test(n) && CHROMIUM);
 const lisible = codec => NATIFS[codec] ? !!document.createElement('video').canPlayType(`audio/mp4; codecs="${NATIFS[codec]}"`) : /^pcm/.test(codec || '');
 
-/* ouvre un film (adresse web ou fichier gardé sur l'appareil) et dit ce qu'il contient */
+/* ouvre un film (adresse web ou fichier gardé sur l'appareil) et dit ce qu'il contient. delai : temps sans RIEN recevoir avant d'abandonner (une Wi-Fi lente n'est pas une source morte) */
 export async function ouvrir(src, delai = 12000) {
-  /* « lu » : le site accepte d'être lu. Avant, un refus se voit tout de suite ; après, une coupure de Wi-Fi se retente toute seule.
-     « final » : les add-ons renvoient vers le vrai fichier, on garde son adresse au lieu de redemander à chaque morceau. */
-  let lu = false, final = null;
+  /* « final » : les add-ons renvoient vers le vrai fichier, on garde son adresse au lieu de redemander à chaque morceau ; si elle expire, on repasse par la première */
+  let final = null, lu = false, av = null, source;
   const lire = async (u, init) => {
     if (final) { try { const r = await fetch(final, init); if (r.ok || r.status === 416) return r; } catch (e) { if ((init && init.signal && init.signal.aborted) || navigator.onLine === false) throw e; } final = null; }
     const r = await fetch(u, init); if (r.ok && r.redirected) final = r.url; return r;
   };
-  const source = typeof src === 'string'
-    ? new MB.UrlSource(src, {
-      requestInit: { credentials: 'omit', referrerPolicy: 'no-referrer' }, maxCacheSize: 48 * 2 ** 20, fetchFn: lire, handleUnhandledError: () => { },
-      getRetryDelay: n => lu ? Math.min(8, .5 * 2 ** n) : navigator.onLine === false && n < 5 ? 1 : null
-    })
-    : new MB.BlobSource(src);
+  const patient = async p => { let fini = false; const q = p.finally(() => { fini = true; }); q.catch(() => { }); return av ? Promise.race([q, (async () => { while (!fini) { await attendre(500); if (!fini && Date.now() - av.dernier > delai) throw new Error('delai'); } return q; })()]) : avecDelai(q, delai); };
+  if (typeof src !== 'string') source = new MB.BlobSource(src);
+  else {
+    av = new Avance(src, lire);
+    try { await patient(av.ouvre()); } catch (e) { av.ferme(); if (!e.entier) throw e; av = null; }
+    source = av
+      ? new MB.StreamSource({ getSize: () => av.taille, read: (a, b) => av.lis(a, b), dispose: () => av.ferme(), maxCacheSize: 24 * MO, prefetchProfile: 'fileSystem', handleUnhandledError: () => { } })
+      : new MB.UrlSource(src, { requestInit: { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }, maxCacheSize: 48 * MO, fetchFn: lire, handleUnhandledError: () => { }, getRetryDelay: n => lu ? Math.min(8, .5 * 2 ** n) : navigator.onLine === false && n < 5 ? 1 : null });
+  }
   const input = new MB.Input({ source, formats: MB.ALL_FORMATS });
   try {
-    return await avecDelai((async () => {
+    return await patient((async () => {
       const video = await input.getPrimaryVideoTrack();
       if (!video) throw new Error('pas de vidéo');
       const pistes = await input.getAudioTracks();
@@ -45,11 +335,12 @@ export async function ouvrir(src, delai = 12000) {
       for (const t of pistes) audio.push({ t, codec: await t.codec, langue: (await t.languageCode) || '', nom: (await t.name) || '', ch: await t.numberOfChannels, lisible: lisible(await t.codec) });
       const duree = (await input.getDurationFromMetadata()) || (await input.computeDuration([video]));
       lu = true;
-      return { input, video, audio, duree, natif: conteneurOk((await input.getFormat()).name), codecVideo: await video.getCodecParameterString(), largeur: await video.displayWidth, hauteur: await video.displayHeight };
-    })(), delai);
-  } catch (e) { try { input.dispose(); } catch { } throw e; }
+      const acces = av ? { lire: (a, b, utile) => av.lis(a, b, utile), dispo: a => av.suite(a, 512 * KO), taille: av.taille } : typeof src !== 'string' ? { lire: async (a, b) => new Uint8Array(await src.slice(a, b).arrayBuffer()), dispo: () => MO, taille: src.size } : null;
+      return { input, av, acces, fil: !!acces && Fil.peut(video), video, audio, duree, codecVideo: await video.getCodecParameterString(), largeur: await video.displayWidth, hauteur: await video.displayHeight };
+    })());
+  } catch (e) { try { input.dispose(); } catch { } if (av) av.ferme(); throw e; }
 }
-export function fermer(f) { try { f && f.input.dispose(); } catch { } }
+export function fermer(f) { if (!f) return; try { f.input.dispose(); } catch { } if (f.av) f.av.ferme(); }
 
 /* la piste à écouter : celle choisie, sinon ta langue (jamais l'audiodescription, ni un son qu'on ne sait pas convertir comme le TrueHD) */
 export const estFr = a => /^fr/.test(a.langue) || (!/^(?!und)[a-z]{2,3}/.test(a.langue) && /\b(vf[fqi2]?|french|fran[cç]ais)\b/i.test(a.nom));
@@ -60,28 +351,34 @@ export function choisirPiste(f, voulue, pref = 'fr') {
   const mieux = L.filter(a => estFr(a) === (pref === 'fr')).sort((a, b) => qc(a) - qc(b));
   return Math.max(0, f.audio.indexOf(mieux[0] || L[0] || f.audio[0]));
 }
-/* faut-il passer par le convertisseur ? (son illisible, bonne langue pas en première position, ou fichier que ce navigateur n'ouvre pas) */
-export const besoin = (f, i) => f.audio.length > 0 && (i !== 0 || !f.audio[i].lisible || !f.natif);
-
-/* branche le film sur le <video>, son converti. Renvoie { fin() } */
+/* branche le film sur le <video>. L'image est recopiée ; le son aussi si le navigateur le connaît, sinon il est converti.
+   Renvoie { fin(), etat() } */
 export async function brancher(el, f, { piste = 0, depart = 0, erreur = () => { } } = {}) {
   if (!MS) throw new Error('navigateur trop ancien');
-  const a = f.audio[piste];
+  const a = f.audio[piste], av = f.av, permis = son => MS.isTypeSupported(`video/mp4; codecs="${f.codecVideo}${son ? ', ' + son : ''}"`);
   if (!a) throw new Error('pas de son dans ce fichier');
-  await decodeur(a.codec);
-  if (!(await a.t.canDecode())) throw new Error('son non pris en charge : ' + a.codec);
-  const sortie = await MB.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: 48000, bitrate: 192000 });
-  if (!sortie) throw new Error('ce navigateur ne sait pas convertir le son');
-  const mime = `video/mp4; codecs="${f.codecVideo}, ${NATIFS[sortie]}"`;
-  if (!MS.isTypeSupported(mime)) throw new Error('image non prise en charge : ' + f.codecVideo);
+  let sortie = a.codec, copie = false, cSon = '', telQuel = false, change = false;
+  const convertit = async () => {
+    await decodeur(a.codec);
+    if (!(await a.t.canDecode())) throw new Error('son non pris en charge : ' + a.codec);
+    const c = await MB.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: HZ, bitrate: 192000 });
+    if (!c) throw new Error('ce navigateur ne sait pas convertir le son');
+    if (!permis(NATIFS[c])) throw new Error('image non prise en charge : ' + f.codecVideo);
+    sortie = c; cSon = NATIFS[c]; copie = false;
+  };
+  if (NATIFS[a.codec] && a.codec !== 'vorbis') { cSon = await a.t.getCodecParameterString().catch(() => ''); copie = !!cSon && permis(cSon); }
+  if (!copie) await convertit();
+  const hzS = copie ? (await a.t.sampleRate) || HZ : HZ;
 
-  const ms = new MS(), url = URL.createObjectURL(ms);
-  let vivant = true, tour = 0, sb = null, courant = null, chaine = Promise.resolve(), debit = 1e6, sk = 0;
+  const ms = new MS(), url = URL.createObjectURL(ms), codecV = await f.video.codec;
+  let vivant = true, tour = 0, sb = null, courant = null, suite = null, vuT = depart, chaine = Promise.resolve(), debit = av && f.duree ? av.taille / f.duree : 1e6, sk = 0;
+  let coupe = /^(avc|hevc)$/.test(codecV), porte = false, retenu = [], poids = 0, palier = 0, arrets = [], vuV = 0, cible = depart, enCours = false, bout = false, cles = [];
   if (window.ManagedMediaSource) el.disableRemotePlayback = true;
   el.src = url;
   await avecDelai(new Promise(ok => ms.addEventListener('sourceopen', ok, { once: true })), 8000);
   ms.duration = f.duree;
-  sb = ms.addSourceBuffer(mime);
+  sb = ms.addSourceBuffer(`video/mp4; codecs="${f.codecVideo}, ${cSon}"`);
+  if (av) av.large();
   const pret = () => sb.updating ? new Promise(ok => sb.addEventListener('updateend', ok, { once: true })) : Promise.resolve();
   const avance = () => { const b = el.buffered, t = el.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= t + .3 && b.end(i) > t) return b.end(i) - t; return 0; };
   const libere = async garde => { await pret(); const b = sb.buffered, z = el.currentTime - garde; if (b.length && b.start(0) < z - 1) { sb.remove(0, z); await pret(); } };
@@ -94,48 +391,125 @@ export async function brancher(el, f, { piste = 0, depart = 0, erreur = () => { 
       catch (e) { if (e.name !== 'QuotaExceededError') throw e; await libere(4); await attendre(500); }
     }
   }
+  /* 🚪 la porte : au départ, après un saut ou une panne d'avance, le film ne repart qu'avec de quoi tenir (au lieu de repartir et de se recouper tout de suite).
+     Plus la connexion est juste par rapport à ce que pèse la minute qui vient, plus on en prend ; et davantage à chaque arrêt */
+  const local = t => (suite && suite.octets(t, 60)) || debit;
+  const seuil = () => { const v = av ? av.vite() : 0, d = local(Math.max(el.currentTime, cible)), r = v ? v / (d * 1.05 * (el.playbackRate || 1)) : 1.5; return !av ? .4 : Math.min(Math.max(r >= 2 ? 1.2 : r >= 1.3 ? 2.2 : r >= 1.05 ? 4.5 : 14, palier), 70e6 / d); };
+  const devant = () => vuV - Math.max(el.currentTime, cible);
+  const ouvre = n => { if (!porte) return; porte = false; const L = retenu; retenu = []; poids = 0; for (const d of L) chaine = chaine.then(() => ajoute(d, n)); chaine.catch(() => { }); };
+  const envoie = (d, n) => { if (porte) { retenu.push(d); poids += d.byteLength; return; } return chaine = chaine.then(() => ajoute(d, n)); };
 
-  /* lit le film à partir de t et l'envoie au lecteur, avec assez d'avance pour encaisser une Wi-Fi faible */
-  async function pompe(t) {
-    const n = ++tour, ok = () => vivant && n === tour;
+  /* lit le film à partir de t et l'envoie au lecteur, avec assez d'avance pour encaisser une Wi-Fi faible. loin : le film n'était pas par là */
+  /* doux : le film tourne déjà et rien ne doit se voir ; on reprend à une image complète déjà donnée au lecteur (t est alors calculé ici) */
+  async function pompe(t, loin, doux) {
+    const n = ++tour, ok = () => vivant && n === tour, ferme = () => { cible = t; porte = true; retenu = []; poids = 0; vuV = 0; };
+    enCours = true; bout = false; if (!doux) ferme();
     if (courant) { const c = courant; courant = null; c.cancel().catch(() => { }); }
-    await chaine.catch(() => { });
+    if (suite) suite.ferme(); if (reveil) reveil();
+    await chaine.catch(() => { }); chaine = Promise.resolve();
     if (!ok()) return;
-    await pret(); if (ms.readyState === 'open') sb.abort();
-    const vs = new MB.EncodedPacketSink(f.video), as = new MB.AudioSampleSink(a.t);
-    const cle = (await vs.getKeyPacket(t, { verifyKeyPackets: true })) || (await vs.getFirstPacket());
-    if (!ok()) return;
+    await pret(); if (!ok()) return; if (ms.readyState === 'open') sb.abort();
+    if (doux) { const c = el.currentTime, k = cles.filter(x => x > c + .5 && x < c + avance() - .05).pop(); if (k === undefined) { doux = false; t = c; ferme(); } else t = k; }
+    cles = cles.filter(x => doux && x < t); if (!doux && sb.buffered.length) { sb.remove(0, Infinity); await pret(); if (!ok()) return; }
+    if (change) { change = false; if (sb.changeType) sb.changeType(`video/mp4; codecs="${f.codecVideo}, ${cSon}"`); }
+    let depuis = 0; const L = suite = f.fil ? new Fil({ ...f.acces, video: f.video, son: a.t, aller: p => { depuis = p; if (av && !av.la(p, p + 1) && (p < av.pos || p - av.pos > 4 * MO)) av.va(p); } }) : new Paires(f.video, a.t, av);
+    const cle = await L.va(t); if (!ok()) return;
     if (!cle) throw new Error('film vide');
     const t0 = Math.max(0, cle.timestamp);
-    const sv = new MB.EncodedVideoPacketSource(await f.video.codec);
-    const sa = new MB.AudioSampleSource({ codec: sortie, bitrate: 192000, transform: { numberOfChannels: 2, sampleRate: 48000 } });
+    /* pas encore reçu : on repart de l'image complète juste avant (quelques secondes plus tôt) au lieu d'attendre tout ce qui la sépare de l'endroit demandé */
+    if (loin && av && f.fil && t - t0 > .4) { const v = av.vite(), manqueO = (t - t0) * local(t0) - av.suite(depuis); if (manqueO > (v ? 1.2 * v : 3 * MO)) { cible = t0 + .03; el.currentTime = cible; } }
+    const sv = new MB.EncodedVideoPacketSource(codecV);
+    const sa = copie ? new MB.EncodedAudioPacketSource(a.codec) : new MB.AudioSampleSource({ codec: sortie, bitrate: 192000 });
     const out = new MB.Output({
       format: new MB.Mp4OutputFormat({ fastStart: 'fragmented', minimumFragmentDuration: .5 }),
-      target: new MB.StreamTarget(new WritableStream({ write(c) { const d = c.data; chaine = chaine.then(() => ajoute(d, n)); return chaine; } }))
+      target: new MB.StreamTarget(new WritableStream({ write(c) { return envoie(c.data, n); } }))
     });
     out.addVideoTrack(sv); out.addAudioTrack(sa);
-    await out.start(); courant = out;
-    const meta = { decoderConfig: await f.video.getDecoderConfig() };
-    const vi = vs.packets(cle, undefined, { verifyKeyPackets: true }), ai = as.samples(t0);
-    let v = (await vi.next()).value, s = (await ai.next()).value, octets = 0, premier = true;
+    await out.start(); if (!ok()) { out.cancel().catch(() => { }); return; } courant = out;
+    const metaV = { decoderConfig: await f.video.getDecoderConfig() }, metaS = copie ? { decoderConfig: await a.t.getDecoderConfig() } : undefined;
+    let fait = 0, premier = true, premierS = true, haut = -1, coupeA = t0, finS = null, echec = null;
+    /* du son en trop dans le fichier (il avance plus vite que ses propres heures) : on saute le morceau, sinon il prendrait du retard sur l'image */
+    const garder = s => { if (s.timestamp < 0 || (finS !== null && s.timestamp < finS - .02)) return false; finS = Math.max(s.timestamp, finS === null || s.timestamp > finS + .0013 ? 0 : finS) + s.duration; return true; };
+
+    const heures = new Heures(t0, hzS), S = new Stereo(t0), pose = async L => { for (const m of L) { const s = new MB.AudioSample(m); try { await sa.add(s); } finally { s.close(); } } };
+    /* le son recopié ne tient pas ses heures : on passe à la conversion, sans rien couper si le film tourne déjà. Faux : impossible, on le garde tel quel */
+    const bascule = async () => { try { await convertit(); } catch { telQuel = true; return false; } if (!ok()) return true; change = true; if (porte) lance(Math.max(el.currentTime, cible)); else lance(0, false, true); return true; };
+
+    /* le son à convertir attend son tour dans cette file ; il est décodé et recodé à côté, sans retenir l'image */
+    const file = []; let faim = signal(), place = signal(), plus = false, tacheSon = null, vuS = t0;
+    const sonne = () => { const b = faim; faim = signal(); b.ok(); const c = place; place = signal(); c.ok(); }; reveil = sonne;
+    if (!copie) {
+      /* Le décodeur rend les sons mis bout à bout, sans tenir compte des trous ni des heures du film. Alors : une « série » s'arrête à chaque trou (le décodeur repart à neuf derrière),
+         et chaque son décodé reprend l'heure du morceau dont il vient. T : heures des morceaux donnés dans cette série ; D : ceux dont rien n'est encore sorti.
+         Dolby et DTS (num) : le morceau part avec son numéro à la place de l'heure, ce qui en sort le porte aussi. Les autres sons, Chrome les rend dans l'ordre, un par morceau : on les compte */
+      const as = new MB.AudioSampleSink(a.t), num = /^(ac3|eac3|dts)$/.test(a.codec); let T = [], D = [], avant = null;
+      const attend = async () => { while (!file.length && !plus && ok()) await faim.p; return (ok() && file[0]) || null; }, porteNum = (x, i) => num ? x.clone({ timestamp: i }) : x, tete = async () => { const x = await attend(); return x && porteNum(x, 0); };
+      const suivant = async () => {
+        const x = await attend(), va = x && !(avant && x.timestamp - avant.timestamp - avant.duration > .05); if (va) { file.shift(); T.push(x.timestamp); D.push(x); avant = x; }
+        const c = place; place = signal(); c.ok(); return va ? { value: porteNum(x, T.length - 1), done: false } : { value: undefined, done: true };
+      };
+      as._createPacketSink = () => ({ getPacket: tete, getKeyPacket: tete, getFirstPacket: tete, getFirstKeyPacket: tete, packets: () => ({ next: suivant, return: async () => ({ value: undefined, done: true }) }) });
+      tacheSon = (async () => {
+        for (let rate = 0, grave = false; ok();) {
+          let k = 0, n = 0; T = []; D = []; avant = null;
+          try {
+            for await (const s of as.samples(num ? 0 : t0)) {
+              let L; try {
+                if (!ok()) return;
+                if (num) { n++; k = Math.min(T.length - 1, Math.max(0, Math.floor(s.timestamp + 1e-4))); s.setTimestamp(T[k] + s.timestamp - k); }
+                else if (n++) k++; else T.forEach((h, i) => { if (Math.abs(h - s.timestamp) < Math.abs(T[k] - s.timestamp)) k = i; });
+                while (D.length && T.length - D.length <= k) D.shift();
+                if (!num && Math.abs(T[k] - s.timestamp) < .3) s.setTimestamp(T[k]); L = S.pose(s);
+              } finally { s.close(); }
+              rate = 0; grave = true; await pose(L); grave = false;
+            }
+            if (plus && !file.length) return;
+          } catch (e) { if (grave || !ok() || ++rate > 30) throw e; if (!n) D.shift(); file.unshift(...D); }   /* un son abîmé dans le fichier : on le saute (à sa place, du silence) au lieu d'arrêter le film */
+        }
+      })();
+      tacheSon.catch(e => { echec = e; sonne(); });
+    }
     try {
-      while (ok() && (v || s)) {
-        if (v && (!s || v.timestamp <= s.timestamp)) {
-          await sv.add(v, premier ? meta : undefined); premier = false;
-          octets += v.byteLength; const d = v.timestamp - t0; if (d > 2) debit = octets / d;
-          v = (await vi.next()).value;
-        } else { if (s.timestamp >= 0) await sa.add(s); s.close(); s = null; s = (await ai.next()).value; }
-        /* assez d'avance : on attend (60 s, ou moins si l'image est très lourde) */
-        const max = Math.min(60, Math.max(8, 80e6 / debit));
-        while (ok() && avance() > max) { await libere(15); await attendre(400); }
+      for (let x; ok() && (x = await L.suivant()) && ok();) {
+        if (echec) throw echec;
+        if (x.v) {
+          let v = x.v;
+          /* un petit morceau toutes les demi-secondes. Sans ça le film partait par blocs entre deux images complètes (jusqu'à 10 s de film) : à chaque saut ou coupure, on attendait le bloc entier */
+          if (v.type === 'key') { coupeA = v.timestamp; cles.push(coupeA); if (cles.length > 400) cles.shift(); }
+          else if (coupe && v.timestamp > haut && v.timestamp - coupeA >= .5) { coupeA = v.timestamp; v = new MB.EncodedPacket(v.data, 'key', v.timestamp, v.duration, v.sequenceNumber, v.byteLength, v.sideData); }
+          haut = Math.max(haut, v.timestamp); await sv.add(v, premier ? metaV : undefined); premier = false; vuV = coupeA;
+          /* plus de son depuis un moment dans le fichier : du silence, sinon l'image attendrait la suite */
+          if (v.timestamp - vuS > 2.5) {
+            if (copie) { if (!telQuel && await bascule()) return; }
+            else if (!file.length && v.timestamp - S.f / HZ > 2.5 && (S.f / HZ > vuS - .01 || v.timestamp - vuS > 5)) { await pose(S.comble(v.timestamp - 1)); fait = v.timestamp - 1; }
+          }
+          if (porte && (devant() >= seuil() || poids > 90e6)) ouvre(n);
+        } else if (copie) { vuS = x.s.timestamp; if (garder(x.s)) { if (!telQuel && heures.mal(x.s) && await bascule()) return; await sa.add(x.s, premierS ? metaS : undefined); premierS = false; } }
+        else {
+          vuS = x.s.timestamp; if (vuS < fait - .5) { f.fil = false; lance(Math.max(el.currentTime, cible)); return; }   /* son rangé très loin de son image : ce fichier-là se lit autrement */
+          file.push(x.s); sonne(); while (ok() && !echec && file.length > 90) await place.p; }
+        /* assez d'avance dans le lecteur : on attend (60 s, ou moins si l'image est très lourde) ; la suite continue d'arriver dans l'avance */
+        const max = Math.min(60, Math.max(8, 80e6 / debit)), derriere = Math.min(60, Math.max(15, 50e6 / debit));
+        while (ok() && !porte && avance() > max) { await libere(derriere); await attendre(400); }
       }
-      if (ok()) { await out.finalize(); await chaine; await pret(); if (ok() && ms.readyState === 'open') ms.endOfStream(); }
-    } finally { if (s) try { s.close(); } catch { } vi.return && vi.return().catch(() => { }); ai.return && ai.return().catch(() => { }); }
+      if (ok()) { plus = true; sonne(); if (tacheSon) await tacheSon; await out.finalize(); bout = true; ouvre(n); await chaine; await pret(); if (ok() && ms.readyState === 'open') ms.endOfStream(); }
+    } catch (e) {
+      if (ok() && coupe && /smaller than the largest timestamp/i.test(e && e.message || '')) { coupe = false; lance(Math.max(el.currentTime, cible)); return; }   /* images rangées bizarrement : ce film-là garde les gros blocs */
+      throw e;
+    } finally { if (n === tour) enCours = false; plus = true; L.ferme(); sonne(); }
   }
-  const lance = t => pompe(t).catch(e => { if (vivant && !/cancel|dispos/i.test(e && e.message || '')) erreur(e); });
-  const cherche = () => { clearTimeout(sk); sk = setTimeout(() => { if (vivant && avance() < .2) lance(el.currentTime); }, 120); };
-  el.addEventListener('seeking', cherche);
+  let reveil = null; const lance = (t, loin, doux) => pompe(t, loin, doux).catch(e => { if (vivant && !/cancel|dispos|fermé/i.test(e && e.message || '')) erreur(e); });
+  const cherche = () => { clearTimeout(sk); sk = setTimeout(() => { if (vivant && avance() < .2 && !(enCours && porte && Math.abs(el.currentTime - cible) < .3)) lance(el.currentTime, Math.abs(el.currentTime - vuT) > 25); }, 120); };
+  const vu = () => { if (!el.seeking) vuT = el.currentTime; };
+  const manque = () => {   /* plus d'avance en plein film : la porte se referme le temps d'en reprendre */
+    if (!vivant || el.seeking || !enCours || porte || bout || avance() > .5) return;
+    const t = Date.now(); arrets = arrets.filter(x => t - x < 3e5); arrets.push(t); palier = [0, 5, 10, 18, 25][Math.min(4, arrets.length)]; cible = el.currentTime; porte = true;
+  };
+  el.addEventListener('seeking', cherche); el.addEventListener('waiting', manque); el.addEventListener('timeupdate', vu);
   if (depart > 0) el.currentTime = depart;
-  lance(depart);
-  return { fin() { if (!vivant) return; vivant = false; tour++; clearTimeout(sk); el.removeEventListener('seeking', cherche); if (courant) courant.cancel().catch(() => { }); URL.revokeObjectURL(url); fermer(f); } };
+  lance(depart, true);
+  return {
+    etat() { const v = av ? av.vite() : 0; return { sur: v > 0 && (av.fen > 2200 || debit > 1.5 * v || debit < .5 * v), attend: porte, part: porte ? Math.max(0, Math.min(.99, devant() / seuil())) : 1, vite: v, debit, avance: avance(), reserve: av ? Math.max(0, av.pos - av.lu) / debit : 0, dernier: av ? av.dernier : Date.now(), arrets: arrets.length, avec: !!av }; },
+    fin() { if (!vivant) return; vivant = false; tour++; clearTimeout(sk); if (suite) suite.ferme(); if (reveil) reveil(); el.removeEventListener('timeupdate', vu); el.removeEventListener('seeking', cherche); el.removeEventListener('waiting', manque); if (courant) courant.cancel().catch(() => { }); URL.revokeObjectURL(url); fermer(f); }
+  };
 }

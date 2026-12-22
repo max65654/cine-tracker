@@ -4,6 +4,8 @@
 let ab = null;
 const dit = (id, t, x) => postMessage(Object.assign({ id, t }, x));
 const attendre = ms => new Promise(ok => setTimeout(ok, ms));
+/* rien reçu depuis trop longtemps : la connexion est morte sans prévenir (Wi-Fi qui décroche). On n'attend pas pour rien */
+const guette = (p, ms) => { let T; return Promise.race([p, new Promise((_, non) => { T = setTimeout(() => non(Object.assign(new Error('plus rien'), { lent: 1 })), ms); })]).finally(() => clearTimeout(T)); };
 
 onmessage = ({ data: m }) => {
   if (m.op === 'stop') { if (ab) ab.abort(); return; }
@@ -51,8 +53,9 @@ async function garde({ id, url, neuf, dir }) {
   try {
     h = await (dir ? surDisque(dir, id, neuf) : dansSite(id, neuf)); pos = h.pos;
     for (; ;) {
+      const c = new AbortController(), stop = () => c.abort(); signal.addEventListener('abort', stop); if (signal.aborted) stop();
       try {
-        const r = await fetch(url, { headers: { Range: `bytes=${pos}-` }, signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
+        const r = await guette(fetch(url, { headers: { Range: `bytes=${pos}-` }, signal: c.signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }), 45000);
         if (r.status === 416 && pos) { await h.pousse(); await h.ferme(); h = null; return dit(id, 'fini', { got: pos, total: pos }); }
         if (!r.ok) return dit(id, 'lien', { http: r.status, got: pos, total });
         lu = true;
@@ -60,22 +63,22 @@ async function garde({ id, url, neuf, dir }) {
         const n = +r.headers.get('content-length') || 0; if (n) total = pos + n;
         const rd = r.body.getReader();
         for (; ;) {
-          const { done, value } = await rd.read(); if (done) break;
+          const { done, value } = await guette(rd.read(), 20000); if (done) break;
           await h.ecrit(value); pos = h.pos; essais = 0;
           if (Date.now() - vu > 900) { vu = Date.now(); dit(id, 'av', { got: pos, total }); }
         }
         if (total && pos < total) throw new Error('coupé');
         await h.ferme(); h = null; return dit(id, 'fini', { got: pos, total: pos });
       } catch (e) {
-        if (e.disque && e.name !== 'QuotaExceededError') return dit(id, 'disque', { m: e.message });
+        c.abort(); if (e.disque && e.name !== 'QuotaExceededError') return dit(id, 'disque', { m: e.message });
         if (signal.aborted) return dit(id, 'pause', { got: pos, total });
         if (e.name === 'QuotaExceededError') return dit(id, 'plein', { got: pos, total });
         /* jamais pu lire un seul octet alors qu'il y a du réseau : ce site interdit la copie */
-        if (!lu && navigator.onLine !== false && essais >= 1) return dit(id, 'refus', { m: e.message });
+        if (!lu && !e.lent && navigator.onLine !== false && essais >= 1) return dit(id, 'refus', { m: e.message });
         if (++essais > 40) return dit(id, 'lien', { http: 0, got: pos, total });
         await h.pousse(); await attendre(Math.min(20000, 700 * 2 ** Math.min(essais, 5)));
         if (signal.aborted) return dit(id, 'pause', { got: pos, total });
-      }
+      } finally { signal.removeEventListener('abort', stop); c.abort(); }
     }
   } catch (e) { dit(id, e.name === 'QuotaExceededError' ? 'plein' : e.disque || dir ? 'disque' : e.name === 'NoModificationAllowedError' ? 'ailleurs' : 'err', { m: String(e && e.message || e) }); }
   finally { if (h) try { await h.ferme(); } catch { } ab = null; dit(id, 'libre'); }

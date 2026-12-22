@@ -269,11 +269,12 @@ select.sel{appearance:none;background:#000 url("data:image/svg+xml,%3Csvg xmlns=
 
 /* ---------- Divers ---------- */
 .skel{padding:calc(var(--nav) + 20px) var(--gut)}
-.skel div{background:linear-gradient(90deg,#1f1f1f,#2a2a2a,#1f1f1f);background-size:200% 100%;animation:sh 1.2s linear infinite;border-radius:8px}
+.skel div{background:#262626;animation:sh 1.3s ease-in-out infinite;border-radius:8px}
 .skel .h{aspect-ratio:16/7;margin-bottom:28px;border-radius:14px}
 .skel .r{display:flex;gap:8px;background:none;animation:none;margin-bottom:28px}
 .skel .r div{flex:1;aspect-ratio:16/9}
-@keyframes sh{to{background-position:-200% 0}}
+/* les cases d'attente respirent par la transparence (gratuit), et seulement dans les rangées qui arrivent : avant, celles du bas de la page, jamais vues, faisaient tout redessiner 60 fois par seconde */
+@keyframes sh{50%{opacity:.45}}
 .spin{width:44px;height:44px;margin:30vh auto;border-radius:50%;border:3px solid #ffffff22;border-top-color:#3fd3e0;animation:spin .8s linear infinite}
 .empty{padding:40px var(--gut);color:#bbb;font-size:17px;max-width:680px}
 .empty b{color:#fff}
@@ -340,7 +341,7 @@ select.sel{appearance:none;background:#000 url("data:image/svg+xml,%3Csvg xmlns=
 .card:not(.port):not(.top) .bdg{bottom:auto;top:8px;left:auto;right:8px;transform:none;font-size:10px}.card .t10~.bdg{display:none}
 .card .pg{left:0;right:0;bottom:0;height:4px;border-radius:0}.card .lb small{font-weight:500}
 .card.nf22-card:hover,.card.gd:hover,.grid .card:hover{box-shadow:0 0 0 3px #fff}
-.card.fant,.hero .att{background:linear-gradient(90deg,#1f1f1f,#2a2a2a,#1f1f1f);background-size:200% 100%;animation:sh 1.2s linear infinite;cursor:default}.card.top.fant{border-radius:6px}
+.card.fant,.hero .att{background:#242424;cursor:default}.hero .att,.grid .card.fant,.row.vient .card.fant{animation:sh 1.3s ease-in-out infinite}.card.top.fant{border-radius:6px}
 .hero .att{position:absolute;inset:0}
 .lg{max-width:min(420px,72%);max-height:clamp(70px,13vw,170px);object-fit:contain;object-position:left bottom;filter:drop-shadow(0 4px 14px #000a);margin:0 0 14px}
 .mh .lg{max-width:min(360px,60%);max-height:130px}

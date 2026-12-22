@@ -1,10 +1,13 @@
 /* Mon Ciné Tracker — service worker : appli installable + consultable sans réseau */
-var V='v19';
+var V='v20';
 /* modèles 3D, textures et scripts de cc/ et de nocta/ (▶ Mon Netflix) : gardés une fois pour toutes (ils ne changent qu'avec un ?v= ou un nouveau nom de fichier).
    Avant, chaque visite les retéléchargeait en arrière-plan (≈3 Mo). Si un fichier de cc/ est modifié sans changer son nom ni son ?v=, monter ASSETS. */
 var ASSETS='assets-1';
 /* images, bibliothèques et réponses gardées : leur nom ne change plus avec la version (avant, chaque mise à jour les jetait) */
-var SHELL='shell-'+V, IMG='img-v18', CIMG='cimg-v18', API='api-v18', LIB='lib-v18';
+var SHELL='shell-'+V, HORS='images-hors', CIMG='cimg-v18', API='api-v18', LIB='lib-v18';
+/* Les affiches ne sont PLUS rangées ici (22/12/2026) : Chrome les garde déjà un an tout seul. Les recopier une par une, puis relire toute la réserve
+   à chaque fois, lui prenait plus d'un cœur entier dès qu'on ouvrait une page d'affiches (tout saccadait, films compris), et 4 Go de place comptée.
+   Seules celles des films téléchargés sont mises de côté (HORS), pour s'afficher à coup sûr sans réseau. */
 
 /* ---------- LA PAGE : toujours la dernière version (demandé le 21/12/2026) ----------
    Avant : si le site mettait plus de 4 s à répondre, une vieille copie s'ouvrait et les nouveautés « disparaissaient ».
@@ -46,26 +49,28 @@ self.addEventListener('install',function(e){
 /* les vieilles copies du site sont supprimées, et une appli encore ouverte sur l'ancienne version passe toute seule à la nouvelle */
 function repond(c){return new Promise(function(ok){var m=new MessageChannel();m.port1.onmessage=function(){ok(true);};setTimeout(function(){ok(false);},4000);c.postMessage({ct:'la'},[m.port2]);});}
 self.addEventListener('activate',function(e){var vieux=false;
-  e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return [SHELL,IMG,CIMG,API,LIB,ASSETS,'cine-notif'].indexOf(k)<0;}).map(function(k){if(/^shell-/.test(k))vieux=true;return caches.delete(k);}));}).then(function(){return self.clients.claim();})
+  e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return [SHELL,HORS,CIMG,API,LIB,ASSETS,'cine-notif'].indexOf(k)<0;}).map(function(k){if(/^shell-/.test(k))vieux=true;return caches.delete(k);}));}).then(function(){return self.clients.claim();})
     .then(function(){return vieux?self.clients.matchAll({type:'window'}):[];}).then(function(L){L.forEach(function(c){repond(c).then(function(r){if(!r)return c.navigate(c.url);}).catch(function(){});});}));
 });
-function trim(name,max){caches.open(name).then(function(c){c.keys().then(function(ks){if(ks.length>max){for(var i=0;i<ks.length-max;i++)c.delete(ks[i]);}});});}
+/* le ménage relit toute la réserve : une fois de temps en temps suffit */
+function trim(name,max){if(Math.random()>1/50)return;caches.open(name).then(function(c){c.keys().then(function(ks){if(ks.length>max){for(var i=0;i<ks.length-max;i++)c.delete(ks[i]);}});});}
+function dans(name,req,mo){return caches.open(name).then(function(c){return c.match(req,mo);});}
 function networkFirst(req,name,timeout,max,ign){var mo=ign?{ignoreSearch:true}:undefined;
   return new Promise(function(resolve){
     var done=false;
-    var t=setTimeout(function(){caches.match(req,mo).then(function(r){if(r&&!done){done=true;resolve(r);}});},timeout);
+    var t=setTimeout(function(){dans(name,req,mo).then(function(r){if(r&&!done){done=true;resolve(r);}});},timeout);
     fetch(req).then(function(res){
       clearTimeout(t);
       if(res&&res.ok){var cp=res.clone();caches.open(name).then(function(c){c.put(req,cp);if(max)trim(name,max);});}
       if(!done){done=true;resolve(res);}
     }).catch(function(){
       clearTimeout(t);
-      caches.match(req,mo).then(function(r){if(!done){done=true;resolve(r||new Response('',{status:504,statusText:'offline'}));}});
+      dans(name,req,mo).then(function(r){if(!done){done=true;resolve(r||new Response('',{status:504,statusText:'offline'}));}});
     });
   });
 }
 function cacheFirst(req,name,max){
-  return caches.match(req).then(function(r){
+  return dans(name,req).then(function(r){
     if(r)return r;
     return fetch(req).then(function(res){if(res&&(res.ok||res.type==='opaque')){var cp=res.clone();caches.open(name).then(function(c){c.put(req,cp);trim(name,max);});}return res;});
   });
@@ -78,7 +83,7 @@ function corsImg(req){
   });});
 }
 function swr(req,name){
-  return caches.match(req).then(function(r){
+  return dans(name,req).then(function(r){
     var f=fetch(req).then(function(res){if(res&&(res.ok||res.type==='opaque')){var cp=res.clone();caches.open(name).then(function(c){c.put(req,cp);});}return res;}).catch(function(){return r;});
     return r||f;
   });
@@ -95,7 +100,7 @@ self.addEventListener('fetch',function(e){
   if(u.origin===location.origin&&/\/(cc|nocta)\//.test(u.pathname)){e.respondWith(cacheFirst(req,ASSETS,400));return;}
   if(u.origin===location.origin){e.respondWith(swr(req,SHELL));return;}
   if(req.destination==='video')return;   /* ▶ Mon Netflix : une vidéo ne passe jamais par le cache */
-  if(u.host==='image.tmdb.org'){if(req.mode==='cors'){e.respondWith(corsImg(req));return;}e.respondWith(cacheFirst(req,IMG,600));return;}
+  if(u.host==='image.tmdb.org'){if(req.mode==='cors'){e.respondWith(corsImg(req));return;}if(self.navigator.onLine===false)e.respondWith(dans(HORS,req).then(function(r){return r||fetch(req);}).catch(function(){return new Response('',{status:504,statusText:'offline'});}));return;}
   if(u.host==='api.themoviedb.org'||u.host==='api.tvmaze.com'){e.respondWith(networkFirst(req,API,6000,400));return;}
   if(/gstatic\.com|googleapis\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com/.test(u.host)){e.respondWith(swr(req,LIB));return;}
 });

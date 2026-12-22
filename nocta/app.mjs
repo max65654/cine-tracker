@@ -1,6 +1,8 @@
 /* ▶ Mon Netflix, refait comme NOCTA streaming (demandé le 21/12/2026) : mêmes écrans, mêmes couleurs, mais avec de vrais films et séries (TMDB).
    Tout vit dans un « shadow root » : rien ici ne peut toucher au reste du tracker, et inversement.
    B = le pont donné par index.html (ta liste, tes lectures Stremio, le lecteur, les films gardés hors ligne). */
+/* les vraies horloges : le tracker, lui, dort pendant ce temps (voir nfVeille dans index.html) */
+const { iv: setInterval, raf: requestAnimationFrame } = window.nfNatif || { iv: window.setInterval.bind(window), raf: window.requestAnimationFrame.bind(window) };
 const IMG = 'https://image.tmdb.org/t/p/';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const svg = (d, v = '0 0 24 24') => `<svg viewBox="${v}" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -244,7 +246,7 @@ export async function monter(hote, B) {
     if (r.n === 1) sec.hidden = r.L.length < (r.o.min || 3) && r.fin; if (!r.fin && r.L.length < 12) return suite(id); flèches(tr.closest('.rail'));
   }
   const flèches = r => { const t = $('.track', r); $('.nv.l', r).disabled = t.scrollLeft < 5; $('.nv.r', r).disabled = t.scrollLeft + t.clientWidth >= t.scrollWidth - 5; };
-  const guet = new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { guet.unobserve(e.target); const t = $('.track[data-r]', e.target); if (t) suite(t.dataset.r); } }), { root: hote, rootMargin: '700px 0px' });
+  const guet = new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { guet.unobserve(e.target); e.target.classList.add('vient'); const t = $('.track[data-r]', e.target); if (t) suite(t.dataset.r); } }), { root: hote, rootMargin: '1600px 0px' });
   function anime(r) {
     $$('.row', r).forEach(s => guet.observe(s));
     $$('.rail', r).forEach(x => { const t = $('.track', x); t.addEventListener('scroll', () => { flèches(x); if (t.dataset.r && t.scrollLeft + t.clientWidth * 2 > t.scrollWidth) suite(t.dataset.r); }, { passive: true }); flèches(x);
@@ -414,8 +416,9 @@ export async function monter(hote, B) {
   }
   /* le chemin parcouru : Retour ramène à la page d'avant, au même endroit, avec la fiche qui était ouverte */
   let pile = [];
+  const retiens = () => { pile.push({ ou, q, uni, tout, g: { ...genre }, y: hote.scrollTop, f: !modal.hidden && mT ? mT.id : '' }); if (pile.length > 30) pile.shift(); };
   function va(k, muet) {
-    if (k === 'accueil') pile = []; else if (!muet) { pile.push({ ou, q, uni, tout, g: { ...genre }, y: hote.scrollTop, f: !modal.hidden && mT ? mT.id : '' }); if (pile.length > 30) pile.shift(); }
+    if (k === 'accueil') pile = []; else if (!muet) retiens();
     if (!modal.hidden) ferme(); if (k !== 'recherche') { avant = k; if (qi.value) { qi.value = ''; q = ''; } } ou = k; montre();
   }
   function revient() { const p = pile.pop(); if (!modal.hidden) ferme(); if (!p) return va('accueil'); ({ ou, q, uni, tout } = p); Object.assign(genre, p.g); qi.value = ou === 'recherche' ? q : ''; if (ou !== 'recherche') avant = ou; montre(); hote.scrollTop = p.y; if (p.f) ouvre(p.f); }
@@ -497,7 +500,7 @@ export async function monter(hote, B) {
   /* ---------- recherche ---------- */
   let qT = 0;
   $('#sbtn').onclick = () => qi.focus();
-  qi.addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => { q = qi.value.trim(); if (q) { ou = 'recherche'; montre(); } else if (ou === 'recherche') va(avant, 1); }, 260); });
+  qi.addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => { const w = qi.value.trim(); if (w) { if (ou !== 'recherche') retiens(); q = w; ou = 'recherche'; montre(); } else if (ou === 'recherche') { q = ''; revient(); } }, 260); });
 
   /* ---------- « Qui est-ce ? » : chacun son profil, chacun sa reprise, sa liste et son tracker ---------- */
   const gate = $('#gate');
@@ -524,7 +527,7 @@ export async function monter(hote, B) {
   function fermeChoix() { chx.hidden = true; chx.innerHTML = ''; cO = null; }
 
   /* ---------- lancer un titre : un clic = ça joue ---------- */
-  const carteDe = (t, o = {}) => ({ tmdb: t.tid, type: t.mt === 'tv' ? 'series' : 'movie', tt: t.tt || '', name: t.n, poster: t.aff ? IMG + 'w500' + t.aff : '', dos: visu(t), s: o.s, e: o.e, id: t.id });
+  const carteDe = (t, o = {}) => ({ tmdb: t.tid, type: t.mt === 'tv' ? 'series' : 'movie', tt: t.tt || '', name: t.n, poster: t.aff ? IMG + 'w500' + t.aff : '', dos: visu(t), s: o.s, e: o.e, id: t.id, min: t.min || 0 });
   const joue = (id, o = {}) => { const t = T.get(id); if (!t) return; cacheHover(); if (!o.choix && !o.garder) FV.forEach(v => v.taire()); if (t.bientot) { ouvre(id); return; } const po = t.mt === 'tv' && !o.s && B.position(t); if (po) o = { ...o, s: po.s, e: po.e }; B.jouer(carteDe(t, o), o); };
   /* ⬇ : pas encore là → on choisit la version ; en route → pause ou reprise ; fini → on dit où c'est rangé */
   function telecharge(id, s, e) { const t = T.get(id), g = t && gDe(t, s, e); if (!t) return; if (!g) return joue(id, { garder: 1, s, e }); if (!g.fini) return B.jouerGarde(g.id); toast('✓ Déjà téléchargé : il est dans « Mes téléchargements »'); }
