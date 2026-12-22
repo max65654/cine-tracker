@@ -92,7 +92,7 @@ export async function monter(hote, B) {
   let ou = 'accueil', avant = 'accueil', q = '', uni = 'all', tour = 0, D = { reprendre: [], encours: [], msg: null }, tops = null, tT = 0;
   const genre = { movie: '', tv: '' }, langue = { l: 'ko', mt: 'tv', tri: 'popularity.desc' }, cleN = () => { const p = quel(); return 'notes' + (p.id === 'moi' ? '' : '|' + p.id); };
   let notes = LS.get(cleN(), {});
-  const toast = m => { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => e.classList.remove('on'), 2600); };
+  const toast = (m, annule) => { const e = $('#toast'); e.textContent = m; if (annule) { const b = document.createElement('button'); b.textContent = 'Annuler'; b.onclick = () => { e.classList.remove('on', 'act'); annule(); }; e.append(b); } e.classList.toggle('act', !!annule); e.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => e.classList.remove('on', 'act'), annule ? 7000 : 2600); };
 
   /* ---------- le catalogue ---------- */
   const memo = new Map(), T = new Map(), R = new Map();
@@ -227,7 +227,15 @@ export async function monter(hote, B) {
   const carteT = (t, i) => `<div class="card top" data-id="${t.id}" data-name="${esc(t.n)}" tabindex="0" role="button" aria-label="N°${i + 1} : ${esc(t.n)}"><svg class="num" viewBox="0 0 130 190" aria-hidden="true"><text x="${i === 9 ? -4 : 14}" y="176"${i === 9 ? ' style="font-size:150px;letter-spacing:-14px"' : ''}>${i + 1}</text></svg><div class="pw">${im(t.aff ? IMG + 'w342' + t.aff : visu(t))}</div></div>`;
   /* cartes venues du tracker / de Stremio (reprise, séries en cours, hors ligne) */
   let cartes = [];
-  const carteS = c => { const n = cartes.push(c) - 1; return `<div class="card nf22-card" data-c="${n}" data-name="${esc(c.name)}" tabindex="0" role="button" aria-label="${c.fiche ? 'Voir les épisodes de' : 'Reprendre'} ${esc(c.name)}">${im(c.dos || c.poster)}<span class="lb">${esc(c.name)}<small>${esc(c.sub || '')}</small></span>${c.pc ? `<span class="pg"><i style="width:${c.pc}%"></i></span>` : ''}<button class="inf" data-cinf="${n}" aria-label="Plus d’infos sur ${esc(c.name)}">${I.info}</button></div>`; };
+  /* ✕ : enlever un titre commencé, avec « Annuler » */
+  const croix = (c, n, cl) => `<button class="${cl}" data-ote="${n}" aria-label="Enlever ${esc(c.name)}" title="${c.type === 'series' ? 'Arrêter cette série' : 'Enlever de « Reprendre »'}">${I.close}</button>`;
+  function enleve(n) {
+    const k = cartes[n], r = k && B.enleve(k); if (!r) return; const c = $(`.card[data-c="${n}"]`), row = c && c.closest('.row'); cacheHover();
+    for (const q of ['reprendre', 'encours']) D[q] = D[q].filter(x => k.tt ? x.tt !== k.tt : +x.tmdb !== +k.tmdb);
+    if (c) { c.classList.add('part'); setTimeout(() => { c.remove(); if (row && !$('.card', row)) row.hidden = true; else if (row) flèches($('.rail', row)); }, 190); }
+    toast(r.t, () => { r.annule(); toast('« ' + k.name + ' » est revenu'); });
+  }
+  const carteS = c => { const n = cartes.push(c) - 1; return `<div class="card nf22-card" data-c="${n}" data-name="${esc(c.name)}" tabindex="0" role="button" aria-label="${c.fiche ? 'Voir les épisodes de' : 'Reprendre'} ${esc(c.name)}">${im(c.dos || c.poster)}<span class="lb">${esc(c.name)}<small>${esc(c.sub || '')}</small></span>${c.pc ? `<span class="pg"><i style="width:${c.pc}%"></i></span>` : ''}<button class="inf" data-cinf="${n}" aria-label="Plus d’infos sur ${esc(c.name)}">${I.info}</button>${croix(c, n, 'inf ote')}</div>`; };
   const etatG = g => g.fini ? ['✓ Téléchargé', g.q, octets(g.total)].filter(Boolean).join(' · ') : g.err ? '⚠️ ' + esc(g.err) : (g.actif ? '⬇ ' : g.pause ? 'En pause · ' : 'En attente · ') + pcG(g) + ' %' + (g.total ? ' sur ' + octets(g.total) : '');
   /* où vont les téléchargements : le disque dur (branché ou pas), ou cet appareil */
   const barreD = () => { const d = B.disque(), b = (k, l, p) => `<button class="btn ${p ? 'w' : 'g'} sq mini" data-dk="${k}">${l}</button>`, ici = `Ils se lancent même sans réseau. ${esc(B.place())}`;
@@ -442,10 +450,11 @@ export async function monter(hote, B) {
   const dVF = t => { const v = t.bientot ? -1 : vfC(t); return v === 1 ? `<span class="vf">${t.vo === 'fr' ? 'Français' : 'VF'}</span>` : v === 0 ? '<span class="vf non">Pas de version française</span>' : v === 2 || auCine(t) ? '<span class="vf non">Encore au cinéma</span>' : ''; };
   /* ---------- aperçu au survol ---------- */
   let hT = 0, hC = null;
-  function montreHover(c) {
-    const t = T.get(c.dataset.id); if (!t || !c.isConnected || !modal.hidden || !B.visible()) return;
-    const r = c.getBoundingClientRect(), w = Math.max(310, Math.min(r.width * 1.5, 420)), L = hote.clientWidth, x = Math.max(8, Math.min(L - w - 10, r.left + r.width / 2 - w / 2)), hi = w * 9 / 16, y = Math.max(72, Math.min(innerHeight - hi - 205, r.top + r.height / 2 - hi / 2));
-    const corps = () => `<div class="im" data-info="${t.id}">${im(visu(t))}<span class="lb">${esc(t.n)}</span></div><div class="bx"><div class="btns"><button class="circ pl" data-play="${t.id}" title="Lecture" aria-label="Lecture">${I.play}</button>${btnListe(t)}${btnNote(t)}${t.bientot || t.mt === 'tv' ? '' : btnDl(t, 'circ')}<button class="circ dn" data-info="${t.id}" title="${t.mt === 'tv' ? 'Épisodes et infos' : 'Plus d’infos'}" aria-label="Plus d’infos">${I.chev}</button></div><div class="meta">${dVF(t)}${t.age ? `<span class="age">${esc(t.age)}</span>` : ''}<span>${typeL(t)}</span><span>${esc(t.y || '')}</span><span>${esc(longueur(t))}</span>${t.q ? `<span class="hd">${esc(t.q)}</span>` : ''}</div><div class="tags">${t.gi.filter(g => NG[g]).slice(0, 3).map(g => `<span>${lien('genre:' + g, NG[g])}</span>`).join('')}</div></div>`;
+  function montreHover(c, t, k) {
+    if (!t || !c.isConnected || !modal.hidden || !B.visible()) return;
+    const r = c.getBoundingClientRect(), w = Math.max(310, Math.min(r.width * 1.5, 420)), L = hote.clientWidth, x = Math.max(8, Math.min(L - w - 10, r.left + r.width / 2 - w / 2)), hi = w * 9 / 16, y = Math.max(72, Math.min(innerHeight - hi - (k ? 235 : 205), r.top + r.height / 2 - hi / 2));
+    const n = c.dataset.c, rep = k && !k.fiche, lire = rep ? `data-rep="${n}"` : `data-play="${t.id}"`;
+    const corps = () => `<div class="im" ${rep ? lire : `data-info="${t.id}"`}>${im(t.dos || !k ? visu(t) : k.dos || k.poster)}<span class="lb">${esc(t.n)}</span>${k && k.pc ? `<span class="pg"><i style="width:${k.pc}%"></i></span>` : ''}</div><div class="bx">${k && k.sub ? `<div class="rst">${esc(k.sub)}</div>` : ''}<div class="btns"><button class="circ pl" ${lire} title="${k ? 'Reprendre' : 'Lecture'}" aria-label="${k ? 'Reprendre' : 'Lecture'}">${I.play}</button>${k ? croix(k, n, 'circ') : btnListe(t)}${btnNote(t)}${t.bientot || t.mt === 'tv' ? '' : btnDl(t, 'circ')}<button class="circ dn" data-info="${t.id}" title="${t.mt === 'tv' ? 'Épisodes et infos' : 'Plus d’infos'}" aria-label="Plus d’infos">${I.chev}</button></div><div class="meta">${dVF(t)}${t.age ? `<span class="age">${esc(t.age)}</span>` : ''}<span>${typeL(t)}</span><span>${esc(t.y || '')}</span><span>${esc(longueur(t))}</span>${t.q ? `<span class="hd">${esc(t.q)}</span>` : ''}</div><div class="tags">${t.gi.filter(g => NG[g]).slice(0, 3).map(g => `<span>${lien('genre:' + g, NG[g])}</span>`).join('')}</div></div>`;
     hov.style.cssText = `left:${x}px;top:${y}px;width:${w}px;transform-origin:${r.left + r.width / 2 - x}px ${hi / 2}px`; hov.innerHTML = corps(); hC = c; requestAnimationFrame(() => hov.classList.add('on'));
     details(t).then(() => { if (hC === c && !$('.rp:not([hidden])', hov)) hov.innerHTML = corps(); }).catch(() => { });
   }
@@ -455,8 +464,13 @@ export async function monter(hote, B) {
     ['pointermove', 'pointerdown', 'wheel', 'keydown'].forEach(e => hote.addEventListener(e, la, { passive: true }));
     setInterval(() => { if (!dort && Date.now() - vuN > 6e4) { dort = 1; neige.classList.add('dort'); setTimeout(() => { if (dort) neige.hidden = true; }, 1300); } }, 1e4);
   }
-  function cacheHover() { clearTimeout(hT); hov.classList.remove('on'); hC = null; }
-  S.addEventListener('mouseover', e => { if (!fin.matches) return; if (hov.contains(e.target)) { clearTimeout(hT); return; } const c = e.target.closest('.card[data-id]:not(.port)'); if (!c) { clearTimeout(hT); if (hC) cacheHover(); return; } if (c === hC) return; clearTimeout(hT); if (hC) cacheHover(); hT = setTimeout(() => { const t = T.get(c.dataset.id); if (t) prepare(t); hT = setTimeout(() => montreHover(c), 350); }, 150); });
+  function cacheHover() { stopH(); hov.classList.remove('on'); hC = null; }
+  const stopH = () => { clearTimeout(hT); hT = 0; };
+  S.addEventListener('mouseover', e => {
+    if (!fin.matches) return; if (hov.contains(e.target)) return stopH(); const c = e.target.closest('.card[data-id]:not(.port),.card[data-c]');
+    if (!c) { stopH(); if (hC) cacheHover(); return; } if (c === hC) return; stopH(); if (hC) cacheHover(); if (e.target.closest('[data-ote],[data-cinf]')) return;   /* sur la croix ou le « i » : rien ne vient se mettre devant */
+    const moi_ = hT = setTimeout(async () => { const k = cartes[c.dataset.c], t = k ? await titreK(k) : T.get(c.dataset.id); if (!t || hT !== moi_) return; prepare(t); hT = setTimeout(() => montreHover(c, t, k), 350); }, 150);
+  });
   hov.addEventListener('mouseleave', cacheHover);
   hote.addEventListener('scroll', () => { if (hC) cacheHover(); $('#nav').classList.toggle('solid', hote.scrollTop > 10); }, { passive: true });
 
@@ -493,11 +507,12 @@ export async function monter(hote, B) {
   function traits() { if (modal.hidden || !mT || mT.mt !== 'tv') return; const L = $$('.eps li[data-ep]', modal), av = B.avance(mT, mS, L.length); L.forEach(li => { const pc = av[li.dataset.ep.split('|')[2]] || 0, th = $('.th', li); let g = $('.pg', th); li.classList.toggle('vu', pc === 100); if (!pc) { if (g) g.remove(); return; } if (!g) { th.insertAdjacentHTML('beforeend', '<span class="pg"><i></i></span>'); g = $('.pg', th); } g.firstElementChild.style.width = pc + '%'; }); }
   const versEp = () => { const e = $('#epsec'); if (e) modal.scrollTo({ top: modal.scrollTop + e.getBoundingClientRect().top - 14, behavior: 'smooth' }); };
   /* une carte du tracker ou de Stremio → sa fiche ici */
-  async function ouvreK(k) {
+  async function titreK(k) {
     let mt = k.type === 'series' ? 'tv' : 'movie', id = +k.tmdb || 0; if (!id) { const f = await Promise.resolve(B.trouver(k)).catch(() => null); if (f) { mt = f.t; id = +f.id; } }
     const t = id ? titre({ id, media_type: mt, name: k.name, poster_path: (String(k.poster || '').match(/\/t\/p\/\w+(\/[\w-]+\.\w+)/) || [])[1] || '' }) : null;
-    if (!t) { toast('📶 Je ne trouve pas la fiche de ce titre, réessaie dans un instant'); return; } if (k.tt) t.tt ||= k.tt; ouvre(t.id);
+    if (t && k.tt) t.tt ||= k.tt; return t;
   }
+  async function ouvreK(k) { const t = await titreK(k); if (t) ouvre(t.id); else toast('📶 Je ne trouve pas la fiche de ce titre, réessaie dans un instant'); }
   /* la saison à montrer d'abord : celle où tu en es */
   const saisonDe = t => { const c = B.position(t); return (c && t.liste.some(x => x.season_number === c.s) && c.s) || (t.liste[0] || {}).season_number; };
   /* la liste de vidéos qui arrive avec la fiche a parfois un jour de retard : on redemande les françaises à part, pour avoir la bande-annonce sortie aujourd'hui */
@@ -505,7 +520,7 @@ export async function monter(hote, B) {
     const e = $('#trl'); if (mT === t && e && t.videos.map(v => v.key).join() !== a) { e.innerHTML = videosH(t); e.hidden = false; } }).catch(() => { t.vfr = null; });
   /* la souris s'arrête sur une affiche, ou le doigt se pose : la fiche et la saison où tu en es se préparent déjà, elle s'ouvrira pleine */
   const prepare = t => details(t).then(() => { videosFr(t); const s = t.mt === 'tv' && saisonDe(t); if (s) return api(`tv/${t.tid}/season/${s}`); }).catch(() => { });
-  S.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('.card[data-id]'), t = c && T.get(c.dataset.id); if (t) prepare(t); }, { passive: true });
+  S.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('.card[data-id],.card[data-c]'), k = c && cartes[c.dataset.c]; if (k && k.fiche) titreK(k).then(t => t && prepare(t)); else if (c && !k) { const t = T.get(c.dataset.id); if (t) prepare(t); } }, { passive: true });
   /* « Saga : … » dans la fiche */
   function sagaDe(t) { lesSagas().catch(() => []).then(L => { const A = L.filter(s => s.k.includes(t.id)).sort((a, b) => a.l.length - b.l.length).slice(0, 2).map(s => [s.i, s.n]), e = $('#sgf'); if (!A.length && t.coll) A.push(['c' + t.coll.id, nomC(t.coll.name)]); if (mT !== t || !e || !A.length) return; e.innerHTML = '<span class="k">Saga : </span>' + A.map(([i, n]) => lien('saga:' + i, n)).join(', '); e.hidden = false; }); }
   /* la bande-annonce passe en fond de la fiche, sans le son au départ, une seule fois et une demi-minute (« faut pas que ça reste trop longtemps »), puis l'image revient */
@@ -584,6 +599,8 @@ export async function monter(hote, B) {
     if (c('[data-versep]')) { versEp(); return toast('Choisis un épisode, ou toute la saison'); }
     if ((x = c('[data-toute]'))) return B.saison(carteDe(mT), x.dataset.toute.split(',').map(e => ({ s: mS, e: +e })));
     if ((x = c('[data-sais]'))) { const haut = 'haut' in x.dataset; return episodes(mT, +x.dataset.sais).then(() => haut && versEp()); }
+    if ((x = c('[data-ote]'))) return enleve(+x.dataset.ote);
+    if ((x = c('[data-rep]'))) { cacheHover(); return B.jouer(cartes[+x.dataset.rep], {}); }
     if ((x = c('[data-cinf]'))) return ouvreK(cartes[+x.dataset.cinf]);
     if ((x = c('[data-jette]'))) return B.jeter(x.dataset.jette);
     if ((x = c('[data-choix]'))) return joue(x.dataset.choix, { choix: 1 });
@@ -628,13 +645,13 @@ export async function monter(hote, B) {
     profils() { const a = $('#me .av'); if (a) a.outerHTML = ava(quel()); if (gate.hidden) { if (!B.choisi() && B.profs().length > 1 && Date.now() - ne < 8000 && modal.hidden && chx.hidden && ou === 'accueil' && B.visible()) porte(); } else if (!$('.gg', gate) && $('.ps', gate)) { if (B.profs().length > 1) porte(); else gate.hidden = true; } },
     profil, aller(k) { gate.hidden = true; ferme(); va(k); }, ouvrir: k => { gate.hidden = true; return ouvreK(k); },
     /* les rangées à toi se remettent à jour sans recharger la page */
-    vu: traits, donnees(d) { D = { ...D, ...d }; traits(); if (hero.vide && ou === 'accueil' && uni === 'all' && B.gouts().length) { hero.vide = false; bandeau(pourToi()); } D.encours.concat(D.reprendre).forEach(c => { const u = !c.dos && fonds.get((c.type === 'series' ? 'tv/' : 'movie/') + c.tmdb); if (u) c.dos = u; }); if (ou !== 'accueil' || uni !== 'all') return; const p = $('.page'); if (!p) return; const neuf = document.createElement('div'); neuf.innerHTML = perso();
-      ['resume', 'garde', 'series'].forEach(k => { const a = $(`[data-row="${k}"]`, p), b = $(`[data-row="${k}"]`, neuf); if (a && b) { a.replaceWith(b); anime2(b); } }); const m = $('.avis', p); if (m) m.remove(); if (D.msg) $('#hero', p)?.insertAdjacentHTML('afterend', msg()); images(D.encours); },
+    vu: traits, donnees(d) { const D0 = D, sg = L => L.map(c => [c.tt, c.tmdb, c.vid, c.name, c.sub, c.pc].join('|')).join('¦'); D = { ...D, ...d }; traits(); if (hero.vide && ou === 'accueil' && uni === 'all' && B.gouts().length) { hero.vide = false; bandeau(pourToi()); } D.encours.concat(D.reprendre).forEach(c => { const u = !c.dos && fonds.get((c.type === 'series' ? 'tv/' : 'movie/') + c.tmdb); if (u) c.dos = u; }); if (ou !== 'accueil' || uni !== 'all') return; const p = $('.page'); if (!p) return; const change = [['resume', 'reprendre'], ['series', 'encours']].filter(([, q]) => sg(D0[q]) !== sg(D[q])).map(x => x[0]), neuf = document.createElement('div'); if (change.length) neuf.innerHTML = perso(); this.gardes();
+      change.forEach(k => { const a = $(`[data-row="${k}"]`, p), b = $(`[data-row="${k}"]`, neuf); if (a && b) { const x = $('.track', a).scrollLeft; a.replaceWith(b); anime2(b); if (x) $('.track', b).scrollLeft = x; } }); const m = $('.avis', p); if (m) m.remove(); if (D.msg) $('#hero', p)?.insertAdjacentHTML('afterend', msg()); images(D.encours); },
     gardes() {
       badge2(); const L0 = B.gardes(), k0 = $('#dkb'); if (k0) { const x = barreD(); if (k0.dataset.x !== x) { k0.dataset.x = x; k0.innerHTML = x; } } $$('[data-dl]').forEach(b => { const [id, s, e] = b.dataset.dl.split('|'), t = T.get(id); if (!t) return; const g = gDe(t, +s || 0, +e || 0, L0), x = dlT(g); if (b.dataset.e !== x) { b.dataset.e = b.title = x; b.setAttribute('aria-label', x); b.innerHTML = b.matches('.circ') ? dlR(g) : dlI(g); b.classList.toggle('ok', !!(g && g.fini)); } });
       const L = B.gardes(), Z = $$('[data-row="garde"]'); if (!Z.length) { if (ou === 'hors-ligne' && L.length) montre(); return; }
       Z.forEach(a => { const C = $$('.card[data-g]', a);
-        if (L.length && C.length === L.length && C.every((c, i) => c.dataset.g === L[i].id && c.matches('.att') === !L[i].fini && c.matches('.sd') === (L[i].dk === 2))) { C.forEach((c, i) => { $('small', c).innerHTML = etatG(L[i]); const p = $('.pg i', c); if (p && !L[i].fini) p.style.width = pcG(L[i]) + '%'; }); return; }
+        if (L.length && C.length === L.length && C.every((c, i) => c.dataset.g === L[i].id && c.matches('.att') === !L[i].fini && c.matches('.sd') === (L[i].dk === 2) && !!$('.pg', c) === !(L[i].fini && !L[i].vu))) { C.forEach((c, i) => { $('small', c).innerHTML = etatG(L[i]); const p = $('.pg i', c); if (p) p.style.width = (L[i].fini ? L[i].vu : pcG(L[i])) + '%'; }); return; }
         if (a.matches('.grid')) { if (L.length) a.innerHTML = L.map(carteG).join(''); else montre(); return; }
         const n = document.createElement('div'); n.innerHTML = rangeeS('Mes téléchargements', L, 'garde', carteG); const b = n.firstElementChild; a.replaceWith(b); anime2(b); });
     },

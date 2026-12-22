@@ -192,7 +192,7 @@ select.sel{appearance:none;background:#000 url("data:image/svg+xml,%3Csvg xmlns=
 #hover .bx .btns .dn{margin-left:auto}
 #hover .tags{display:flex;flex-wrap:wrap;gap:2px 0;font-size:13px;font-weight:700;margin-top:10px}
 #hover .tags span:not(:first-child)::before{content:"•" / "";color:#646464;margin:0 7px}
-#hover .meta{font-size:13px}
+#hover .meta{font-size:13px}#hover .rst{color:#46d369;font-weight:700;font-size:14px;margin-bottom:10px}#hover .im .pg{position:absolute;left:0;right:0;bottom:0;height:4px;background:#ffffff4d}#hover .im .pg i{display:block;height:100%;background:var(--acc2)}
 
 /* ---------- Fenêtre détails ---------- */
 .ov{position:fixed;inset:0;z-index:60;background:#000000b3;overflow-y:auto;overscroll-behavior:contain;padding:clamp(0px,3vw,32px) 0}
@@ -282,7 +282,7 @@ select.sel{appearance:none;background:#000 url("data:image/svg+xml,%3Csvg xmlns=
 .srel{padding:4px var(--gut) 10px;color:#808080;font-size:15px;display:flex;gap:8px 14px;flex-wrap:wrap}
 .srel button{color:#fff}.srel button:not(:last-child){padding-right:14px;border-right:1px solid #808080;line-height:1.1}
 #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,30px);background:#fff;color:#111;font-weight:700;padding:10px 18px;border-radius:6px;opacity:0;transition:all .3s;z-index:100;pointer-events:none;box-shadow:0 10px 30px #0008}
-#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.on{opacity:1;transform:translate(-50%,0)}#toast.act.on{pointer-events:auto}#toast button{margin:-4px -8px -4px 14px;padding:6px 12px;border-radius:4px;background:#111;color:#fff;font-weight:800;cursor:pointer}
 .rate{position:relative}
 /* la pastille s'ouvre par-dessus le bouton, « J'aime » pile sous le doigt */
 .rate .rp{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;gap:4px;background:#232323;border-radius:999px;padding:6px;box-shadow:0 4px 24px #000d;z-index:7;animation:pch .16s ease-out}
@@ -335,6 +335,7 @@ select.sel{appearance:none;background:#000 url("data:image/svg+xml,%3Csvg xmlns=
 .tabs a,.logo,.menu a{cursor:pointer}
 .card .lb{text-shadow:0 1px 4px #000;pointer-events:none;overflow:hidden;text-overflow:ellipsis}
 .card .bdg~.inf,.card .inf{position:absolute;top:6px;left:6px;width:32px;height:32px;border-radius:50%;background:#000a;font-size:18px;display:grid;place-items:center;opacity:0;transition:opacity .2s;z-index:2}
+.card .inf.ote{left:auto;right:6px}.card.part{opacity:0;transform:scale(.86);transition:opacity .18s,transform .18s;pointer-events:none}
 .card:hover .inf,.card:focus-within .inf{opacity:1}.card .inf:hover{background:#000}
 .card:not(.port):not(.top) .bdg{bottom:auto;top:8px;left:auto;right:8px;transform:none;font-size:10px}.card .t10~.bdg{display:none}
 .card .pg{left:0;right:0;bottom:0;height:4px;border-radius:0}.card .lb small{font-weight:500}
