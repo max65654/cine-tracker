@@ -11,7 +11,7 @@ const I = {
   play: svg('M6 4l15 8-15 8z'), plus: svg('M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z'), check: svg('M9 16.2l-4.2-4.2-1.4 1.4L9 19 21 7l-1.4-1.4z'),
   thumb: svg(TH), down: `<svg viewBox="0 0 24 24" style="transform:rotate(180deg)" aria-hidden="true"><path d="${TH}"/></svg>`,
   love: `<svg viewBox="0 0 32 24" style="width:1.3em" aria-hidden="true"><path transform="translate(0 3) scale(.85)" d="${TH}"/><path transform="translate(11 0) scale(.85)" d="${TH}"/></svg>`,
-  chev: svg('M7.4 8.6L12 13.2l4.6-4.6L18 10l-6 6-6-6z'), left: svg('M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z'), right: svg('M8.6 16.6L10 18l6-6-6-6-1.4 1.4 4.6 4.6z'),
+  duo: svg('M16 11c1.7 0 3-1.3 3-3s-1.3-3-3-3-3 1.3-3 3 1.3 3 3 3zM8 11c1.7 0 3-1.3 3-3S9.7 5 8 5 5 6.3 5 8s1.3 3 3 3zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5c0-2.3-4.7-3.5-7-3.5zm8 0h-1c1.2.8 2 2 2 3.5V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z'), chev: svg('M7.4 8.6L12 13.2l4.6-4.6L18 10l-6 6-6-6z'), left: svg('M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12z'), right: svg('M8.6 16.6L10 18l6-6-6-6-1.4 1.4 4.6 4.6z'),
   close: svg('M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z'),
   bell: svg('M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1l-2-2z'),
   info: svg('M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z'),
@@ -127,7 +127,8 @@ function guirlande(k) {
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem('nocta.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nocta.' + k, JSON.stringify(v)); } catch { } } };
 /* bandes-annonces : la VF d'abord, puis la VOSTFR ; l'anglais seulement s'il n'y a rien en français. Une vraie bande-annonce avant un teaser, et la plus récente (demandé le 22/12/2026) */
 const rangBA = v => (v.iso_639_1 === 'fr' ? (/\bvost|sous[- ]?titr/i.test(v.name || '') ? 10 : 0) : 20) + (v.type === 'Trailer' ? 0 : v.type === 'Teaser' ? 1 : 2);
-const triBA = L => [...L].sort((a, b) => rangBA(a) - rangBA(b) || String(b.published_at || '').localeCompare(String(a.published_at || '')));
+const netBA = v => !v.size || v.size >= 1080 ? 0 : v.size >= 720 ? 1 : 2;
+const triBA = L => [...L].sort((a, b) => rangBA(a) - rangBA(b) || netBA(a) - netBA(b) || String(b.published_at || '').localeCompare(String(a.published_at || '')));
 const dur = m => m ? (m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`) : '';
 const octets = n => n > 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' Go' : Math.round(n / 1e6) + ' Mo';
 const TEINTES = ['#e8483f', '#2f7de1', '#2fa36b', '#c78a1d', '#8a4fd6'];   /* la couleur de chaque profil */
@@ -485,23 +486,33 @@ export async function monter(hote, B) {
 
   /* ---------- une vidéo YouTube en fond (génériques, bandes-annonces) : sans le son au départ, un bouton pour le mettre ---------- */
   const FV = new Set(); let sonBA = false, baT = 0;
+  /* YouTube pose sa grosse icône pause au milieu pendant 4 secondes à chaque départ (lancement, reprise, boucle) et rien ne l'enlève :
+     la photo reste pendant ce temps-là, la vidéo n'apparaît qu'après, et elle se recache dès qu'elle s'arrête (demandé le 22/12/2026) */
+  const ICONE = 4400;
   function fondVideo(boite, ids, o = {}) {
     const co = navigator.connection || {}; if (!boite || !ids || !ids.length || navigator.onLine === false || co.saveData || /2g/.test(co.effectiveType || '')) return;
-    const w = document.createElement('div'), b = document.createElement('button'), V = { attend: 0 }; w.className = 'fv' + (o.petit ? ' pt' : ''); if (o.petit) w.style.setProperty('--z', (Math.max(boite.clientWidth / 640, boite.clientHeight / 360) * 1.5).toFixed(3)); b.className = 'circ mute'; b.hidden = true; boite.append(w, b);
-    let i = -1, f = null, lu = false, son = !!o.son, t0 = 0, parle = false, arret = false, fini = false;
+    const w = document.createElement('div'), b = document.createElement('button'), V = { attend: 0 }; w.className = 'fv' + (o.petit ? ' pt' : ''); b.className = 'circ mute'; b.hidden = true; boite.append(w, b);
+    /* YouTube choisit la qualité d'après la taille du lecteur : on lui en donne un grand (1080p), réduit ensuite à la taille du cadre */
+    const large = o.petit ? 640 : Math.round((innerWidth < 800 ? 1280 : 1920) / Math.min(2, Math.max(1, devicePixelRatio || 1))); let cote = ''; w.style.setProperty('--l', large + 'px');
+    const taille = () => { const x = w.clientWidth, y = w.clientHeight, k = x + 'x' + y; if (k === cote) return; cote = k; w.style.setProperty('--z', (Math.max(x / large, y / (large * .5625)) * (o.petit ? 1.5 : 1.32)).toFixed(4)); }; taille();
+    let i = -1, f = null, lu = false, son = !!o.son, t0 = 0, parle = false, arret = false, fini = false, st = -1, vT = 0, duree = 0;
     const dis = (func, ...args) => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), '*'); } catch { } };
     const pose = () => { b.innerHTML = son ? I.son : I.muet; b.title = son ? 'Couper le son' : 'Mettre le son'; b.setAttribute('aria-label', b.title); dis(son ? 'unMute' : 'mute'); if (son) dis('setVolume', 70); };
-    const stop = () => { if (fini) return; fini = true; clearInterval(iv); removeEventListener('message', recu); FV.delete(V); boite.classList.remove('film'); w.classList.remove('on'); b.remove(); setTimeout(() => w.remove(), 900); };
-    const suivante = () => { if (++i >= ids.length) return stop(); lu = parle = false; t0 = Date.now(); w.classList.remove('on'); b.hidden = true;
+    const voir = v => { clearTimeout(vT); if (w.classList.contains('on') === v) return; w.classList.toggle('on', v); boite.classList.toggle('film', v); b.hidden = !v; if (v) pose(); };
+    const stop = () => { if (fini) return; fini = true; clearInterval(iv); clearTimeout(vT); removeEventListener('message', recu); FV.delete(V); boite.classList.remove('film'); w.classList.add('adieu'); w.classList.remove('on'); b.remove(); setTimeout(() => w.remove(), 900); };
+    const suivante = () => { if (++i >= ids.length) return stop(); lu = parle = false; st = -1; duree = 0; t0 = Date.now(); voir(false);
       w.innerHTML = `<iframe tabindex="-1" aria-hidden="true" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(ids[i])}?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&fs=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${o.boucle ? `&loop=1&playlist=${encodeURIComponent(ids[i])}` : ''}"></iframe>`; f = w.firstChild; };
     const recu = e => { if (!f || e.source !== f.contentWindow) return; let j; try { j = JSON.parse(e.data); } catch { return; } if (!parle) { parle = true; dis('addEventListener', 'onStateChange'); dis('addEventListener', 'onError'); }
-      if (j.event === 'onError') return suivante(); const s = j.event === 'onStateChange' ? j.info : j.info && j.info.playerState;
-      if (s === 1 && !lu) { lu = true; t0 = Date.now(); pose(); setTimeout(() => { if (!fini && lu) { w.classList.add('on'); boite.classList.add('film'); b.hidden = false; } }, o.petit ? 1100 : o.boucle ? 250 : 900); } else if (s === 0 && lu && !o.boucle) stop(); };
-    const iv = setInterval(() => { if (!boite.isConnected) return stop(); if (!parle) try { f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', '*'); } catch { }
-      if (!lu) { if (Date.now() - t0 > 9000 && !document.hidden) suivante(); return; } if (o.max && Date.now() - t0 > o.max * 1000) return stop();
-      const r = boite.getBoundingClientRect(), on = B.visible() && !document.hidden && Date.now() > V.attend && r.bottom > 60 && r.top < innerHeight && !(o.sous && !modal.hidden); if (on === arret) { arret = !on; dis(on ? 'playVideo' : 'pauseVideo'); } }, 500);
+      if (j.event === 'onError') return suivante(); const n = j.info && typeof j.info === 'object' ? j.info : {}, s = j.event === 'onStateChange' ? j.info : n.playerState;
+      /* la toute fin montre d'autres vidéos : on part juste avant */
+      if (n.duration) duree = n.duration; if (n.currentTime && duree && duree - n.currentTime < 1 && w.classList.contains('on')) { if (!o.boucle) return stop(); voir(false); }
+      if (s == null || s === st) return; st = s;
+      if (s === 1) { if (!lu) { lu = true; t0 = Date.now(); } clearTimeout(vT); vT = setTimeout(() => { if (!fini && !arret) voir(true); }, ICONE); } else if (s === 0 && lu && !o.boucle) stop(); else voir(false); };
+    const iv = setInterval(() => { if (!boite.isConnected) return stop(); taille(); if (!parle) try { f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', '*'); } catch { }
+      if (!lu) { if (Date.now() - t0 > 9000 && !document.hidden) suivante(); return; } if (o.max && Date.now() - t0 > o.max * 1000 + ICONE) return stop();
+      const r = boite.getBoundingClientRect(), on = B.visible() && !document.hidden && Date.now() > V.attend && r.bottom > 60 && r.top < innerHeight && !(o.sous && !modal.hidden); if (on === arret) { arret = !on; if (arret) voir(false); dis(on ? 'playVideo' : 'pauseVideo'); } }, 500);
     b.onclick = e => { e.stopPropagation(); son = !son; if (!o.boucle) sonBA = son; pose(); };
-    V.taire = () => { V.attend = Date.now() + 2500; if (lu && !arret) { arret = true; dis('pauseVideo'); } }; FV.add(V); addEventListener('message', recu); suivante(); V.fin = stop; return V;
+    V.taire = () => { V.attend = Date.now() + 2500; if (lu && !arret) { arret = true; voir(false); dis('pauseVideo'); } }; FV.add(V); addEventListener('message', recu); suivante(); V.fin = stop; return V;
   }
   /* 🎬 la souris sur un logo (univers ou saga) : son générique se lance derrière, sans cliquer (demandé le 22/12/2026). Un seul à la fois, sans le son, coupé dès qu'on part. */
   let gT = 0, gC = null, gV = null;
@@ -783,7 +794,7 @@ export async function monter(hote, B) {
   const videosH = t => `<h3>Bandes-annonces et plus <button class="lien" data-va="mk:${t.id}">🎬 Making of, interviews, bêtisiers ›</button></h3><div class="trl">${t.videos.map(v => `<button data-yt="${esc(v.key)}"><div class="im">${im('https://i.ytimg.com/vi/' + v.key + '/hqdefault.jpg')}<span class="pl">${I.play}</span></div>${esc(v.name)}</button>`).join('')}</div>`;
   function fiche(t) {
     const plein = !!t.acteurs, noms = L => L.map(c => lien(`pers:${c.id}:${c.n}`, c.n)).join(', '), lesG = t.gi.filter(g => NG[g]).map(g => lien('genre:' + g, NG[g])).join(', '), r = B.reprise(t), tv = t.mt === 'tv', po = tv ? B.position(t) : null;
-    return `<div class="sheet${tv ? ' tv' : ''}" role="dialog" aria-modal="true" aria-label="${esc(t.n)}"><button class="x" data-ferme aria-label="Fermer">${I.close}</button><div class="mh">${t.dos ? `<img alt="" src="${IMG}w1280${t.dos}">` : ''}<div class="in">${nomH(t)}<div class="btns">${t.bientot ? `<span class="btn g sq">Sort le ${esc(dateFr(t.date))}</span>` : `<button class="btn w sq" data-play="${t.id}">${I.play} ${r || po ? 'Reprendre' : 'Lecture'}${tv ? ` S${po ? po.s : 1} ép. ${po ? po.e : 1}` : ''}</button><button class="btn g sq" data-choix="${t.id}">${I.src} Sources</button>`}${btnListe(t)}${btnNote(t)}${t.bientot ? '' : tv ? `<button class="circ" data-versep title="Télécharger des épisodes" aria-label="Télécharger des épisodes">${I.dl}</button>` : btnDl(t, 'circ')}</div></div></div>
+    return `<div class="sheet${tv ? ' tv' : ''}" role="dialog" aria-modal="true" aria-label="${esc(t.n)}"><button class="x" data-ferme aria-label="Fermer">${I.close}</button><div class="mh">${t.dos ? `<img alt="" src="${IMG}w1280${t.dos}">` : ''}<div class="in">${nomH(t)}<div class="btns">${t.bientot ? `<span class="btn g sq">Sort le ${esc(dateFr(t.date))}</span>` : `<button class="btn w sq" data-play="${t.id}">${I.play} ${r || po ? 'Reprendre' : 'Lecture'}${tv ? ` S${po ? po.s : 1} ép. ${po ? po.e : 1}` : ''}</button><button class="btn g sq" data-choix="${t.id}">${I.src} Sources</button>`}${btnListe(t)}${btnNote(t)}${t.bientot || !B.duo || !B.duo(1) ? '' : `<button class="circ" data-duo="${t.id}" title="Regarder à deux" aria-label="Regarder à deux">${I.duo}</button>`}${t.bientot ? '' : tv ? `<button class="circ" data-versep title="Télécharger des épisodes" aria-label="Télécharger des épisodes">${I.dl}</button>` : btnDl(t, 'circ')}</div></div></div>
       <div class="mb"><div class="cols"><div><div class="meta">${neuf(t) ? '<span class="new">Nouveauté</span>' : ''}<span>${esc(t.y || '')}</span><span>${esc(longueur(t))}</span>${t.age ? `<span class="age">${esc(t.age)}</span>` : ''}<span class="hd" id="mq"${t.q ? '' : ' hidden'}>${esc(t.q || '')}</span><span id="mvf">${dVF(t)}</span>${t.note ? `<span>★ ${t.note.toFixed(1).replace('.', ',')}</span>` : ''}</div>${r ? `<div class="meta" style="margin-top:8px;color:#46d369">${esc(r)}</div>` : ''}${t.rang ? `<div class="meta" style="margin-top:14px;font-size:17px;font-weight:800"><span class="t10b">TOP 10</span>N°${t.rang} des ${t.mt === 'tv' ? 'séries' : 'films'} aujourd’hui</div>` : ''}<p>${esc(t.syn || 'Pas de résumé en français.')}</p>${t.tags && t.tags.length ? `<div class="tgs">${t.tags.map(x => `<button data-va="tag:${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}</div>
         <div class="side">${plein && t.cast.length ? `<div><span class="k">Distribution : </span>${noms(t.cast.slice(0, 4))}</div>` : ''}${lesG ? `<div><span class="k">Genres : </span>${lesG}</div>` : ''}<div id="sgf" hidden></div>${t.phrase ? `<div><span class="k">En une phrase : </span>${esc(t.phrase)}</div>` : ''}${B.fiche(t.id) ? `<div><button class="lien" data-fiche="${B.fiche(t.id)}">Voir ma fiche du tracker ›</button></div>` : ''}</div></div>
       ${t.mt === 'tv' && plein && t.liste.length ? `<section class="sec" id="epsec"></section>` : ''}
@@ -912,6 +923,7 @@ export async function monter(hote, B) {
     if ((x = c('[data-fiche]'))) { ferme(); return B.sheet(+x.dataset.fiche); }
     if ((x = c('[data-info]'))) return ouvre(x.dataset.info);
     if ((x = c('[data-play]'))) return joue(x.dataset.play);
+    if ((x = c('[data-duo]'))) { B.duo(); return joue(x.dataset.duo); }
 
     if ((x = c('[data-ep]'))) { const [id, s, n] = x.dataset.ep.split('|'); return joue(id, { s: +s, e: +n }); }
     if ((x = c('[data-evi]'))) { evI = x.dataset.evi; return montre({ garde: 1 }); }
