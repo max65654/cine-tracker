@@ -144,8 +144,9 @@ const netBA = v => !v.size || v.size >= 1080 ? 0 : v.size >= 720 ? 1 : 2;
 const triBA = L => [...L].sort((a, b) => rangBA(a) - rangBA(b) || netBA(a) - netBA(b) || String(b.published_at || '').localeCompare(String(a.published_at || '')));
 const dur = m => m ? (m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`) : '';
 const octets = n => n > 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' Go' : Math.round(n / 1e6) + ' Mo';
-const TEINTES = ['#e8483f', '#2f7de1', '#2fa36b', '#c78a1d', '#8a4fd6'];   /* la couleur de chaque profil */
-const ava = x => `<span class="av" style="background:${TEINTES[(x.c || 0) % TEINTES.length]}">${esc((x.n || '★').charAt(0).toUpperCase())}</span>`;
+/* la tête de chaque profil : un personnage en 3D (celui choisi, sinon un par défaut) */
+const teteU = s => new URL('3d/tete-' + s + '.webp', import.meta.url).href, teteD = c => ['astronaute', 'renard', 'ninja', 'hibou', 'robot-bulle'][(c || 0) % 5];
+const ava = x => `<span class="av"><img src="${teteU(x.t || teteD(x.c))}" alt="" width="320" height="320" decoding="async"></span>`;
 const dateFr = d => { try { return new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return d; } };
 
 /* mauvais Wi-Fi : une demande qui reste bloquée est coupée au bout d'un moment, pour pouvoir la relancer (21/12/2026) */
@@ -1067,7 +1068,7 @@ export async function monter(hote, B) {
   const neufs = () => lesTops().then(j => ((j.fr || {}).items || []).filter(x => x.d <= jour()).slice(0, 8));
   $('#bell').onclick = () => menu('#bellmenu', async e => { e.innerHTML = '<p style="padding:16px">…</p>'; const L = await neufs(); LS.set('vu', jour()); $('#bd').hidden = true; e.innerHTML = L.map(x => { const t = titre(x); return t ? `<button class="nt" data-info="${t.id}">${im(visu(t, 'w300'))}<div><b>${esc(x.w || 'Nouveau')}</b>${esc(t.n)}<br><small>Sorti le ${esc(dateFr(x.d))}</small></div></button>` : ''; }).join('') || '<p style="padding:16px">Rien de neuf aujourd’hui.</p>'; });
   neufs().then(L => { const n = L.filter(x => x.d === jour()).length; if (n && LS.get('vu', '') !== jour()) { $('#bd').textContent = n; $('#bd').hidden = false; } });
-  $('#me').onclick = () => menu('#memenu', e => { const P = B.profs(); e.innerHTML = P.filter(p => !p.on).map(p => `<button class="it" data-prof="${p.id}">${ava(p)} ${esc(p.n)}</button>`).join('') + (B.comptes() ? `<button class="it" data-gerer>${I.crayon} Gérer les profils</button>` : '') + (P.length > 1 || B.comptes() ? '<hr>' : '') + `<button class="it" data-go="hors-ligne">${I.dl} Mes téléchargements</button><button class="it" data-go="ma-liste">${I.check} Ma liste</button><button class="it" data-avis="link">🟣 ${esc(B.compte() || 'Relier mon compte Stremio')}</button><hr><button class="it" data-quit>${I.close} Retour à ma collection</button>`; });
+  $('#me').onclick = () => menu('#memenu', e => { const P = B.profs(); e.innerHTML = P.filter(p => !p.on).map(p => `<button class="it" data-prof="${p.id}">${ava(p)} ${esc(p.n)}</button>`).join('') + `<button class="it" data-gerer>${I.crayon} Gérer les profils</button><hr>` + `<button class="it" data-go="hors-ligne">${I.dl} Mes téléchargements</button><button class="it" data-go="ma-liste">${I.check} Ma liste</button><button class="it" data-avis="link">🟣 ${esc(B.compte() || 'Relier mon compte Stremio')}</button><hr><button class="it" data-quit>${I.close} Retour à ma collection</button>`; });
   $('#quit').onclick = () => B.quitter();
   /* ---------- recherche ---------- */
   let qT = 0;
@@ -1083,18 +1084,37 @@ export async function monter(hote, B) {
   qi.addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => { const w = qi.value.trim(); if (w) { if (ou !== 'recherche') retiens(); q = w; ou = 'recherche'; montre(); } else if (ou === 'recherche') { q = ''; revient(); } }, 260); });
 
   /* ---------- « Qui est-ce ? » : chacun son profil, chacun sa reprise, sa liste et son tracker ---------- */
-  const gate = $('#gate');
+  const gate = $('#gate'); let gR = null;   /* gR : où mène « retour » depuis cet écran */
+  const ecranP = (nom, h, r) => { cacheHover(); fermeMenus(); gate.dataset.e = nom; gate.innerHTML = h; gate.hidden = false; gate.scrollTop = 0; gR = r || null; }, miens = () => B.profs().filter(p => p.id !== 'hote'), finP = () => { if (B.choisi() || B.profs().length < 2) { gate.hidden = true; gR = null; } else porte(); };
   function porte() {
-    const P = B.profs(); gate.innerHTML = `${guirlande(EPOQUE)}<div><img class="lgz" src="${LOGO3D}" alt="Streamly" width="1100" height="362"><h1>Qui est-ce ?</h1><div class="ps">${P.map(p => `<button data-prof="${p.id}">${ava(p)}<span>${esc(p.n)}</span></button>`).join('')}</div>${B.comptes() ? `<button class="ger" data-gerer>Gérer les profils</button>` : ''}</div>`;
-    cacheHover(); fermeMenus(); gate.hidden = false;
+    const P = B.profs(); ecranP('porte', `${guirlande(EPOQUE)}<div><img class="lgz" src="${LOGO3D}" alt="Streamly" width="1100" height="362"><h1>Qui est-ce ?</h1><div class="ps">${P.map(p => `<button data-prof="${p.id}">${ava(p)}<span>${esc(p.n)}</span></button>`).join('')}</div><button class="ger" data-gerer>Gérer les profils</button></div>`);
   }
   function gerer() {
-    const L = B.comptes() || []; cacheHover(); fermeMenus(); gate.hidden = false;
-    gate.innerHTML = `<div class="gg"><h1>Gérer les profils</h1><p>Un profil, c’est un compte Streamly. Ce que la personne regarde va dans <b>sa</b> collection, jamais dans la tienne. Elle retrouve aussi Streamly dans son compte.</p>${L.map(u => `<div class="gl">${ava({ n: u.n, c: 1 })}<b>${esc(u.n)}${u.on && u.str != null ? `<small>${u.str ? '🟣 Regarde avec ton Stremio' : '🔒 Ton Stremio est que pour toi'}</small>` : ''}</b>${u.on && u.str != null ? `<button class="btn ${u.str ? 'g' : 'w'} sq" data-partage="${esc(u.uid)}|${u.str ? 0 : 1}">${u.str ? '🔒 Bloquer' : '👥 Partager'}</button>` : ''}<button class="btn ${u.on ? 'g' : 'w'} sq" data-acces="${esc(u.uid)}|${u.on ? 0 : 1}">${u.on ? 'Retirer' : 'Ajouter'}</button></div>`).join('') || '<p>Aucun autre compte validé pour le moment.</p>'}<button class="btn w sq" data-gfin>Terminé</button></div>`;
+    const dehors = (B.comptes() || []).filter(u => !u.on);
+    ecranP('gerer', `${guirlande(EPOQUE)}<div><h1>Gérer les profils</h1><div class="ps">${miens().map(p => `<button data-modif="${esc(p.id)}"><span class="tp-c">${ava(p)}<i>${I.crayon}</i></span><span>${esc(p.n)}</span></button>`).join('')}${dehors.length ? '<button data-ajoute><span class="av tp-p">+</span><span>Ajouter un profil</span></button>' : ''}</div><button class="btn w sq tp-f" data-gfin>Terminé</button></div>`, finP);
   }
+  function modifier(id) {
+    const p = miens().find(x => x.id === id), u = (B.comptes() || []).find(x => x.uid === id); if (!p) return gerer();
+    ecranP('modif', `<div class="tp-m"><h1>Modifier le profil</h1><div class="tp-r"><button class="tp-c" data-icone="${esc(id)}" aria-label="Changer la tête de profil" title="Changer la tête de profil">${ava(p)}<i>${I.crayon}</i></button><div class="tp-d">${id === 'moi' ? `<input id="pnom" value="${esc(p.n === 'Moi' ? '' : p.n)}" maxlength="24" placeholder="Ton nom" aria-label="Ton nom" autocomplete="off">` : `<b class="tp-n">${esc(p.n)}</b>`}<p>${id === 'moi' ? 'Ce que tu regardes ici va dans ta collection.' : 'Ce que cette personne regarde va dans <b>sa</b> collection, jamais dans la tienne. Elle retrouve aussi Streamly dans son compte.'}</p>${u && u.str != null ? `<div class="tp-s"><span><b>${u.str ? '🟣 Regarde avec ton Stremio' : '🔒 Ton Stremio est que pour toi'}</b></span><button class="btn ${u.str ? 'g' : 'w'} sq" data-partage="${esc(u.uid)}|${u.str ? 0 : 1}">${u.str ? '🔒 Bloquer' : '👥 Partager'}</button></div>` : ''}</div></div><div class="tp-b"><button class="btn w sq" data-mok>Enregistrer</button><button class="btn g sq" data-gerer>Annuler</button>${u ? `<button class="btn g sq" data-acces="${esc(u.uid)}|0">Retirer ce profil</button>` : ''}</div></div>`, gerer);
+  }
+  function ajoute() {
+    const L = (B.comptes() || []).filter(u => !u.on); if (!L.length) return gerer();
+    ecranP('ajoute', `<div class="gg"><h1>Ajouter un profil</h1><p>Un profil, c’est un compte Streamly. Ce que la personne regarde va dans <b>sa</b> collection, jamais dans la tienne.</p>${L.map((u, i) => `<div class="gl">${ava({ t: u.t, c: i + 2 })}<b>${esc(u.n)}</b><button class="btn w sq" data-acces="${esc(u.uid)}|1">Ajouter</button></div>`).join('')}<button class="btn g sq" data-gerer>Retour</button></div>`, gerer);
+  }
+  /* choisir une icône : une rangée par collection, comme sur Netflix */
+  function icones(id) {
+    const p = miens().find(x => x.id === id); if (!p) return gerer(); const k = p.t || teteD(p.c);
+    ecranP('icones', `<div class="tp-i"><header><button class="circ ret" data-modif="${esc(id)}" aria-label="Retour" title="Retour">${I.left}</button><h1>Choisir une icône de profil</h1><span><b>${esc(p.n)}</b>${ava(p)}</span></header>${B.tetes().map(([n, L]) => `<section><h2>${esc(n)}</h2><div class="tp-l">${L.map(([s, m]) => `<button data-tete="${esc(id)}|${s}" title="${esc(m)}" aria-label="${esc(m)}"${s === k ? ' class="on"' : ''}><img src="${teteU(s)}" alt="" width="320" height="320" loading="lazy" decoding="async"></button>`).join('')}</div></section>`).join('')}</div>`, () => modifier(id));
+  }
+  function changeTete(id, s) {
+    const p = miens().find(x => x.id === id), n = (B.tetes().flatMap(x => x[1]).find(x => x[0] === s) || [])[1]; if (!p || !n) return gerer();
+    ecranP('change', `<div class="tp-m tp-v"><h1>Changer l’icône du profil ?</h1><div>${ava(p)}<i>${I.right}</i><span class="tp-w">${ava({ t: s })}<b>${esc(n)}</b></span></div><div class="tp-b"><button class="btn w sq" data-tok="${esc(id)}|${s}">C’est parti</button><button class="btn g sq" data-icone="${esc(id)}">Pas encore</button></div></div>`, () => icones(id));
+  }
+  const nomP = () => { const i = $('#pnom'); if (i && i.value.trim()) B.renomme(i.value); }, moiP = () => { const a = $('#me .av'); if (a) a.outerHTML = ava(quel()); };
+  gate.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pnom') { e.preventDefault(); $('[data-mok]', gate).click(); } });
   /* on repart à neuf avec le profil choisi */
   function profil() { gate.hidden = true; gate.innerHTML = ''; notes = LS.get(cleN(), {}); const a = $('#me .av'); if (a) a.outerHTML = ava(quel()); D = { reprendre: [], encours: [], msg: null }; ferme(); va('accueil'); }
-  async function prends(id) { gate.innerHTML = '<div class="spin"></div>'; gate.hidden = false; fermeMenus(); try { await B.prendre(id); } catch { } profil(); B.rafraichir(1); }
+  async function prends(id) { const p = B.profs().find(x => x.id === id); ecranP('charge', `<div class="tp-g">${p ? ava(p) : ''}<div class="spin"></div></div>`); try { await B.prendre(id); } catch { } profil(); B.rafraichir(1); }
 
   /* ---------- choisir sa source, ou la version à garder ---------- */
   const chx = $('#choix'); let cO = null;
@@ -1134,8 +1154,14 @@ export async function monter(hote, B) {
     if ((x = c('[data-liste]'))) { const t = T.get(x.dataset.liste); toast(B.basculeListe(t, t.g)); jaillit(x, 'coche', '#46d369', aListe(t)); $$(`[data-liste="${t.id}"]`).forEach(b => { b.outerHTML = btnListe(t); }); return; }
     if ((x = c('[data-prof]'))) return prends(x.dataset.prof);
     if (c('[data-gerer]')) return gerer();
-    if (c('[data-gfin]')) return B.choisi() ? (gate.hidden = true) : porte();
-    if ((x = c('[data-partage]'))) { const [uid, on] = x.dataset.partage.split('|'); x.disabled = true; x.textContent = '…'; return B.partage(uid, +on).then(() => { gerer(); toast(+on ? '👥 C’est partagé : rien à faire de son côté' : '🔒 Ton Stremio est que pour toi'); }, () => { gerer(); toast('📶 Impossible pour l’instant, réessaie'); }); }
+    if (c('[data-gfin]')) return finP();
+    if (c('[data-ajoute]')) return ajoute();
+    if ((x = c('[data-modif]'))) return modifier(x.dataset.modif);
+    if ((x = c('[data-icone]'))) { nomP(); return icones(x.dataset.icone); }
+    if ((x = c('[data-tete]'))) { const [id, s] = x.dataset.tete.split('|'); return changeTete(id, s); }
+    if ((x = c('[data-tok]'))) { const [id, s] = x.dataset.tok.split('|'); x.disabled = true; return B.tete(id, s).then(() => { moiP(); modifier(id); toast('C’est changé'); }, () => { modifier(id); toast('📶 Impossible pour l’instant, réessaie'); }); }
+    if (c('[data-mok]')) { nomP(); moiP(); return gerer(); }
+    if ((x = c('[data-partage]'))) { const [uid, on] = x.dataset.partage.split('|'); x.disabled = true; x.textContent = '…'; return B.partage(uid, +on).then(() => { modifier(uid); toast(+on ? '👥 C’est partagé : rien à faire de son côté' : '🔒 Ton Stremio est que pour toi'); }, () => { modifier(uid); toast('📶 Impossible pour l’instant, réessaie'); }); }
     if ((x = c('[data-acces]'))) { const [uid, on] = x.dataset.acces.split('|'); x.disabled = true; x.textContent = '…'; return B.ouvrirA(uid, +on).then(gerer, () => { gerer(); toast('📶 Impossible pour l’instant, réessaie'); }); }
     if ((x = c('[data-dl]'))) { const [id, s, n] = x.dataset.dl.split('|'); if (x.dataset.e === 'Télécharger') jaillit(x, 'fleche', '#46d369'); return telecharge(id, +s || 0, +n || 0); }
     if (c('[data-versep]')) { versEp(); return toast('Choisis un épisode, ou toute la saison'); }
@@ -1188,7 +1214,7 @@ export async function monter(hote, B) {
   va(navigator.onLine === false ? 'hors-ligne' : 'accueil'); badge2(); const ne = Date.now(); if (!B.choisi() && B.profs().length > 1) porte();
   return {
     /* la liste des profils vient d'arriver (ou de changer) */
-    profils() { const a = $('#me .av'); if (a) a.outerHTML = ava(quel()); if (gate.hidden) { if (!B.choisi() && B.profs().length > 1 && Date.now() - ne < 8000 && modal.hidden && chx.hidden && ou === 'accueil' && B.visible()) porte(); } else if (!$('.gg', gate) && $('.ps', gate)) { if (B.profs().length > 1) porte(); else gate.hidden = true; } },
+    profils() { const a = $('#me .av'); if (a) a.outerHTML = ava(quel()); if (gate.hidden) { if (!B.choisi() && B.profs().length > 1 && Date.now() - ne < 8000 && modal.hidden && chx.hidden && ou === 'accueil' && B.visible()) porte(); } else if (gate.dataset.e === 'porte') { if (B.profs().length > 1) porte(); else gate.hidden = true; } else if (gate.dataset.e === 'gerer') gerer(); },
     profil, aller(k) { gate.hidden = true; ferme(); va(k); }, ouvrir: k => { gate.hidden = true; return ouvreK(k); },
     /* les rangées à toi se remettent à jour sans recharger la page */
     vu: traits, donnees(d) { const D0 = D, sg = L => L.map(c => [c.tt, c.tmdb, c.vid, c.name, c.sub, c.pc].join('|')).join('¦'); D = { ...D, ...d }; traits(); if (hero.vide && ou === 'accueil' && B.gouts().length) { hero.vide = false; bandeau(pourToi()); } D.encours.concat(D.reprendre).forEach(c => { const u = !c.dos && fonds.get((c.type === 'series' ? 'tv/' : 'movie/') + c.tmdb); if (u) c.dos = u; }); if (ou !== 'accueil') return; const p = $('.page'); if (!p) return; const change = [['resume', 'reprendre'], ['series', 'encours']].filter(([, q]) => sg(D0[q]) !== sg(D[q])).map(x => x[0]), neuf = document.createElement('div'); if (change.length) neuf.innerHTML = perso(); this.gardes();
@@ -1202,7 +1228,7 @@ export async function monter(hote, B) {
         const n = document.createElement('div'); n.innerHTML = rangeeS('Mes téléchargements', L, 'garde', carteG); const b = n.firstElementChild; a.replaceWith(b); anime2(b); });
     },
     jeux() { if (ou === 'jeux') montre({ garde: 1 }); },
-    retour() { const y = $('.yt'); if (y) { y.remove(); return true; } if (!qz.hidden) { fermeQ(); return true; } if (fermeDd()) return true; if (!chx.hidden) { fermeChoix(); return true; } if (!gate.hidden) { if (!B.choisi()) return false; gate.hidden = true; return true; } if (!modal.hidden) { ferme(); return true; } if (ou !== 'accueil') { revient(); return true; } return false; },
+    retour() { const y = $('.yt'); if (y) { y.remove(); return true; } if (!qz.hidden) { fermeQ(); return true; } if (fermeDd()) return true; if (!chx.hidden) { fermeChoix(); return true; } if (!gate.hidden) { if (gR) { gR(); return true; } if (!B.choisi()) return false; gate.hidden = true; return true; } if (!modal.hidden) { ferme(); return true; } if (ou !== 'accueil') { revient(); return true; } return false; },
     toast, va, choix, racine: S
   };
   function anime2(s) { $$('.rail', s).forEach(x => { const t = $('.track', x); t.addEventListener('scroll', () => flèches(x), { passive: true }); flèches(x); $('.nv.l', x).onclick = () => t.scrollBy({ left: -t.clientWidth * .9, behavior: 'smooth' }); $('.nv.r', x).onclick = () => t.scrollBy({ left: t.clientWidth * .9, behavior: 'smooth' }); }); }

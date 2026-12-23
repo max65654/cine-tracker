@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="4c9cd83e481e">
+<meta charset="UTF-8"><meta name="ct-version" content="95430448bff9">
 <script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -10942,6 +10942,7 @@ function renderPassCollection(target,onChange){
     +(cu.avatarImg?'<button class="pc-mini" data-photochange="avatar">📷 Changer</button>':'')
     +ownedList('avatar').filter(function(id){return id.indexOf('img:')===0&&passState.imgCos[id];}).map(function(id){var c=passState.imgCos[id];return '<button class="pc-ava pc-photo r-'+c.r+(passState.equip.avatar===id?' eq':'')+'" data-eqimg="avatar:'+id+'" title="'+esc(c.name)+'" style="background-image:url('+c.img+');border:none!important"></button>';}).join('')
     +row('avatar',PASS_AVATARS,function(k,a,has){return '<button class="pc-ava r-'+a.r+(passState.equip.avatar===k?' eq':'')+(has?'':' lock')+'" data-eq="avatar:'+k+'" title="'+esc(a.n)+'">'+(has?a.e:'🔒')+'</button>';})+'</div>'
+    +'<div class="pc-sec">🎭 Têtes de personnages <span>(les mêmes que sur Streamly)</span></div><div class="pc-row">'+NF22_TETES.map(function(g){return g[1].map(function(x){return '<button class="pc-ava pc-photo'+(nf22TeteMoi()===x[0]?' eq':'')+'" data-tete3="'+x[0]+'" title="'+esc(x[1])+'"><img src="'+nf22TeteU(x[0])+'" alt="" width="50" height="50" loading="lazy" decoding="async" style="width:100%;height:100%;border-radius:50%;display:block"></button>';}).join('');}).join('')+'</div>'
     +'<div class="pc-sec">🖼️ Bannières</div><div class="pc-row">'
     +'<button class="pc-ban pc-photo'+(passState.equip.banner==='photo'?' eq':'')+'" data-photo="banner" style="'+(cu.bannerImg?'background:url('+cu.bannerImg+') center/cover':'background:#555')+'">'+(cu.bannerImg?'Mon image':'🖼️ Mon image')+'</button>'
     +(cu.bannerImg?'<button class="pc-mini" data-photochange="banner">🖼️ Changer</button>':'')
@@ -10979,6 +10980,7 @@ function renderPassCollection(target,onChange){
     passState.equip[k]='photo';svPass();done();
   });});
   el.querySelectorAll('[data-photochange]').forEach(function(b){b.addEventListener('click',function(){upload(b.dataset.photochange);});});
+  el.querySelectorAll('[data-tete3]').forEach(function(b){b.addEventListener('click',function(){nf22Pont().tete('moi',b.dataset.tete3);done();});});
   el.querySelectorAll('[data-eqimg]').forEach(function(b){b.addEventListener('click',function(){var pr=b.dataset.eqimg.split(':');var kind=pr[0],id=pr.slice(1).join(':');passState.equip[kind]=id;svPass();renderPass();renderHeaderAvatar();renderPassCollection(target,onChange);if(onChange)onChange();});});
   el.querySelectorAll('[data-eqq]').forEach(function(b){b.addEventListener('click',function(){var v=parseInt(b.dataset.eqq);passState.equip.quote=v<0?null:v;svPass();renderPass();renderPassCollection(target,onChange);if(onChange)onChange();});});
   el.querySelectorAll('[data-stkadd]').forEach(function(b){b.addEventListener('click',function(){
@@ -32362,7 +32364,7 @@ var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Mon Netflix ouv
 var NF22_VK='nf22Vus|'+STR16_K;    /* films et épisodes finis, pas encore cochés dans ta collection */
 /* les titres rangés avant le 23/12/2026 portent l'ancien nom */
 function nf22Etiq(){try{items.forEach(function(i){var k=i.tags?i.tags.indexOf('▶ NOCTA'):-1;if(k>=0)i.tags[k]='▶ Streamly';});}catch(_){}}
-var NF22_V='24';                    /* à monter quand un fichier de nocta/ change */
+var NF22_V='25';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
 function nf22Is(){return !!(NF22.o&&NF22.o.style.display!=='none');}                                      /* le lecteur est-il à l'écran ? */
@@ -32414,10 +32416,13 @@ function nf22Img(i){var m=String(i.poster||'').match(/\/t\/p\/\w+(\/[\w-]+\.\w+)
 function nf22Pont(){return {cle:TMDB,
   nom:function(){var n=nf22P().n;return n==='Moi'?'':n;},
   /* 👥 « Qui est-ce ? » */
-  profs:function(){var p=nf22P();return nf22Profs().map(function(x){return {id:x.id,n:x.n,c:x.c,on:x.id===p.id};});},
+  profs:function(){var p=nf22P();return nf22Profs().map(function(x){return {id:x.id,n:x.n,c:x.c,t:x.t||'',on:x.id===p.id};});},
+  /* 🎭 changer sa tête (ou celle d'un autre profil, pour le propriétaire) et son nom */
+  tetes:function(){return NF22_TETES;},tete:function(id,s){var N=window.CineNfx,me=id==='moi',p=N&&N.tete?N.tete(me?'':id,s):Promise.reject(new Error('non'));if(!me)return p;nf22TeteMets(s);p.catch(function(){});return Promise.resolve();},
+  renomme:function(n){n=String(n||'').replace(/\s+/g,' ').trim().slice(0,24);if(!n||n===nf22Nom())return;passState.name=n;svPass();try{renderHeaderAvatar();}catch(_){}},
   choisi:function(){return !!NF22.p;},prendre:function(id){nf22PSet(id);return Promise.resolve();},
   /* pour toi (admin) : les autres comptes du tracker, et à qui « Mon Netflix » est ouvert */
-  comptes:function(){var N=window.CineNfx;return nf22Adm()&&N&&navigator.onLine!==false?N.autres().map(function(u){return {uid:u.uid,n:u.n,on:!!u.nfx,str:str16On()&&u.nfx?(u.nfx.s===1?1:0):null};}):null;},partage:function(uid,on){return nf22Pour(uid,on);},duo:function(q){if(q)return nf22DQui().length>0;NF22.dq=Date.now();},
+  comptes:function(){var N=window.CineNfx;return nf22Adm()&&N&&navigator.onLine!==false?N.autres().map(function(u){return {uid:u.uid,n:u.n,t:(u.tete||{}).s||'',on:!!u.nfx,str:str16On()&&u.nfx?(u.nfx.s===1?1:0):null};}):null;},partage:function(uid,on){return nf22Pour(uid,on);},duo:function(q){if(q)return nf22DQui().length>0;NF22.dq=Date.now();},
   ouvrirA:function(uid,oui){var N=window.CineNfx,u=N.autres().filter(function(x){return x.uid===uid;})[0]||{},v=nf22DU({n:nf22Nom()||'Max',h:str16On()?nf22Hash(STR16.auth.e):''});if(nf22Clem(u))v.s=1;return N.ouvre(uid,oui?v:false).then(nf22Prete);},
   visible:function(){return nf22Vis()&&!nf22Is()&&!NF22.jeu&&!document.querySelector('.modal-overlay.show');},
   dansListe:function(k){return nf22Dans(nf22P(),k);},
@@ -32686,11 +32691,30 @@ function nf22Me(){return nf22Adm()||!!nf22Acc();}
 function nf22Hash(s){s=String(s||'').trim().toLowerCase();if(!s)return '';var h=2166136261,i;for(i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
 /* le Stremio relié ici est-il celui du propriétaire (et pas le sien) ? */
 function nf22Part(){if(nf22Adm())return false;if(STR16.auth&&STR16.auth.p)return true;var a=nf22Acc(),e;if(!a||!str16On())return false;e=STR16.auth.e;return e&&a.h?nf22Hash(e)===a.h:!STR16C.first;}
+/* 🎭 les têtes de profil (23/12/2026) : des personnages inventés pour Streamly, sculptés en 3D (blender/modeles3.py), plus quelques objets des genres. Images : nocta/3d/tete-<fichier>.webp */
+var NF22_TETES=[
+  ['L’académie des sortilèges',[['oriane','Oriane'],['basile','Basile'],['aldebert','Aldebert'],['hibou','Maître Hibou'],['gobelin','Grigou']]],
+  ['La nuit des frissons',[['vladimira','Vladimira'],['hurlant','Hurlant'],['bandelette','Bandelette'],['zombie-punk','Zed le zombie'],['citrouille','Citrouille'],['squelette-fleuri','Flora']]],
+  ['Tout là-haut',[['astronaute','L’astronaute'],['pilote','Le pilote'],['robot-bulle','Bulle'],['robot-boite','Boîte 4'],['troisieme-oeil','Zoui'],['capitaine','Le capitaine']]],
+  ['Les masqués',[['eclipse','Éclipse'],['maree','Marée'],['cristal','Cristal'],['renard-masque','Le Renard masqué']]],
+  ['Les grandes aventures',[['capitaine-pirate','La capitaine'],['viking','Le viking'],['chevalier','Le chevalier'],['samourai','Le samouraï'],['ninja','Le ninja'],['cow-girl','La cow-girl'],['exploratrice','L’exploratrice']]],
+  ['Mystères et compagnie',[['detective','Le détective'],['voleuse','La voleuse'],['commissaire','La commissaire'],['cheffe','La cheffe']]],
+  ['La ménagerie',[['panda','Panda'],['renard','Renard'],['chat-gamer','Chat gamer'],['lion','Lion'],['grenouille','La grenouille'],['requin','Requin'],['dragonnet','Dragonnet'],['pingouin','Pingouin']]],
+  ['Cases et bulles',[['kenzo','Kenzo'],['mirabelle','Mirabelle'],['mecha','Le robot géant'],['chat-etoile','Le chat des étoiles']]],
+  ['Les petits monstres',[['monstre','Le monstre'],['dino','Le dino'],['fantome','Le fantôme'],['diablotin','Le diablotin'],['petit-robot','Le petit robot'],['crane-pirate','Crâne de pirate'],['crane','Crâne'],['ourson','L’ourson'],['soleil','Le soleil'],['mort-de-rire','Mort de rire'],['chauve-souris','La chauve-souris'],['fusee','La fusée']]]];
+function nf22TeteU(s){return 'nocta/3d/tete-'+s+'.webp';}
+function nf22TeteNom(s){var n='';NF22_TETES.forEach(function(g){g[1].forEach(function(x){if(x[0]===s)n=x[1];});});return n;}
+/* la mienne vit dans mon profil (mon avatar partout dans Streamly) : « img:tete_<fichier> » */
+function nf22TeteMoi(){var e=String((passState.equip||{}).avatar||'');return e.indexOf('img:tete_')===0?e.slice(9):'';}
+function nf22TeteMets(s,t){var C=passState.imgCos=passState.imgCos||{},k='img:tete_'+s;if(!nf22TeteNom(s))return;Object.keys(C).forEach(function(x){if(x.indexOf('img:tete_')===0&&x!==k)delete C[x];});
+  C[k]={img:nf22TeteU(s),name:nf22TeteNom(s),r:'épique'};passState.equip.avatar=k;(passState.custom=passState.custom||{}).tt=t||Date.now();svPass();try{renderHeaderAvatar();}catch(_){}}
+/* la tête choisie pour moi par le propriétaire (sur l'écran « Gérer les profils ») arrive toute seule */
+function nf22TeteRecu(){var N=window.CineNfx,a=N&&N.moi&&N.moi(),d=a&&a.tete;if(d&&d.s&&d.p&&d.p!==a.uid&&+d.t>((passState.custom||{}).tt||0)&&d.s!==nf22TeteMoi())nf22TeteMets(d.s,+d.t);}
 function nf22Autres(){var L=null,a,k;try{L=window.CineNfx&&window.CineNfx.autres();}catch(_){}if(!L||!L.length)return nf22J(NF22_UK)||[];   /* liste pas encore arrivée : la dernière connue */
-  a=L.filter(function(u){return u.nfx;}).map(function(u){return {uid:u.uid,n:u.n};});k=JSON.stringify(a);if(NF22.uk!==k){NF22.uk=k;nf22JS(NF22_UK,a);}return a;}
+  a=L.filter(function(u){return u.nfx;}).map(function(u){return {uid:u.uid,n:u.n,t:(u.tete||{}).s||''};});k=JSON.stringify(a);if(NF22.uk!==k){NF22.uk=k;nf22JS(NF22_UK,a);}return a;}
 /* s:1 = sa progression vit dans le compte Stremio relié ; u = compte (d'un autre) où elle est rangée ; ni l'un ni l'autre = dans ce compte-ci */
-function nf22Profs(){var n=nf22Nom(),a,p;if(nf22Adm())return [{id:'moi',n:n||'Moi',s:1,c:0}].concat(nf22Autres().map(function(u,i){return {id:u.uid,n:u.n,u:u.uid,c:i+1};}));
-  a=nf22Acc()||{};p=nf22Part();return [{id:'moi',n:n||'Moi',s:str16On()&&!p?1:0,c:1}].concat(p&&a.n&&!STR16.auth.p?[{id:'hote',n:a.n,s:1,c:0}]:[]);}
+function nf22Profs(){var n=nf22Nom(),a,p;if(nf22Adm())return [{id:'moi',n:n||'Moi',s:1,c:0,t:nf22TeteMoi()}].concat(nf22Autres().map(function(u,i){return {id:u.uid,n:u.n,u:u.uid,c:i+1,t:u.t||''};}));
+  a=nf22Acc()||{};p=nf22Part();return [{id:'moi',n:n||'Moi',s:str16On()&&!p?1:0,c:1,t:nf22TeteMoi()}].concat(p&&a.n&&!STR16.auth.p?[{id:'hote',n:a.n,s:1,c:0}]:[]);}
 function nf22P(k){var L=nf22Profs();k=k||NF22.p;return L.find(function(p){return p.id===k;})||L[0];}
 function nf22PSet(id){if(nf22P().id!==id)NF22.cw=[];NF22.p=id;try{sessionStorage.setItem('nf22Prof',id);}catch(_){}}
 try{NF22.p=sessionStorage.getItem('nf22Prof')||'';}catch(_){}
@@ -32699,7 +32723,7 @@ function nf22Clem(u){return /cl[eé]m(?!ence)/i.test(u.n+' '+(u.m||''));}
 function nf22Ouvre(){var N=window.CineNfx;if(!N||!nf22Adm())return;var h=str16On()?nf22Hash(STR16.auth.e):'',F=NF22.ou=NF22.ou||{};
   N.autres().forEach(function(u){var x=u.nfx,c=nf22Clem(u),v,k;if(x===false||(!x&&!c))return;v=nf22DU({n:nf22Nom()||'Max',h:h||(x&&x.h)||''});if(x&&x.s!=null)v.s=x.s;else if(c)v.s=1;
     k=JSON.stringify(v);if((x&&x.n&&x.h===v.h&&x.s===v.s&&x.u===v.u)||F[u.uid]===k)return;F[u.uid]=k;N.ouvre(u.uid,v).catch(function(){F[u.uid]='';});});nf22Prete();}
-window.addEventListener('cine-nfx',function(){nf22Check();nf22Ouvre();nf22Recoit();nf22Tout();nf22Qui();if(NF22.app)NF22.app.profils();});
+window.addEventListener('cine-nfx',function(){nf22TeteRecu();nf22Check();nf22Ouvre();nf22Recoit();nf22Tout();nf22Qui();if(NF22.app)NF22.app.profils();});
 
 /* ---------- 🟣 un seul Stremio pour toi et Clément (demandé le 22/12/2026) ----------
    · tu relies ton compte une fois : la clé de connexion (jamais le mot de passe) est posée dans l'espace privé de Clément, et son appareil se relie tout seul
@@ -33795,8 +33819,10 @@ v29css('t23-css','#view-top-custom>.section-title:not(.garde),#view-top-custom>.
   var nfxOk=false,avant={};if(navigator.onLine===false)CP.onWrite.push(function(k,v){if(!nfxOk)avant[k]=v;});
   window.CineNfx={
     pret:function(){return nfxOk;},
-    moi:function(){return me&&userDoc?{uid:me.uid,nfx:userDoc.nfx}:null;},
-    autres:function(){return me&&isAdmin()?(allUsers||[]).filter(function(u){return u.approved&&u.uid!==me.uid;}).map(function(u){var m=String(u.email||'').split('@')[0];return {uid:u.uid,n:String(u.name||'').trim()||m||'Ami',m:m,nfx:u.nfx};}):[];},
+    moi:function(){return me&&userDoc?{uid:me.uid,nfx:userDoc.nfx,tete:userDoc.tete}:null;},
+    /* 🎭 la tête de profil, sur la fiche privée du compte (la sienne, ou celle d'un autre pour l'admin) */
+    tete:function(uid,s){return me?db.collection('users').doc(uid||me.uid).update({tete:{s:s,t:Date.now(),p:me.uid}}):Promise.reject(new Error('hors ligne'));},
+    autres:function(){return me&&isAdmin()?(allUsers||[]).filter(function(u){return u.approved&&u.uid!==me.uid;}).map(function(u){var m=String(u.email||'').split('@')[0];return {uid:u.uid,n:String(u.name||'').trim()||m||'Ami',m:m,nfx:u.nfx,tete:u.tete};}):[];},
     ouvre:function(uid,v){return me&&isAdmin()?db.collection('users').doc(uid).update({nfx:v}):Promise.reject(new Error('non'));},
     lit:function(uid,k){if(!me)return Promise.reject(new Error('hors ligne'));var c=kvCol(uid||me.uid);return c.doc(k).get().then(function(d){var x=d.exists?d.data()||{}:{},P=[],i;if(!x.chunks)return typeof x.v==='string'?x.v:null;for(i=0;i<x.chunks;i++)P.push(c.doc(k+'__c'+i).get());
       return Promise.all(P).then(function(A){return A.map(function(q){return (q.data()||{}).v||'';}).join('');});});},
