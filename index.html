@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="9bc6f7a05562">
+<meta charset="UTF-8"><meta name="ct-version" content="bdba183df9d5">
 <script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -33100,8 +33100,8 @@ function nf22DlSait(){if(!str16On()){nf22Relier();return false;}if(navigator.sto
 /* rend 1 si c'est ajouté, 0 sinon, -1 s'il n'y a plus de place */
 function nf22DlAdd(c,z,muet,ch){var ex=nf22DlBy(c.vid),b=z?nf22Size(z.s):0,se=nf22SE(c.vid),nom='« '+c.name+(c.type==='series'&&se?' · S'+se.s+' ép. '+se.e:'')+' »';
   /* tu choisis une version : c'est elle qui gagne, même si une autre était déjà en route ou bloquée */
-  if(ex&&z&&ch&&!(ex.nom===nf22DlNom(z)&&(ex.fini||!ex.err))){var l=nf22Lab(z);if(ex.fini&&!confirm(nom+' est déjà téléchargé'+(ex.q?' en '+ex.q:'')+'. Le remplacer par la version '+(l.q||'choisie')+(b?' ('+nf22Oct(b)+')':'')+' ?'))return Promise.resolve(0);
-    return nf22DlOte(ex.id).then(function(r){return r?nf22DlAdd(c,z,muet,ch):0;});}
+  if(ex&&z&&ch&&!(ex.nom===nf22DlNom(z)&&(ex.fini||!ex.err))){var l=nf22Lab(z);
+    return (ex.fini?nf22Oui('Remplacer ce téléchargement ?',nom+' est déjà téléchargé'+(ex.q?' en '+ex.q:'')+'.','Mettre la version '+(l.q||'choisie')+(b?' ('+nf22Oct(b)+')':''),'Garder l\'ancienne'):Promise.resolve(true)).then(function(o){return o?nf22DlOte(ex.id).then(function(r){return r?nf22DlAdd(c,z,muet,ch):0;}):0;});}
   if(ex||!z){if(ex&&!muet)nf22Toast(nom+(ex.fini?' est déjà téléchargé':' est déjà en route'));if(ex&&!ex.fini&&(ex.pause||ex.err))nf22DlPlay(ex.id,1);return Promise.resolve(0);}
   return Promise.resolve().then(function(){return navigator.storage.estimate();}).catch(function(){return {};}).then(function(e){
     var file=nf22Dls().reduce(function(a,g){return a+(g.fini||g.ou==='disque'?0:Math.max(0,(g.total||0)-(g.got||0)));},0),libre=e.quota?e.quota-e.usage-file:0;
@@ -33124,7 +33124,8 @@ function nf22DlAuto(c0,muet,vu){var c={},k;if(!c0||nf22Block(c0.name)||!nf22DlSa
       if(!muet)nf22Toast(z.net?'📶 Tes addons ne répondent pas, réessaie dans un instant.':z.x.length?'Pour ce titre, tes addons ne donnent que des torrents : impossible à télécharger dans un site.':'Tes addons n\'ont trouvé aucune source pour ce titre.');return 0;});})
     .catch(function(){if(!muet)nf22Toast('📶 Je n\'arrive pas à joindre tes addons, réessaie dans un instant.');return 0;});}
 /* « Télécharger la saison » : les épisodes se mettent à la file, un par un */
-function nf22Saison(c0,L,vu){if(!L||!L.length||!nf22DlSait())return Promise.resolve(0);if(!vu)return nf22DkPret(c0.name).then(function(r){return r?nf22Saison(c0,L,r):0;});if(!confirm('Télécharger '+L.length+' épisode'+(L.length>1?'s':'')+' de « '+c0.name+' » sur cet appareil ? Ils se téléchargent un par un.'))return Promise.resolve(0);var n=0,stop=false;nf22Toast('⏳ Je prépare '+L.length+' épisodes…');
+function nf22Saison(c0,L,vu,oui){if(!L||!L.length||!nf22DlSait())return Promise.resolve(0);if(!vu)return nf22DkPret(c0.name).then(function(r){return r?nf22Saison(c0,L,r):0;});
+  if(!oui)return nf22Oui(L.length>1?'Télécharger ces '+L.length+' épisodes ?':'Télécharger cet épisode ?','« '+c0.name+' » : ils se rangent dans « Mes téléchargements », un par un.','Télécharger').then(function(o){return o?nf22Saison(c0,L,vu,1):0;});var n=0,stop=false;nf22Toast('⏳ Je prépare '+L.length+' épisodes…');
   return L.reduce(function(q,x){return q.then(function(){if(stop)return;var c={},k;for(k in c0)c[k]=c0[k];c.s=x.s;c.e=x.e;c.vid='';if(vu==='site')c.ou='site';return nf22DlAuto(c,1).then(function(r){if(r>0)n++;if(r<0)stop=true;});});},Promise.resolve())
     .then(function(){if(n||!stop)nf22Toast(n?'⬇ '+n+' épisode'+(n>1?'s':'')+' dans tes téléchargements':'Aucun de ces épisodes n\'a de source téléchargeable');return n;});}
 /* sans réseau, la page et le moteur de son doivent déjà être là */
@@ -33167,7 +33168,7 @@ function nf22DlLien(g,s){var D=NF22.dlc,n=(g.re||0)+1,no=(g.no||[]).concat(s==='
 function nf22DlOte(id){var D=NF22.dlc,n=0;nf22DlSet(id,{pause:1});if(D.id===id)nf22DlHalt();return (function att(){return D.id===id&&n++<40?nf22Wait(150).then(att):Promise.resolve();})().then(function(){return nf22DlRm(id);});}
 function nf22DlRm(id){var g=nf22DlGet(id);if(g&&g.ou==='disque'&&(g.got||g.fini)&&NF22.dke!=='ok'){nf22DkRappel(g.card.name,'le supprimer');return Promise.resolve(0);}
   return (g&&g.ou==='disque'?(NF22.dke==='ok'?NF22.dk.d.removeEntry(id,{recursive:true}):Promise.resolve()):nf22DlDir().then(function(d){return d.removeEntry(id);})).catch(function(){}).then(function(){nf22DlPut(nf22Dls().filter(function(x){return x.id!==id;}));nf22DlUi();nf22PlaceMaj();return 1;});}
-function nf22DlDel(id){var g=nf22DlGet(id);if(!g||!confirm('Supprimer « '+g.card.name+' » de cet appareil ?'))return;if(NF22.dlc.id===id){NF22.dlc.del=id;nf22DlHalt();}else nf22DlRm(id);}
+function nf22DlDel(id){var g=nf22DlGet(id);if(!g)return;nf22Oui('Supprimer ce téléchargement ?','« '+g.card.name+' » ne sera plus sur cet appareil.','Supprimer','Le garder').then(function(o){if(!o||!nf22DlGet(id))return;if(NF22.dlc.id===id){NF22.dlc.del=id;nf22DlHalt();}else nf22DlRm(id);});}
 /* 🔌 copier un film téléchargé sur une clé USB (23/12/2026) : n'importe quelle télé sait ouvrir un film sur une clé. C'est toi qui montres la clé (Chrome l'exige) */
 function nf22UsbNom(g){var c=g.card,se=nf22SE(c.vid),x=((/\.(mkv|mp4|m4v|avi|webm|ts)$/i.exec(g.nom||'')||[])[1]||'mkv').toLowerCase();return (c.name+(c.type==='series'&&se?' - S'+String(se.s).padStart(2,'0')+'E'+String(se.e).padStart(2,'0'):'')).replace(/[\\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,120).replace(/[. ]+$/,'')+'.'+x;}
 function nf22UsbFin(){var U=NF22.usb;NF22.usb=null;if(U&&U.w)U.w.terminate();nf22DlUi();}
@@ -33226,6 +33227,8 @@ function nf22DkRappel(nom,quoi,demande){var ac=NF22.dke==='accord',B=[[ac?'✅ A
   if(demande)B.push(['Dès qu\'il sera branché',function(){return 'disque';}],['Sur ce PC pour cette fois',function(){return 'site';}]);B.push(['Choisir un autre disque',nf22DkChoisit]);
   return nf22Dlg(ac?'💽 Autorise ton disque dur':'🔌 Branche ton disque dur','« '+nom+' » : il me faut '+(ac?'ton accord pour utiliser ton disque dur et ':'ton disque dur pour ')+quoi+'.',B);}
 var NF22_DLG='#nf22-dlg{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:#000b;font-family:Figtree,system-ui,sans-serif}#nf22-dlg>div{position:relative;display:grid;gap:11px;width:min(430px,100%);padding:28px 24px 24px;border-radius:14px;background:#1f1f1f;color:#fff;text-align:center;box-shadow:0 20px 70px #000}#nf22-dlg b{font-size:23px;line-height:1.2;padding:0 26px}#nf22-dlg p{margin:0 0 8px;color:#ccc;font-size:16px;line-height:1.45}#nf22-dlg button{min-height:48px;padding:11px 16px;border:0;border-radius:6px;background:#3a3a3a;color:#fff;font:700 16px Figtree,system-ui,sans-serif;cursor:pointer}#nf22-dlg button:hover{background:#4a4a4a}#nf22-dlg button.p{background:#fff;color:#111}#nf22-dlg button.p:hover{background:#ddd}#nf22-dlg button:focus-visible{outline:3px solid #6cf;outline-offset:2px}#nf22-dlg .x{position:absolute;right:10px;top:10px;min-height:0;width:38px;height:38px;padding:0;border-radius:50%;background:transparent}';
+/* une question oui / non : rend vrai ou faux */
+function nf22Oui(titre,txt,oui,non){return nf22Dlg(titre,txt,[[oui,function(){return 1;}],[non||'Annuler',function(){return 0;}]]).then(function(v){return v===1;});}
 function nf22Dlg(titre,txt,B){return new Promise(function(ok){var a=document.getElementById('nf22-dlg'),d=document.createElement('div');if(a)a.remove();d.id='nf22-dlg';d.innerHTML='<div role="dialog" aria-modal="true"><button type="button" class="x" aria-label="Fermer">✕</button><b></b><p></p></div>';var c=d.firstChild,st=document.createElement('style');st.textContent=NF22_DLG;d.appendChild(st);c.querySelector('b').textContent=titre;c.querySelector('p').textContent=txt;
   function fin(v){d.remove();document.removeEventListener('keydown',ech,true);Promise.resolve(v).then(ok,function(){ok(0);});}function ech(e){if(e.key==='Escape'){e.stopPropagation();e.preventDefault();fin(0);}}
   B.forEach(function(b,i){var x=document.createElement('button');x.type='button';x.className=i?'':'p';x.textContent=b[0];x.onclick=function(){fin(b[1]());};c.appendChild(x);});c.querySelector('.x').onclick=function(){fin(0);};d.onclick=function(e){if(e.target===d)fin(0);};document.addEventListener('keydown',ech,true);document.body.appendChild(d);c.querySelector('.p').focus();});}
