@@ -222,9 +222,9 @@ export async function monter(hote, B) {
   const VF = LS.get('vf', {}), vfC = t => { const x = VF[t.id]; return x && Date.now() - x[1] < [2, 30, 1][x[0]] * 864e5 ? x[0] : -1; }, arrivee = id => (VF[id] || [])[2] || 0;
   if (!LS.get('vfNet', 0)) { Object.keys(VF).forEach(k => { if (VF[k][0] === 1 && /^movie/.test(k)) VF[k][1] = 0; }); LS.set('vf', VF); LS.set('vfNet', 1); }   /* des bandes-annonces avaient compté comme « version française » : tout est redemandé une fois */
   function vfNote(t, r) {
-    if (!r || !(r.n + r.x + (r.b || 0))) return -1; const v = r.cam || !(r.n + r.x) ? 2 : r.vf || t.vo === 'fr' ? 1 : 0, a = VF[t.id]; VF[t.id] = [v, Date.now(), v === 1 && a ? a[2] || (a[0] !== 1 ? Date.now() : 0) : 0, r.st ? 1 : 0];
+    if (!r || !(r.n + r.x + (r.b || 0))) return -1; const v = r.cam || !(r.n + r.x) ? 2 : r.vf || t.vo === 'fr' ? 1 : 0, a = VF[t.id]; VF[t.id] = [v, Date.now(), v === 1 && a ? a[2] || (a[0] !== 1 ? Date.now() : 0) : 0, r.st ? 1 : 0, r.k4 || (!r.tout && a && a[4] && Date.now() - a[1] < 14 * 864e5) ? 1 : r.tout ? 0 : a ? a[4] : undefined];
     if (v === 1 && a && a[0] !== 1 && t.vo !== 'fr') B.notif({ id: 'vf_' + t.id, k: 'vf', t: t.n, m: (t.mt === 'tv' ? 'La série' : 'Le film') + ' est disponible en version française', mt: t.mt, tid: t.tid, im: t.dos ? IMG + 'w780' + t.dos : '', p: t.aff ? IMG + 'w342' + t.aff : '' }, { bas: !B.suivi(t.id) });
-    const k = Object.keys(VF); if (k.length > 500) k.sort((x, y) => VF[x][1] - VF[y][1]).slice(0, 100).forEach(x => delete VF[x]); LS.set('vf', VF); return v;
+    const k = Object.keys(VF); if (k.length > 800) k.sort((x, y) => VF[x][1] - VF[y][1]).slice(0, 100).forEach(x => delete VF[x]); LS.set('vf', VF); return v;
   }
   const vfDe = t => vfC(t) >= 0 || !B.compte() ? Promise.resolve(vfC(t)) : Promise.resolve(B.sources(carteDe(t))).then(r => vfNote(t, r)).catch(() => -1);
   /* encore au cinéma en France (rien de regardable avant ~1 mois) et tout juste sorti en numérique */
@@ -265,6 +265,11 @@ export async function monter(hote, B) {
   /* « Vient de sortir en français » : la VF vient d'arriver dans tes add-ons, puis les sorties numériques françaises */
   const nouvelles = fixe(async () => { await sorties(); const r = Object.keys(VF).filter(k => arrivee(k) > Date.now() - 21 * 864e5).sort((a, b) => VF[b][2] - VF[a][2]).slice(0, 20), A = r.length ? await idsL(r) : [], ici = new Set(A.map(t => t.id));
     return [...A, ...[...NUM.values()].filter(x => x.release_date >= ilYa(40)).map(x => titre({ ...x, release_date: '' }, 'movie')).filter(t => t && !ici.has(t.id))].filter(t => t.n && t.syn && !nonLatin.test(t.n) && (t.dos || t.aff) && notes[t.id] !== 1 && ![0, 2].includes(vfC(t)) && !auCine(t)); });
+  /* « Films de 2026 » (demandé le 22/12/2026) : sortis cette année, ET trouvés dans tes add-ons en 4K et en français dans la même source. En janvier et février, on garde encore l'année d'avant. */
+  const AN4 = +jour().slice(0, 4) - (jour().slice(5, 7) < '03' ? 1 : 0), ok4 = t => { const x = VF[t.id]; return !!x && x[0] === 1 && x[4] === 1; }; let c4 = null;
+  const candidats4 = () => c4 ||= Promise.all([...[1, 2, 3, 4, 5].map(p => ({ region: 'FR', with_release_type: '4|5', 'release_date.gte': AN4 + '-01-01', 'release_date.lte': jour(), 'primary_release_date.gte': AN4 + '-01-01', 'primary_release_date.lte': AN4 + '-12-31', page: p })), ...[1, 2, 3].map(p => ({ 'primary_release_date.gte': AN4 + '-01-01', 'primary_release_date.lte': ilYa(60) < AN4 + '-12-31' ? ilYa(60) : AN4 + '-12-31', 'vote_count.gte': 40, page: p }))].map(p => vite('discover/movie', { sort_by: 'popularity.desc', ...p }))).then(A => {
+    const V = new Set(), L = A.flatMap(j => j.results || []).filter(r => !V.has(r.id) && V.add(r.id)).map(r => titre(r, 'movie')); if (!L.length) c4 = null; return L.filter(t => t && t.n && t.syn && !nonLatin.test(t.n) && (t.dos || t.aff)); });
+  const films4 = fixe(async () => (await candidats4()).filter(t => ok4(t) && notes[t.id] !== 1));
   const lesTops = () => tops ||= fetch('tops.json?n=' + Math.floor(Date.now() / 9e5), { cache: 'no-cache', ...limite(15e3) }).then(r => r.json()).catch(() => { tops = null; return {}; });
   const top10 = (mt, q = 'tout') => fixe(() => lesTops().then(j => (q === 'stremio' ? (j.stremio || {})[mt === 'tv' ? 'tv' : 'films'] || [] : q === 'cine' ? (j.bo || []).slice(0, 10) : duTop(j, mt === 'tv' ? 'tv' : 'films', q)).map((r, i) => { const b = titre(r, mt); if (!b) return null; if (q === 'tout') b.rang = i + 1; const t = Object.create(b); t.pf = r.pf; t.av = q === 'tout' || !r.p0 ? 0 : r.p0 - (r.r || i + 1); return t; }).filter(Boolean)));
 
@@ -832,7 +837,7 @@ export async function monter(hote, B) {
       hero.vide = !B.gouts().length; bandeau(pourToi('')); const h = bandeauVide + msg();
       const vu = B.dernier();
       const bm = `<div id="mois">${leM ? bandeMois(leM) : ''}</div>`, sm = EPOQUE === 'serie';   /* hors Noël, Halloween et juillet, la série du mois passe avant tout le reste */
-      return h + univers() + perso() + rangeePotes() + (sm ? bm : bande(themeSaison())) + rangee('Ma liste', listeImg(), { min: 1, k: 'list' }) + rangee('Vient de sortir en français', nouvelles, { min: 1, k: 'vf', tout: 1 }) + topR('Top 10 des séries en France aujourd’hui', 'tv', 'tout', { k: 'top-tv', ...LT }) + (sm ? bande(themeSaison()) : bm) + rangee('Notre sélection pour vous', pourToi('', 5), { t: 'P', k: 'toi' }) + rangee('Films du moment', page('trending/movie/day', {}, 'movie'), { tout: 1, k: 'moment' })
+      return h + univers() + perso() + rangeePotes() + (sm ? bm : bande(themeSaison())) + rangee('Ma liste', listeImg(), { min: 1, k: 'list' }) + rangee('Vient de sortir en français', nouvelles, { min: 1, k: 'vf', tout: 1 }) + rangee(`Films de ${AN4}`, films4, { min: 1, k: 'an4', tout: 1 }) + topR('Top 10 des séries en France aujourd’hui', 'tv', 'tout', { k: 'top-tv', ...LT }) + (sm ? bande(themeSaison()) : bm) + rangee('Notre sélection pour vous', pourToi('', 5), { t: 'P', k: 'toi' }) + rangee('Films du moment', page('trending/movie/day', {}, 'movie'), { tout: 1, k: 'moment' })
         + rangee('Séries saluées par la critique à regarder sans modération', decouvre('tv', { sort_by: 'vote_average.desc', 'vote_count.gte': 1200 }), { tout: 1 }) + tuiles()
         + bande(themeSem()) + rangee('Pépites d’Asie', melange(decouvre('tv', { with_original_language: 'ko' }), decouvre('movie', { with_original_language: 'ko' }), decouvre('movie', { with_original_language: 'ja' })), { tout: 1 })
         + (vu ? rangee(`Parce que vous avez regardé ${vu.n}`, simSrc(vu.mt, vu.tid)) : '') + topR('Top 10 des films en France aujourd’hui', 'movie', 'tout', { k: 'top-films', ...LT }) + rangeesG('movie', ['37', '99', { horreur: '27', action: '28', rire: '35' }[themeSem()]])
@@ -883,7 +888,7 @@ export async function monter(hote, B) {
     if (g) return tete3(N[g], slug(N[g]), G(mt, g), { p: tv ? 'Séries' : 'Films', plus: menuG(N, g) }) + grille(G(mt, g));
     const haut = tete2(tv ? 'Séries' : 'Films', tv ? 'series' : 'films', menuG(N, 0));
     bandeau(pourToi(mt), 4);
-    return haut + bandeauVide + topR(`Top 10 des ${tv ? 'séries' : 'films'} en France aujourd’hui`, mt, 'tout', LT) + rangee('On pense que vous allez adorer…', page(`${mt}/popular`, {}, mt), { tout: 1 }) + rangee('Ma liste', listeImg(mt), { min: 1 }) + rangee('Les mieux notés', page(`${mt}/top_rated`, {}, mt), { t: 'P', tout: 1 }) + rangeesG(mt);
+    return haut + bandeauVide + topR(`Top 10 des ${tv ? 'séries' : 'films'} en France aujourd’hui`, mt, 'tout', LT) + rangee('On pense que vous allez adorer…', page(`${mt}/popular`, {}, mt), { tout: 1 }) + (tv ? '' : rangee(`Films de ${AN4}`, films4, { min: 1, k: 'an4', tout: 1 })) + rangee('Ma liste', listeImg(mt), { min: 1 }) + rangee('Les mieux notés', page(`${mt}/top_rated`, {}, mt), { t: 'P', tout: 1 }) + rangeesG(mt);
   }
   function montre(o = {}) {
     tour++; clearInterval(hero.timer); cacheHover(); fermeMenus(); R.clear(); cartes = [];
@@ -1236,7 +1241,7 @@ export async function monter(hote, B) {
   function rangeePotes() { const C = B.conseils ? B.conseils() : [], M = new Map(C.map(c => [c.k, c])), Q = [...new Set(C.map(c => c.de))]; return C.length ? rangee(Q.length === 1 ? `Conseillé par ${Q[0]}` : 'Conseillé par tes potes', idsSrc(C.map(c => c.k)), { min: 1, k: 'potes', f: (t, i) => { const c = M.get(t.id) || {}; return carteL(t, i, c.m || Q.length > 1 ? `<span class="mot">${Q.length > 1 ? `<b>${esc(c.de)}</b> ` : ''}${esc(c.m || 'te le conseille')}</span>` : ''); } }) : ''; }
 
   /* ---------- lancer un titre : un clic = ça joue ---------- */
-  const carteDe = (t, o = {}) => ({ tmdb: t.tid, type: t.mt === 'tv' ? 'series' : 'movie', tt: t.tt || '', name: t.n, poster: t.aff ? IMG + 'w500' + t.aff : '', dos: visu(t), s: o.s, e: o.e, id: t.id, min: t.min || 0 });
+  const carteDe = (t, o = {}) => ({ tmdb: t.tid, type: t.mt === 'tv' ? 'series' : 'movie', tt: t.tt || '', name: t.n, poster: t.aff ? IMG + 'w500' + t.aff : '', dos: visu(t), s: o.s, e: o.e, id: t.id, min: t.min || 0, ...(o.tout ? { tout: 1 } : {}) });
   const joue = (id, o = {}) => { const t = T.get(id); if (!t) return; cacheHover(); if (!o.choix && !o.garder) FV.forEach(v => v.taire()); if (t.bientot) { ouvre(id); return; } const po = t.mt === 'tv' && !o.s && B.position(t); if (po) o = { ...o, s: po.s, e: po.e }; B.jouer(carteDe(t, o), o); };
   /* ⬇ : pas encore là → on choisit la version ; en route → pause ou reprise ; fini → on dit où c'est rangé */
   function telecharge(id, s, e) { const t = T.get(id), g = t && gDe(t, s, e); if (!t) return; if (!g) return joue(id, { garder: 1, s, e }); if (!g.fini) return B.jouerGarde(g.id); toast('✓ Déjà téléchargé : il est dans « Mes téléchargements »'); }
@@ -1323,7 +1328,17 @@ export async function monter(hote, B) {
     for (const t of await idsL(B.guette())) { if (vfC(t) === 1 || auCine(t)) continue; while (!B.visible() || document.hidden) await attends(5000); await vfDe(t); await attends(1500); }
     for (const r of [...[...NUM.values()].slice(0, 14), ...[...CINE.values()].slice(0, 10)]) { const t = titre({ ...r, release_date: '' }, 'movie'); if (!t || vfC(t) === 1) continue; while (!B.visible() || document.hidden) await attends(5000); if (await vfDe(t) === 0) $$(`.rail .card[data-id="${t.id}"]`).forEach(k => { if (!k.closest('[data-row="list"]')) k.remove(); }); await attends(1500); }
   }
-  setTimeout(() => surveille().catch(() => { }), 20000);
+  /* les films de l'année, vérifiés un par un et seulement quand tu ne touches à rien depuis 3 secondes : jamais pendant que tu te balades, jamais pendant un film */
+  let geste = Date.now(); ['pointermove', 'pointerdown', 'wheel', 'touchmove', 'keydown'].forEach(e => hote.addEventListener(e, () => { geste = Date.now(); }, { passive: true }));
+  const libre = async () => { while (!B.visible() || document.hidden || Date.now() - geste < 3000) await attends(1500); };
+  /* un film trouvé rejoint la rangée tout de suite, sauf si elle devait apparaître sous tes yeux et faire sauter la page */
+  function montre4(t) { const s = $('[data-row="an4"]'), tr = s && $('.track', s); if (!tr || $('.fant', tr) || $(`.card[data-id="${t.id}"]`, tr)) return; if (s.hidden) { const y = (s.previousElementSibling || s).getBoundingClientRect().bottom; if (y > 0 && y < innerHeight) return; } tr.insertAdjacentHTML('beforeend', carteL(t, tr.children.length)); s.hidden = false; flèches($('.rail', s)); }
+  async function surveille4() {
+    if (!B.compte() || navigator.onLine === false) return; await libre(); const L = await candidats4(), J = LS.get('vf4', {}); if (J.j !== jour()) { J.j = jour(); J.n = 0; } let rate = 0;
+    for (const t of L) { const x = VF[t.id]; if (auCine(t) || (x && x[4] != null && Date.now() - x[1] < (x[4] ? 14 : 3) * 864e5)) continue; if (J.n >= 90 || rate > 2) return; await libre(); if (navigator.onLine === false) return; J.n++; LS.set('vf4', J);
+      const r = await Promise.resolve(B.sources(carteDe(t, { tout: 1 }))).catch(() => null); if (r) { rate = 0; r.tout = 1; vfNote(t, r); if (ok4(t)) montre4(t); } else rate++; await attends(2200); }
+  }
+  setTimeout(() => surveille().catch(() => { }).then(() => surveille4()).catch(() => { }), 20000);
   S.addEventListener('change', e => { const t = e.target; if (t.id === 'lmt') { langue.mt = t.value; if (/date/.test(langue.tri)) langue.tri = 'popularity.desc'; } else if (t.id === 'll') langue.l = t.value; else if (t.id === 'lt') langue.tri = t.value; else return; montre({ garde: 1 }); });
   S.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]:not(button)')) { e.preventDefault(); e.target.click(); } else if (e.target === qi) { e.stopPropagation(); if (e.key === 'Escape') $('#qx').click(); } });
 
