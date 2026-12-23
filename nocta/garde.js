@@ -9,6 +9,7 @@ const guette = (p, ms) => { let T; return Promise.race([p, new Promise((_, non) 
 
 onmessage = ({ data: m }) => {
   if (m.op === 'stop') { if (ab) ab.abort(); return; }
+  if (m.op === 'copie') { copie(m); return; }
   const va = m.op === 'deplace' ? deplace : garde;
   if (!navigator.locks) { va(m); return; }
   /* un seul onglet à la fois */
@@ -46,6 +47,17 @@ async function deplace({ id, dir }) {
     await h.ferme(); const pos = h.pos; h = null; const k = await surDisque(dir, id, false); dit(id, k.pos === f.size && pos === f.size ? 'bougé' : 'pasbouge', { total: f.size });
   } catch (e) { dit(id, e.name === 'QuotaExceededError' ? 'plein' : 'pasbouge', { m: String(e && e.message || e) }); }
   finally { if (h) await h.ferme().catch(() => { }); ab = null; dit(id, 'libre'); }
+}
+
+/* un film déjà téléchargé, copié sur une clé USB ou un disque (23/12/2026). La place est réservée d'un coup : une clé trop petite, ou en FAT32 (4 Go au plus par fichier), se voit tout de suite */
+async function copie({ id, f, h }) {
+  let w = null, p = 0, vu = 0;
+  try {
+    w = await h.createWritable(); await w.truncate(f.size);
+    for (const P = 8 << 20; p < f.size; p += P) { await w.write({ type: 'write', position: p, data: f.slice(p, p + P) }); if (Date.now() - vu > 700) { vu = Date.now(); dit(id, 'copie', { got: Math.min(f.size, p + P), total: f.size }); } }
+    dit(id, 'copie', { got: f.size, total: f.size }); await w.close(); w = null;
+    const n = (await h.getFile()).size; dit(id, n === f.size ? 'copié' : 'pascopié', { nom: 'taille', got: n, total: f.size });
+  } catch (e) { if (w) await w.abort().catch(() => { }); dit(id, 'pascopié', { nom: e.name, m: String(e && e.message || e), got: p, total: f.size }); }
 }
 
 async function garde({ id, url, neuf, dir }) {

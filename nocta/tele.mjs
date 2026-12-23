@@ -7,7 +7,7 @@
 const nat = window.nfNatif || { iv: window.setInterval.bind(window), raf: window.requestAnimationFrame.bind(window) };
 const SENS = { ArrowLeft: 'g', ArrowRight: 'd', ArrowUp: 'h', ArrowDown: 'b', Left: 'g', Right: 'd', Up: 'h', Down: 'b' };
 const RET = new Set(['Escape', 'GoBack', 'BrowserBack', 'XF86Back', 'Back']), cRET = new Set([461, 10009, 166]);
-const FOC = 'button,a[href],[role=button],input:not([type=hidden]),select,textarea,summary,[tabindex="0"]', NON = '.nv,.dots button,.card .inf,.sc .circ,.goutte,[aria-hidden=true],#quit,#sims .more,.side .ln:not([data-va^="saga:"]),.about .ln,.sec h3 .lien';
+const FOC = 'button,a[href],[role=button],input:not([type=hidden]),select,textarea,summary,[tabindex="0"]', NON = '.nv,.dots button,.card .inf,.gd .usb,.sc .circ,.goutte,[aria-hidden=true],#quit,#sims .more,.side .ln:not([data-va^="saga:"]),.about .ln,.sec h3 .lien';
 const LIG = ['abcdef', 'ghijkl', 'mnopqr', 'stuvwx', 'yz1234', '567890'];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -217,7 +217,7 @@ export function demarre(N) {
   const dep = a => { const v = a.S.querySelector('#view'); if (a.ou() === 'recherche') return a.S.querySelector('.tvk button'); return [...v.querySelectorAll('.page>*')].reduce((r, s) => r || (s.hidden ? null : foc(s).find(e => !e.matches('.ret'))), null) || foc(v)[0] || null; };
   function defaut(c, force) {
     const r = c.r, q = s => { const e = [...r.querySelectorAll(s)].find(vu); return e || null; }; let e = null;
-    if (c.k === 'page') e = dep(A()); else if (c.k === 'fiche') e = q('.mh .btns .btn') || q('.mh .btns button'); else if (c.k === 'gate') e = q('.ps button') || q('.btn.w'); else if (c.k === 'choix') e = q('.li') || q('[data-cpote]') || q('.btn.w'); else if (c.k === 'qz') e = q('[data-qsuite]') || q('[data-qr]') || q('.btn.w') || premier(r); else if (c.k === 'dd') e = q('.on,[aria-selected=true]') || premier(r); else if (c.k === 'pan') e = q('.on') || premier(r); else if (c.k === 'menu') e = q('.on') || premier(r); else if (c.k === 'fen') e = premier(r); else if (c.k === 'doc') e = force ? premier(doc.querySelector('main') || r) : null; else e = premier(r);
+    if (c.k === 'page') e = dep(A()); else if (c.k === 'fiche') e = q('.mh .btns .btn') || q('.mh .btns button'); else if (c.k === 'gate') e = q('.ps button') || q('.btn.w'); else if (c.k === 'choix') e = q('.li') || q('[data-cpote]') || q('.btn.w'); else if (c.k === 'qz') e = q('[data-qsuite]') || q('[data-qr]') || q('.btn.w') || premier(r); else if (c.k === 'dd') e = q('.on,[aria-selected=true]') || premier(r); else if (c.k === 'pan') e = q('.on') || premier(r); else if (c.k === 'menu') e = q('.on') || premier(r); else if (c.k === 'fen') e = q('#acl-mail') || premier(r); else if (c.k === 'doc') e = force ? premier(doc.querySelector('main') || r) : null; else e = premier(r);
     return e ? choisit(e, { vite: c.k !== 'page' }) : false;
   }
   const cleP = a => a.cle(), note = e => { const a = A(), s = e.closest('.row,.pband,.grid'), k = e.dataset; pos.set(cleP(a), { t: s ? (s.querySelector('h2') || {}).textContent || '' : '', id: k.id || k.va || k.c || k.jeu || k.plat || '', q: k.id ? 'id' : k.va ? 'va' : k.c ? 'c' : k.jeu ? 'jeu' : k.plat ? 'plat' : '', n: s ? foc(s).indexOf(e) : 0 }); };
@@ -305,6 +305,8 @@ export function demarre(N) {
   function retour() {
     const c = couche(), a = A(); if (c.k === 'pan') { N.panneau(''); return true; } if (c.k === 'film' || c.k === 'st') { if (cour && c.k === 'film' && !c.r.classList.contains('nf22-idle') && c.r.contains(cour)) { lache(); c.r.classList.add('nf22-idle'); return true; } N.fermeFilm(); return true; }
     if (c.k === 'menu') { const b = { nav2: '#plus', memenu: '#me', bellmenu: '#bell' }[c.r.id]; c.r.hidden = true; const e = a.S.querySelector(b); if (e) { e.setAttribute('aria-expanded', 'false'); choisit(e, { fixe: 1 }); } return true; } if (c.k === 'rp') { c.r.hidden = true; return true; }
+    /* page de connexion ou maintenance : rien à fermer derrière, un deuxième Retour quitte l'appli */
+    if (c.k === 'fen' && /^(acl|maint)-ov$/.test(c.r.id)) { if (Date.now() - adieu < 3000) return false; adieu = Date.now(); if (bri()) N.dit('Encore une fois Retour pour quitter Streamly'); return true; }
     if (c.k === 'fen' || c.k === 'doc') { if (c.k === 'doc' && N.pret()) { N.ouvre(); return true; } const x = c.r.querySelector('.x,.close,.modal-close,[aria-label^=Fermer],[data-x]'); if (x && vu(x)) { x.click(); return true; } doc.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, detail: 1 })); return true; }
     if (!a) return false; if (N.app().retour()) { setTimeout(veille, 30); return true; }
     /* à l'accueil : d'abord remonter tout en haut, puis la barre, puis demander */
