@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="nom">Streamly</string>
+  <color name="fond">#07110E</color>
+  <style name="Plein" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+    <item name="android:windowBackground">@drawable/depart</item>
+    <item name="android:colorAccent">#FF3B5C</item>
+    <item name="android:colorPrimaryDark">@color/fond</item>
+  </style>
+</resources>
