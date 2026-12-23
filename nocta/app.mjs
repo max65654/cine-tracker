@@ -205,7 +205,7 @@ export async function monter(hote, B) {
   const VF = LS.get('vf', {}), vfC = t => { const x = VF[t.id]; return x && Date.now() - x[1] < [2, 30, 1][x[0]] * 864e5 ? x[0] : -1; }, arrivee = id => (VF[id] || [])[2] || 0;
   if (!LS.get('vfNet', 0)) { Object.keys(VF).forEach(k => { if (VF[k][0] === 1 && /^movie/.test(k)) VF[k][1] = 0; }); LS.set('vf', VF); LS.set('vfNet', 1); }   /* des bandes-annonces avaient compté comme « version française » : tout est redemandé une fois */
   function vfNote(t, r) {
-    if (!r || !(r.n + r.x + (r.b || 0))) return -1; const v = r.cam || !(r.n + r.x) ? 2 : r.vf || t.vo === 'fr' ? 1 : 0, a = VF[t.id]; VF[t.id] = [v, Date.now(), v === 1 && a ? a[2] || (a[0] !== 1 ? Date.now() : 0) : 0];
+    if (!r || !(r.n + r.x + (r.b || 0))) return -1; const v = r.cam || !(r.n + r.x) ? 2 : r.vf || t.vo === 'fr' ? 1 : 0, a = VF[t.id]; VF[t.id] = [v, Date.now(), v === 1 && a ? a[2] || (a[0] !== 1 ? Date.now() : 0) : 0, r.st ? 1 : 0];
     const k = Object.keys(VF); if (k.length > 500) k.sort((x, y) => VF[x][1] - VF[y][1]).slice(0, 100).forEach(x => delete VF[x]); LS.set('vf', VF); return v;
   }
   const vfDe = t => vfC(t) >= 0 || !B.compte() ? Promise.resolve(vfC(t)) : Promise.resolve(B.sources(carteDe(t))).then(r => vfNote(t, r)).catch(() => -1);
@@ -303,7 +303,7 @@ export async function monter(hote, B) {
   /* ---------- fragments ---------- */
   const aListe = t => B.dansListe(t.id);
   const btnListe = t => `<button class="circ${aListe(t) ? ' on' : ''}" data-liste="${t.id}" title="${aListe(t) ? 'Dans ta liste' : 'Ajouter à Ma liste'}" aria-label="${aListe(t) ? 'Dans ta liste' : 'Ajouter à Ma liste'}">${aListe(t) ? I.check : I.plus}</button>`;
-  const icN = v => v === 1 ? I.down : v === 3 ? I.love : I.thumb;
+  const icN = v => v ? `<img class="i3" src="${new URL('3d/pouce' + v + '.webp', new URL('.', import.meta.url)).href}" alt="" width="96" height="96" decoding="async">` : I.thumb;
   /* comme Netflix : un pouce rouge vers le bas, un pouce vert, deux pouces verts */
   /* 🎬 Making of (demandé le 22/12/2026) : un titre → toutes ses vidéos, rangées comme les épisodes d'une série.
      D'abord celles de TMDB (YouTube), puis Dailymotion, puis ce que donnent tes add-ons ; la liste se remplit au fur et à mesure. */
@@ -474,7 +474,7 @@ export async function monter(hote, B) {
   /* ---------- le grand bandeau ---------- */
   let hero = { i: 0, timer: 0 };
   const bandeauVide = '<section class="hero" id="hero"><div class="att"></div></section>';
-  const nomH = (t, tag = 'h2') => t.logo ? `<img class="lg" src="${IMG}w500${t.logo}" alt="${esc(t.n)}">` : `<${tag} class="lt caps" style="font-family:Anton,Impact,sans-serif">${esc(t.n)}</${tag}>`;
+  const nomH = (t, tag = 'h2') => t.logo ? `<span class="lgw"><img class="lg" src="${IMG}w500${t.logo}" alt="${esc(t.n)}"></span>` : `<${tag} class="lt caps" style="font-family:Anton,Impact,sans-serif">${esc(t.n)}</${tag}>`;
   /* la bannière : des titres qui te ressemblent, jamais déjà dans ta collection, jamais sans VF ni encore au cinéma ; ceux déjà montrés laissent la place aux autres */
   async function bandeau(source, combien = 5) {
     const z = tour; let L; try {
@@ -543,7 +543,7 @@ export async function monter(hote, B) {
       const L = (d.images && d.images.logos) || [], l = L.find(x => x.iso_639_1 === 'fr' && !/svg$/.test(x.file_path)) || L.find(x => x.iso_639_1 === 'en' && !/svg$/.test(x.file_path)); t.logo = l ? l.file_path : '';
       const fr = t.mt === 'tv' ? ((d.content_ratings || {}).results || []).find(x => x.iso_3166_1 === 'FR') : (((d.release_dates || {}).results || []).find(x => x.iso_3166_1 === 'FR') || {}).release_dates?.find(x => x.certification);
       const a = fr && (fr.rating || fr.certification); t.age = a ? (/^\d+$/.test(a) ? a + '+' : a) : '';
-      const qui = L => L.map(c => ({ id: c.id, n: c.name })); t.cast = qui(((d.credits || {}).cast || []).slice(0, 14)); t.acteurs = t.cast.map(c => c.n); t.par = qui(t.mt === 'tv' ? d.created_by || [] : ((d.credits || {}).crew || []).filter(c => c.job === 'Director')); t.tags = tagsDe(t, d);
+      const qui = L => L.map(c => ({ id: c.id, n: c.name, p: c.profile_path || '', r: c.character || '' })); t.cast = qui(((d.credits || {}).cast || []).slice(0, 14)); t.acteurs = t.cast.map(c => c.n); t.par = qui(t.mt === 'tv' ? d.created_by || [] : ((d.credits || {}).crew || []).filter(c => c.job === 'Director')); t.tags = tagsDe(t, d);
       t.videos = triBA(((d.videos || {}).results || []).filter(v => v.site === 'YouTube')).slice(0, 6);
       t.sim = propre(((d.recommendations || {}).results || []).map(r => titre(r, t.mt))).slice(0, 18); t.tt = (d.external_ids || {}).imdb_id || ''; t.vo = d.original_language; t.ori = d.original_title || d.original_name || ''; t.phrase = d.tagline || ''; t.coll = d.belongs_to_collection || null; return t;
     }).catch(e => { t.det = null; throw e; });
@@ -614,7 +614,7 @@ export async function monter(hote, B) {
       let der = false; lesBonus(t, (L, f) => { if (z !== tour) return; mkV = L; der = f; mkD = () => dessMk(t, der); mkD(); const h = $('#mkt'); if (h && t.logo && !h.dataset.l) { h.dataset.l = 1; h.innerHTML = `<img src="${IMG}w500${t.logo}" alt="${esc(t.n)}">`; } }).catch(() => { const v = $('#mkv'); if (z === tour && v) v.innerHTML = '<p class="empty">📶 Ça ne charge pas, réessaie dans un instant.</p>'; });
       return `<section class="mkh">${t.dos ? `<img class="mkb" src="${IMG}w1280${t.dos}" alt="">` : ''}<div class="mki">${ret}<span class="mtg">🎬 Making of</span><h1 id="mkt">${esc(t.n)}</h1><p id="mkn">Je cherche toutes ses vidéos…</p><button class="btn g sq" data-info="${t.id}">La fiche</button></div></section><div id="mkv"><div class="spin"></div></div>`; },
     tag: n => tete(n) + grille(tagSrc(n)), mois: () => leM ? tete('Si tu aimes ' + nomM(leM)) + grille(srcMois(leM)) : P.accueil(), theme: k => THEMES[k] ? tete(THEMES[k][0]) + grille(THEMES[k][4]()) : P.accueil(), genre: id => tete(NG[id] || 'Genre') + grille(genreSrc(id)),
-    pers(id, n) { api('person/' + id).then(p => { const e = $('#pph'); if (e && p.profile_path) { e.innerHTML = im(IMG + 'w185' + p.profile_path, n); e.hidden = false; } }).catch(() => { }); return `<div class="phead">${ret}<span class="ph" id="pph" hidden></span><h1>${esc(n)}</h1></div>` + grille(persSrc(id)); }
+    pers(id, n) { if (!+id) { const z = tour; api('search/person', { query: n }).then(j => { const p = (j.results || [])[0]; if (z === tour) p ? va(`pers:${p.id}:${n}`, 1) : (vue.innerHTML = tete(n) + '<p class="empty">Je ne trouve rien d’autre avec ce nom.</p>'); }).catch(() => { }); return tete(n) + '<div class="spin"></div>'; } api('person/' + id).then(p => { const e = $('#pph'); if (e && p.profile_path) { e.innerHTML = im(IMG + 'w185' + p.profile_path, n); e.hidden = false; } }).catch(() => { }); return `<div class="phead">${ret}<span class="ph" id="pph" hidden></span><h1>${esc(n)}</h1></div>` + grille(persSrc(id)); }
   };
   /* ---------- 🎮 Jeux (22/12/2026) : le Grand Quiz, puis tous les jeux du tracker ----------
      Les questions sont écrites à la main (scripts/quiz.txt) : des scènes, des objets, des détails, comme quand on a vraiment vu le film. */
@@ -777,7 +777,7 @@ export async function monter(hote, B) {
   function revient() { const p = pile.pop(); if (!modal.hidden) ferme(); if (!p) return va('accueil'); ({ ou, q, tout } = p); Object.assign(genre, p.g); qi.value = ou === 'recherche' ? q : ''; if (ou !== 'recherche') avant = ou; montre(); hote.scrollTop = p.y; if (p.f) ouvre(p.f); }
 
   const lien = (k, n) => `<button class="ln" data-va="${esc(k)}">${esc(n)}</button>`;
-  const dVF = t => { const v = t.bientot ? -1 : vfC(t); return v === 1 ? `<span class="vf">${t.vo === 'fr' ? 'Français' : 'VF'}</span>` : v === 0 ? '<span class="vf non">Pas de version française</span>' : v === 2 || auCine(t) ? '<span class="vf non">Encore au cinéma</span>' : ''; };
+  const dVF = t => { const v = t.bientot ? -1 : vfC(t); return v === 1 ? `<span class="vf">${t.vo === 'fr' ? 'Français' : 'VF'}</span>` : v === 0 ? (VF[t.id] || [])[3] ? '<span class="vf st" title="Pas de version française, mais des sous-titres français">Sous-titré (pas de VF)</span>' : '<span class="vf non">Pas de version française</span>' : v === 2 || auCine(t) ? '<span class="vf non">Encore au cinéma</span>' : ''; };
   /* ---------- aperçu au survol ---------- */
   let hT = 0, hC = null;
   function montreHover(c, t, k) {
@@ -807,6 +807,120 @@ export async function monter(hote, B) {
   /* les pouces s'ouvrent au survol, comme sur Netflix */
   S.addEventListener('mouseover', e => { if (!fin.matches) return; const r = e.target.closest('.rate'); $$('.rp:not([hidden])').forEach(p => { if (!r || !r.contains(p)) p.hidden = true; }); if (r) $('.rp', r).hidden = false; });
 
+  /* ---------- 23/12/2026 : des fiches complètes ---------- */
+  const O3 = n => new URL('3d/' + n + '.webp', new URL('.', import.meta.url)).href;   /* fabriqués avec Blender (blender/fabrique.py) */
+  const calme = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+  /* les textes cherchés ailleurs puis traduits restent sur l'appareil (réserve du navigateur, à part du compte) */
+  const TX = { u: k => location.origin + '/_textes/' + encodeURIComponent(k), async get(k) { try { const r = await (await caches.open('nocta-textes')).match(TX.u(k)); return r ? await r.json() : null; } catch { return null; } }, async set(k, v) { try { await (await caches.open('nocta-textes')).put(TX.u(k), new Response(JSON.stringify(v))); } catch { } } };
+  const jget = (u, ms = 12e3) => fetch(u, limite(ms)).then(r => r.ok ? r.json() : null).catch(() => null);
+  const autreL = s => nonLatin.test(s || ''), vagueE = n => !n || /^([ée]pisodes?|ep\.?|folge|cap[ií]tulo|#)?\s*\d*$/i.test(String(n).trim()) || /^第?\s*[\d０-９]+\s*[話回集화]?$/.test(String(n).trim()), vagueS = n => !n || /^(saisons?|seasons?|parties?|part|s[ée]ries?|volumes?|staffel)?\s*\d*$/i.test(String(n).trim());
+  /* plusieurs textes traduits d'un coup, par le service dont se servent déjà les actus ; un texte raté revient vide */
+  async function trad(L, vo) {
+    const de = s => /[぀-ヿ]/.test(s) ? 'ja' : /[가-힯]/.test(s) ? 'ko' : /[㐀-鿿]/.test(s) ? vo === 'ja' ? 'ja' : 'zh-CN' : 'auto';
+    const g = (q, l) => jget(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${l}&tl=fr&dt=t&q=` + encodeURIComponent(q), 9e3).then(j => j && j[0] ? j[0].map(x => x[0]).join('') : ''), out = L.map(() => ''), lots = []; let c = null, mm = 14;
+    L.forEach((x, i) => { if (!x) return; const n = encodeURIComponent(x).length + 3, l = de(x); c = lots.find(o => o.l === l && o.n + n < 5600); if (!c) lots.push(c = { l, n: 0, i: [] }); c.n += n; c.i.push(i); });
+    for (const lot of lots) {
+      const un = i => L[i].replace(/\s*[\r\n]+\s*/g, ' ').trim(); let P = (await g(lot.i.map(un).join('\n'), lot.l)).split('\n');
+      if (P.length !== lot.i.length) { const vide = P.length === 1 && !P[0]; P = []; if (!vide) for (const i of lot.i) P.push(await g(un(i), lot.l)); }
+      for (let k = 0; k < lot.i.length; k++) { const s = un(lot.i[k]); let r = (P[k] || '').trim(); if (!r && s.length < 480 && mm-- > 0) { const j = await jget(`https://api.mymemory.translated.net/get?langpair=${lot.l === 'auto' ? 'en' : lot.l}|fr&q=${encodeURIComponent(s)}`), x = j && j.responseData && j.responseData.translatedText || ''; r = /MYMEMORY|INVALID|LIMIT/i.test(x) ? '' : x; } out[lot.i[k]] = autreL(r) ? '' : r; }
+    }
+    return out;
+  }
+  /* un long texte se déroule avec « plus » */
+  const plusT = (s, n = 190) => { s = String(s || '').trim(); if (s.length <= n + 45) return esc(s); return `<span class="ct">${esc(s.slice(0, n).replace(/[\s,;:.]+\S*$/, ''))}… <button class="plus" data-plus>plus</button></span><span class="tt" hidden>${esc(s)} <button class="plus" data-plus>moins</button></span>`; };
+  /* TVmaze connaît souvent ce que TMDB n'a pas encore */
+  const maze = t => t.maze ||= t.tt ? jget('https://api.tvmaze.com/lookup/shows?imdb=' + t.tt).then(m => m && m.id ? { id: m.id, sais: () => t.mzS ||= jget(`https://api.tvmaze.com/shows/${m.id}/seasons`).then(L => L || []) } : null) : Promise.resolve(null);
+  /* titres et résumés d'épisodes : TMDB en français, sinon en anglais, TVmaze, la langue d'origine, Cinemeta ; ce qui n'est pas en français est traduit, puis gardé */
+  async function textesEp(t, s, E) {
+    const J = jour(), sorti = e => !(e.air_date > J), veut = E.filter(e => sorti(e) && !e.overview || vagueE(e.name)); if (!veut.length) return {};
+    const k = `ep|${t.id}|${s}`, G = await TX.get(k) || { e: {} }, R = G.e, N = {}, a = n => R[n] || [], b = n => N[n] || [];
+    const reste = () => veut.filter(e => { const n = e.episode_number; return sorti(e) && !e.overview && !a(n)[1] && !b(n)[1] || vagueE(e.name) && !a(n)[0] && !b(n)[0]; });
+    if (!reste().length || Date.now() - (G.at || 0) < (E.some(e => e.air_date > ilYa(20)) ? 8 : 480) * 36e5) return R;
+    const met = (n, x, y) => { const v = N[n] ||= ['', '']; if (x && !vagueE(x) && !v[0]) v[0] = String(x).trim(); if (y && !v[1]) v[1] = String(y).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 900); };
+    const tmdb = async l => { const j = await api(`tv/${t.tid}/season/${s}`, { language: l }).catch(() => null); (j && j.episodes || []).forEach(e => met(e.episode_number, e.name, e.overview)); };
+    await tmdb('en-US');
+    if (reste().length) { const m = await maze(t), x = m && (await m.sais()).find(y => y.number === s), P = x && await jget(`https://api.tvmaze.com/seasons/${x.id}/episodes`); (P || []).forEach(e => met(e.number, e.name, e.summary)); }
+    if (reste().length && t.vo && !/^(fr|en)$/.test(t.vo)) await tmdb(t.vo);
+    if (reste().length && t.tt) { const c = await jget(`https://v3-cinemeta.strem.io/meta/series/${t.tt}.json`); ((c && c.meta || {}).videos || []).filter(v => v.season === s).forEach(v => met(v.episode || v.number, v.name || v.title, v.overview || v.description)); }
+    const L = []; for (const e of veut) { const n = e.episode_number, v = b(n); if (vagueE(e.name) && !a(n)[0] && v[0]) L.push([n, 0, v[0]]); if (!e.overview && !a(n)[1] && v[1]) L.push([n, 1, v[1]]); }
+    const F = L.length ? await trad(L.map(x => x[2]), t.vo) : [], M = JSON.parse(JSON.stringify(R)); L.forEach(([n, i, o], j) => { if (F[j]) (R[n] ||= ['', ''])[i] = F[j]; const f = F[j] || (autreL(o) ? '' : o); if (f) (M[n] ||= ['', ''])[i] = f; });
+    G.at = Date.now(); TX.set(k, G); return M;
+  }
+  /* chez Kamen Rider & co, chaque saison est une série à part entière : son vrai nom, en anglais puis sur TVmaze */
+  async function nomsSais(t) {
+    if (t.nsv || t.mt !== 'tv' || !t.liste.some(x => vagueS(x.name)) || t.liste.every(x => vagueS(x.name)) && /^(fr|en|es|de|it|pt)$/.test(t.vo)) return false; t.nsv = 1;
+    let G = await TX.get('sais|' + t.id); if (!G || Date.now() - G.at > 6048e5) {
+      const N = {}, d = await api('tv/' + t.tid, { language: 'en-US' }).catch(() => null); ((d || {}).seasons || []).forEach(x => { if (!vagueS(x.name)) N[x.season_number] = x.name; });
+      if (Object.keys(N).length && t.liste.some(x => vagueS(x.name) && !N[x.season_number])) { const m = await maze(t); (m ? await m.sais() : []).forEach(x => { if (x.name && !vagueS(x.name)) N[x.number] ||= x.name; }); }
+      G = { at: Date.now(), n: N }; if (d) TX.set('sais|' + t.id, G); }
+    let c = false; t.liste.forEach(x => { const n = G.n[x.season_number]; if (n && vagueS(x.name)) { x.name = n; c = true; } }); return c;
+  }
+  const serieS = (t, x) => { const n = x && !vagueS(x.name) ? x.name : ''; return !n ? t.n : n.toLowerCase().includes(t.n.toLowerCase()) ? n : t.n + ' ' + n; };
+  /* les acteurs : ceux de la saison si chaque saison est une autre série, ou si la fiche n'en donne pas ; sinon TVmaze. Les noms écrits en japonais passent dans notre alphabet */
+  const quiC = p => ({ id: p.id, n: p.name, p: p.profile_path || '', r: p.character || ((p.roles || [])[0] || {}).character || '' });
+  async function alphabet(L) {
+    const A = L.slice(0, 14).filter(c => autreL(c.n)); if (!A.length) return L; const G = await TX.get('noms') || {}, M = [];
+    await Promise.all(A.map(async c => { if (G[c.n]) return; const p = c.id ? await api('person/' + c.id).catch(() => null) : null, l = p && (p.also_known_as || []).find(n => !autreL(n) && /[a-z]{2}/i.test(n)); if (l) G[c.n] = l; else M.push(c.n); }));
+    if (M.length) (await trad(M, 'ja')).forEach((x, i) => { if (x && !autreL(x)) G[M[i]] = x.split(/\s+/).map(y => y.charAt(0).toUpperCase() + y.slice(1)).join(' '); });
+    A.forEach(c => { if (G[c.n]) c.n = G[c.n]; }); const K = Object.keys(G); K.slice(0, Math.max(0, K.length - 600)).forEach(k => delete G[k]); TX.set('noms', G); return L;
+  }
+  async function acteursDe(t, s) {
+    const C = t.cS ||= {}; if (C[s]) return C[s]; const autres = t.mt === 'tv' && t.liste.some(x => !vagueS(x.name)); if (t.mt !== 'tv' || t.cast.length > 4 && !autres) return C[s] = { L: await alphabet(t.cast) };
+    const J = jour(), V = [s, ...[...t.liste].reverse().filter(x => !(x.air_date > J)).map(x => x.season_number)].filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 5);
+    for (const n of V) { const c = await api(`tv/${t.tid}/season/${n}/aggregate_credits`).catch(() => null), L = (c && c.cast || []).slice(0, 18).map(quiC); if (L.length > 3) return C[s] = { L: await alphabet(L), s: n }; if (t.cast.length > 4) break; }
+    if (t.cast.length > 3) return C[s] = { L: await alphabet(t.cast) };
+    const m = await maze(t), L = m && await jget(`https://api.tvmaze.com/shows/${m.id}/cast`); return C[s] = { L: (L || []).slice(0, 18).map(x => ({ id: 0, n: x.person.name, u: (x.person.image || {}).medium || '', r: (x.character || {}).name || '' })) };
+  }
+  const roleF = r => String(autreL(r) ? '' : r || '').replace(/\(voice\)/gi, '(voix)').replace(/^(self|himself|herself|themselves)\b.*$/i, 'Dans son propre rôle').replace(/\(uncredited\)/gi, '').trim();
+  function distrib(t, s) {
+    acteursDe(t, s).then(({ L, s: n }) => { const e = $('#dist'); if (mT !== t || !e || t.mt === 'tv' && mS !== s || !L.length) return; const x = n && t.liste.find(y => y.season_number === n), k = L.map(c => c.n).join(); if (e.dataset.k === k) return; e.dataset.k = k;
+      e.innerHTML = `<h3>Distribution${x && !vagueS(x.name) ? `<small>${esc(serieS(t, x))}</small>` : ''}</h3><div class="dis">${L.slice(0, 14).map(c => `<button data-va="pers:${c.id}:${esc(c.n)}"><span class="tet">${c.p || c.u ? im(c.p ? IMG + 'w185' + c.p : c.u, c.n) : `<b>${esc(c.n.split(/\s+/).map(y => y[0]).slice(0, 2).join(''))}</b>`}</span><b>${esc(c.n)}</b>${roleF(c.r) ? `<small>${esc(roleF(c.r))}</small>` : ''}</button>`).join('')}</div>`; e.hidden = false; }).catch(() => { });
+  }
+  /* en fond de la fiche : la bande-annonce de la dernière saison (demandé le 23/12/2026), en français si elle existe */
+  const baSaison = t => t.bas ||= (async () => {
+    if (t.mt !== 'tv' || t.liste.length < 2) return []; const lim = new Date(Date.now() + 9e9).toISOString().slice(0, 10);
+    for (const x of t.liste.filter(x => x.air_date && x.air_date <= lim).reverse().slice(0, 4)) {
+      const j = await api(`tv/${t.tid}/season/${x.season_number}/videos`, { include_video_language: [...new Set(['fr', 'en', t.vo || 'en', 'null'])].join() }).catch(() => null), V = triBA((j && j.results || []).filter(v => v.site === 'YouTube' && /^(Trailer|Teaser)$/.test(v.type)));
+      const d = new Date(Date.parse(x.air_date) - 2e10).toISOString(), fr = v => v.iso_639_1 === 'fr', F = t.videos.filter(v => fr(v) && /^(Trailer|Teaser)$/.test(v.type) && String(v.published_at || '') > d);
+      if (V.length || F.length) return [...V.filter(fr), ...F, ...V.filter(v => !fr(v))];
+    } return []; })();
+  /* le logo du film posé dans l'image : épaisseur, lumière prise dans la photo, ombre portée. Calculé une fois, puis ce n'est plus qu'une petite image */
+  const INC = new Map(), toileC = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: w < 60 })]; };
+  async function logoRelief(t) {
+    const k = t.logo + t.dos; if (INC.has(k)) return INC.get(k); const ch = u => { const i = new Image(); i.crossOrigin = 'anonymous'; i.src = u; return i.decode().then(() => i); };
+    const [l, f, noir] = await Promise.all([ch(IMG + 'w500' + t.logo), t.dos ? ch(IMG + 'w300' + t.dos).catch(() => null) : null, mesureLogo(t.logo)]), W = l.naturalWidth, H = l.naturalHeight; let amb = [26, 24, 32], clair = [255, 240, 224];
+    if (f) { const [, x] = toileC(48, 27); x.drawImage(f, 0, 0, 48, 27); const d = x.getImageData(0, 0, 48, 27).data, s = [0, 0, 0], P = []; let n = 0; for (let y = 0; y < 27; y++) for (let z = 0; z < 48; z++) { const i = (y * 48 + z) * 4, c = [d[i], d[i + 1], d[i + 2]]; if (y > 11 && z < 27) { s[0] += c[0]; s[1] += c[1]; s[2] += c[2]; n++; } P.push(c); }
+      amb = s.map(v => v / n); P.sort((a, b) => (b[0] + b[1] + b[2]) - (a[0] + a[1] + a[2])); const q = P.slice(0, 60), m = [0, 1, 2].map(i => q.reduce((v, c) => v + c[i], 0) / q.length), g = 255 / Math.max(90, ...m); clair = m.map(v => Math.min(255, v * g * .8 + 51)); }
+    const T3 = v => v.map(x => Math.round(Math.max(0, Math.min(255, x)))).join(), e = Math.max(3, Math.round(H * .045)), m = Math.round(Math.min(W, H) * .16) + 10, teinte = c => { const [a, x] = toileC(W, H); x.drawImage(l, 0, 0, W, H); x.globalCompositeOperation = 'source-in'; x.fillStyle = c; x.fillRect(0, 0, W, H); return a; };
+    const [c, x] = toileC(W + 2 * m, H + 2 * m + e), bas = teinte(`rgb(${T3(amb.map(v => v * .22 + 4))})`), mi = teinte(`rgb(${T3(amb.map(v => v * .55 + 14))})`);
+    x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = m * .95; x.shadowOffsetY = m * .3; x.drawImage(bas, m, m + e); x.shadowColor = 'transparent';
+    for (let i = e; i > 0; i--) x.drawImage(i > e * .45 ? bas : mi, m, m + i); x.globalAlpha = .75; x.drawImage(teinte(`rgb(${T3(clair)})`), m - 1, m - 1.2); x.globalAlpha = 1;
+    const [F, y] = toileC(W, H); y.drawImage(noir ? teinte('#f6f6f6') : l, 0, 0, W, H); y.globalCompositeOperation = 'source-atop'; y.fillStyle = `rgba(${T3(amb.map(v => v * 1.25))},.17)`; y.fillRect(0, 0, W, H);
+    let g = y.createLinearGradient(0, 0, W * .3, H); g.addColorStop(0, `rgba(${T3(clair)},.4)`); g.addColorStop(.5, `rgba(${T3(clair)},0)`); y.fillStyle = g; y.fillRect(0, 0, W, H); g = y.createLinearGradient(0, H * .45, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.36)'); y.fillStyle = g; y.fillRect(0, 0, W, H); x.drawImage(F, m, m);
+    const o = { c, W, H, m, e }; INC.set(k, o); if (INC.size > 24) INC.delete(INC.keys().next().value); return o;
+  }
+  function poseLogo(t, boite) {
+    const w = boite && $('.lgw', boite); if (!w || w.dataset.p || !t.logo) return; w.dataset.p = 1;
+    logoRelief(t).then(({ c, W, H, m, e }) => { if (!w.isConnected) return; const [k, x] = toileC(c.width, c.height); k.className = 'lgi'; k.style.cssText = `left:${-m / W * 100}%;top:${-m / H * 100}%;width:${c.width / W * 100}%;height:${c.height / H * 100}%`; x.drawImage(c, 0, 0); w.append(k); w.classList.add('inc'); if (calme()) return;
+      /* un éclat passe une fois dessus */
+      const t0 = performance.now() + 250, pas = n => { if (!k.isConnected) return; const p = (n - t0) / 1050; if (p < 0) return requestAnimationFrame(pas); x.globalCompositeOperation = 'copy'; x.drawImage(c, 0, 0); if (p >= 1) return; x.globalCompositeOperation = 'source-atop'; const X = -c.width * .3 + p * c.width * 1.6, L = c.width * .13, g = x.createLinearGradient(X - L, 0, X + L, c.height * .35); g.addColorStop(0, '#fff0'); g.addColorStop(.5, '#ffffffb8'); g.addColorStop(1, '#fff0'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); requestAnimationFrame(pas); }; requestAnimationFrame(pas); }).catch(() => { });
+  }
+  /* un objet 3D jaillit du bouton (20 images faites avec Blender) */
+  const tient = {}; const prep3 = (...L) => L.forEach(n => tient[n] ||= (() => { const i = new Image(); i.src = O3(n + '-anim'); return i.decode().catch(() => { }).then(() => i); })());
+  function jaillit(b, n, coul = '#fff', oui = 1) {
+    if (!b || !oui || calme()) return; const r = b.getBoundingClientRect(); prep3(n); Promise.race([tient[n], attends(700)]).then(() => { const d = document.createElement('div'); d.className = 'jai'; d.style.cssText = `left:${Math.round(Math.max(70, Math.min(innerWidth - 70, r.left + r.width / 2)))}px;top:${Math.round(Math.max(140, r.top))}px;--c:${coul}`;
+      d.innerHTML = `<b style="background-image:url(${O3(n + '-anim')})"></b>` + Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 6.28 + Math.random() * .4, l = 52 + Math.random() * 34; return `<i style="--x:${Math.round(Math.cos(a) * l)}px;--y:${Math.round(Math.sin(a) * l)}px;animation-delay:${180 + (i % 3) * 40}ms"></i>`; }).join(''); S.append(d); setTimeout(() => d.remove(), 1600); });
+  }
+  /* les images suivent la souris, comme les affiches de la Collection : une seule à la fois, que du déplacement */
+  let inc = null, incR = null, incF = 0; const PENCHE = '.sc .im,.eps li[data-ep] .th,.trl .im,.ut,.dis .tet'; const droit = () => { if (inc) { inc.style.transform = ''; inc = incR = null; } };
+  S.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || !fin.matches) return; const c = e.target.closest ? e.target.closest(PENCHE) : null; if (c !== inc) { droit(); if (c) { inc = c; incR = c.getBoundingClientRect(); } }
+    const h = !modal.hidden && e.target.closest && e.target.closest('.mh'); if (!c && !h || incF) return; const X = e.clientX, Y = e.clientY;
+    incF = requestAnimationFrame(() => { incF = 0; if (inc && incR) inc.style.transform = `perspective(640px) rotateY(${(((X - incR.left) / incR.width - .5) * 14).toFixed(1)}deg) rotateX(${((.5 - (Y - incR.top) / incR.height) * 14).toFixed(1)}deg) scale(1.05)`;
+      if (h && h.isConnected) { const x = X / innerWidth - .5, y = Y / innerHeight - .5, i = h.firstElementChild, l = $('.lgw', h); if (i && i.tagName === 'IMG') i.style.transform = `scale(1.045) translate3d(${(-x * 16).toFixed(1)}px,${(-y * 9).toFixed(1)}px,0)`; if (l) l.style.transform = `perspective(900px) translate3d(${(x * 18).toFixed(1)}px,${(y * 10).toFixed(1)}px,0) rotateY(${(x * 9).toFixed(1)}deg) rotateX(${(-y * 6).toFixed(1)}deg)`; } });
+  }, { passive: true });
+  hote.addEventListener('scroll', droit, { passive: true }); modal.addEventListener('scroll', droit, { passive: true });
+
   /* ---------- la fiche « Plus d'infos » ---------- */
   let mT = null, mS = 1;
   const similaire = x => `<div class="sc" data-info="${x.id}" tabindex="0" role="button"><div class="im">${im(visu(x))}<em>${esc(x.y || '')}</em><span class="lb">${esc(x.n)}</span></div><div class="bx"><div class="top"><span>★ ${x.note ? x.note.toFixed(1).replace('.', ',') : '–'}</span>${btnListe(x)}</div><p>${esc(x.syn)}</p></div></div>`;
@@ -814,24 +928,33 @@ export async function monter(hote, B) {
   function fiche(t) {
     const plein = !!t.acteurs, noms = L => L.map(c => lien(`pers:${c.id}:${c.n}`, c.n)).join(', '), lesG = t.gi.filter(g => NG[g]).map(g => lien('genre:' + g, NG[g])).join(', '), r = B.reprise(t), tv = t.mt === 'tv', po = tv ? B.position(t) : null;
     return `<div class="sheet${tv ? ' tv' : ''}" role="dialog" aria-modal="true" aria-label="${esc(t.n)}"><button class="x" data-ferme aria-label="Fermer">${I.close}</button><div class="mh">${t.dos ? `<img alt="" src="${IMG}w1280${t.dos}">` : ''}<div class="in">${nomH(t)}<div class="btns">${t.bientot ? `<span class="btn g sq">Sort le ${esc(dateFr(t.date))}</span>` : `<button class="btn w sq" data-play="${t.id}">${I.play} ${r || po ? 'Reprendre' : 'Lecture'}${tv ? ` S${po ? po.s : 1} ép. ${po ? po.e : 1}` : ''}</button><button class="btn g sq" data-choix="${t.id}">${I.src} Sources</button>`}${btnListe(t)}${btnNote(t)}${t.bientot || !B.duo || !B.duo(1) ? '' : `<button class="circ" data-duo="${t.id}" title="Regarder à deux" aria-label="Regarder à deux">${I.duo}</button>`}${t.bientot ? '' : tv ? `<button class="circ" data-versep title="Télécharger des épisodes" aria-label="Télécharger des épisodes">${I.dl}</button>` : btnDl(t, 'circ')}</div></div></div>
-      <div class="mb"><div class="cols"><div><div class="meta">${neuf(t) ? '<span class="new">Nouveauté</span>' : ''}<span>${esc(t.y || '')}</span><span>${esc(longueur(t))}</span>${t.age ? `<span class="age">${esc(t.age)}</span>` : ''}<span class="hd" id="mq"${t.q ? '' : ' hidden'}>${esc(t.q || '')}</span><span id="mvf">${dVF(t)}</span>${t.note ? `<span>★ ${t.note.toFixed(1).replace('.', ',')}</span>` : ''}</div>${r ? `<div class="meta" style="margin-top:8px;color:#46d369">${esc(r)}</div>` : ''}${t.rang ? `<div class="meta" style="margin-top:14px;font-size:17px;font-weight:800"><span class="t10b">TOP 10</span>N°${t.rang} des ${t.mt === 'tv' ? 'séries' : 'films'} aujourd’hui</div>` : ''}<p>${esc(t.syn || 'Pas de résumé en français.')}</p>${t.tags && t.tags.length ? `<div class="tgs">${t.tags.map(x => `<button data-va="tag:${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}</div>
+      <div class="mb"><div class="cols"><div><div class="meta">${neuf(t) ? '<span class="new">Nouveauté</span>' : ''}<span>${esc(t.y || '')}</span><span>${esc(longueur(t))}</span>${t.age ? `<span class="age">${esc(t.age)}</span>` : ''}<span class="hd" id="mq"${t.q ? '' : ' hidden'}>${esc(t.q || '')}</span><span id="mvf">${dVF(t)}</span>${t.note ? `<span>★ ${t.note.toFixed(1).replace('.', ',')}</span>` : ''}</div>${r ? `<div class="meta" style="margin-top:8px;color:#46d369">${esc(r)}</div>` : ''}${t.rang ? `<div class="meta" style="margin-top:14px;font-size:17px;font-weight:800"><span class="t10b">TOP 10</span>N°${t.rang} des ${t.mt === 'tv' ? 'séries' : 'films'} aujourd’hui</div>` : ''}<p id="msyn">${t.syn ? plusT(t.syn, 420) : plein ? '<i class="att"></i><i class="att"></i>' : ''}</p>${t.tags && t.tags.length ? `<div class="tgs">${t.tags.map(x => `<button data-va="tag:${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}</div>
         <div class="side">${plein && t.cast.length ? `<div><span class="k">Distribution : </span>${noms(t.cast.slice(0, 4))}</div>` : ''}${lesG ? `<div><span class="k">Genres : </span>${lesG}</div>` : ''}<div id="sgf" hidden></div>${t.phrase ? `<div><span class="k">En une phrase : </span>${esc(t.phrase)}</div>` : ''}${B.fiche(t.id) ? `<div><button class="lien" data-fiche="${B.fiche(t.id)}">Voir ma fiche ›</button></div>` : ''}</div></div>
       ${t.mt === 'tv' && plein && t.liste.length ? `<section class="sec" id="epsec"></section>` : ''}
+      ${plein ? '<section class="sec" id="dist" hidden></section>' : ''}
       ${plein && t.sim.length ? `<section class="sec"><h3>Titres similaires</h3><div class="sim cut" id="sim">${t.sim.map(similaire).join('')}</div><div class="morebar"><button class="circ more" id="simmore" aria-label="Afficher plus">${I.chev}</button></div></section>` : ''}
       ${plein ? `<section class="sec" id="trl">${videosH(t)}</section>` : ''}
       ${plein ? `<section class="sec about"><h3 style="justify-content:flex-start;gap:8px;font-weight:400">À propos de <b>${esc(t.n)}</b></h3>${t.par.length ? `<div><span class="k">${t.mt === 'tv' ? 'Création' : 'Réalisation'} : </span>${noms(t.par)}</div>` : ''}<div><span class="k">Distribution : </span>${noms(t.cast)}</div>${lesG ? `<div><span class="k">Genres : </span>${lesG}</div>` : ''}<div><span class="k">Langue originale : </span>${esc(LANGUES[t.vo] || t.vo || '')}</div></section>` : '<div class="spin"></div>'}</div></div>`;
   }
   /* la saison se choisit dans un menu qui se déroule, comme sur Netflix ; dessous, ses épisodes, avec le trait rouge (plein = vu en entier, à moitié = là où tu en es) */
   async function episodes(t, s) {
-    mS = s; const el = $('#epsec'); if (!el) return; const suiv = t.liste[t.liste.findIndex(x => x.season_number === s) + 1];
-    const nomS = x => `Saison ${x.season_number}` + (x.name && !/^(saison|season|partie|part|s[ée]rie|series|volume)\s*\d+$/i.test(x.name) ? ' : ' + x.name : '');
-    const pose = (h, plus = '') => { el.innerHTML = `<div class="sais"><h3>Épisodes</h3>${plus}${t.liste.length > 1 ? `<div class="dd"><button class="ddb" data-ddl aria-haspopup="listbox" aria-expanded="false"><span>${esc(nomS(t.liste.find(x => x.season_number === s) || t.liste[0]))}</span>${I.tri}</button><div class="ddp" role="listbox" aria-label="Saisons" hidden>${t.liste.map(x => `<button role="option" aria-selected="${x.season_number === s}" class="${x.season_number === s ? 'on' : ''}" data-sais="${x.season_number}">${esc(nomS(x))}${x.episode_count ? `<small>(${x.episode_count} épisode${x.episode_count > 1 ? 's' : ''})</small>` : ''}</button>`).join('')}</div></div>` : `<span class="s1">${esc(nomS(t.liste[0]))}</span>`}</div>` + h; };
-    el.style.minHeight = el.offsetHeight + 'px'; pose('<div class="spin" style="margin:30px auto"></div>'); let j = null; try { j = await api(`tv/${t.tid}/season/${s}`); } catch { }
-    if (mT !== t || mS !== s || $('#epsec') !== el) return; el.style.minHeight = '';
+    const avant_ = mS, el = $('#epsec'); mS = s; if (!el) return; const deja = !!$('.eps', el), sens = s === avant_ ? 0 : s > avant_ ? 1 : -1, suiv = t.liste[t.liste.findIndex(x => x.season_number === s) + 1], la = () => t.liste.find(x => x.season_number === s) || t.liste[0], bon = () => mT === t && mS === s && $('#epsec') === el;
+    const nomS = x => `Saison ${x.season_number}` + (vagueS(x.name) || sans(x.name) === sans(t.n) ? '' : ' : ' + x.name);
+    const haut = plus => `<h3>Épisodes<small>${esc(serieS(t, la()))}</small></h3>${plus}${t.liste.length > 1 ? `<div class="dd"><button class="ddb" data-ddl aria-haspopup="listbox" aria-expanded="false"><span${sens ? ' class="tn"' : ''}>${esc(nomS(la()))}</span>${I.tri}</button><div class="ddp" role="listbox" aria-label="Saisons" hidden>${t.liste.map(x => `<button role="option" aria-selected="${x.season_number === s}" class="${x.season_number === s ? 'on' : ''}" data-sais="${x.season_number}">${esc(nomS(x))}${x.episode_count ? `<small>(${x.episode_count} épisode${x.episode_count > 1 ? 's' : ''})</small>` : ''}</button>`).join('')}</div></div>` : `<span class="s1">${esc(nomS(la()))}</span>`}`;
+    const pose = (h, plus = '') => { el.innerHTML = `<div class="sais">${haut(plus)}</div>` + h; };
+    el.style.minHeight = el.offsetHeight + 'px'; if (deja) { $('.eps', el).classList.add('part'); el.style.setProperty('--d', sens * -34 + 'px'); } else pose('<div class="spin" style="margin:30px auto"></div>');
+    const noms = nomsSais(t).catch(() => false); let j = null; try { j = await api(`tv/${t.tid}/season/${s}`); } catch { } await Promise.race([noms, attends(700)]); if (deja && sens) await attends(90);
+    if (!bon()) return; el.style.minHeight = ''; distrib(t, s);
     if (!j) return pose(`<p class="empty">📶 Les épisodes ne chargent pas. <button class="btn w sq" data-sais="${s}">Réessayer</button></p>`);
-    const c = B.position(t), E = j.episodes || [], av = B.avance(t, s, E.length), L = B.gardes(), prets = E.filter(e => !(e.air_date > jour()));
-    pose(`<ol class="eps">${E.map(e => { const n = e.episode_number, futur = e.air_date > jour(), pc = futur ? 0 : av[n] || 0; return `<li class="${c && c.s === s && c.e === n ? 'cur' : ''}${pc === 100 ? ' vu' : ''}" ${futur ? '' : `data-ep="${t.id}|${s}|${n}" tabindex="0" role="button" aria-label="Lancer l’épisode ${n}${pc === 100 ? ' (déjà vu)' : pc ? ' (commencé)' : ''}"`}><span class="n">${n}</span><div class="th">${im(e.still_path ? IMG + 'w300' + e.still_path : visu(t, 'w300'))}${futur ? '' : `<span class="pl">${I.play}</span>`}${pc ? `<span class="pg"><i style="width:${pc}%"></i></span>` : ''}</div><div class="tx"><b><i>${n}. </i>${esc(e.name)}<span>${futur ? esc(dateFr(e.air_date)) : dur(e.runtime)}</span></b><p>${esc(e.overview || '')}</p></div>${futur ? '<span></span>' : btnDl(t, 'circ mini', s, n, L)}</li>`; }).join('') || '<li>Pas encore d’épisodes.</li>'}</ol>`
+    const J = jour(), c = B.position(t), E = j.episodes || [], av = B.avance(t, s, E.length), L = B.gardes(), prets = E.filter(e => !(e.air_date > J)), cad = `<span class="cad"><img src="${O3('cadenas')}" alt="Pas encore disponible" width="96" height="96" decoding="async"></span>`;
+    const quand = d => { const x = new Date(d + 'T12:00'), n = Math.round((x - new Date(J + 'T12:00')) / 864e5); return n === 1 ? 'Demain' : n < 7 ? x.toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^./, y => y.toUpperCase()) : 'Le ' + x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(d.slice(0, 4) === J.slice(0, 4) || n < 200 ? {} : { year: 'numeric' }) }); };
+    pose(`<ol class="eps${sens ? ' glis' : ''}" style="--d:${sens * 46}px">${E.map((e, i) => { const n = e.episode_number, futur = e.air_date > J, pc = futur ? 0 : av[n] || 0; return `<li style="--i:${Math.min(i, 9)}" class="${c && c.s === s && c.e === n ? 'cur' : ''}${pc === 100 ? ' vu' : ''}${futur ? ' fut' : ''}" data-n="${n}" ${futur ? 'data-fut' : `data-ep="${t.id}|${s}|${n}" tabindex="0" role="button" aria-label="Lancer l’épisode ${n}${pc === 100 ? ' (déjà vu)' : pc ? ' (commencé)' : ''}"`}><span class="n">${n}</span><div class="th">${im(e.still_path ? IMG + 'w300' + e.still_path : visu(t, 'w300'))}${futur ? cad : `<span class="pl">${I.play}</span>`}${pc ? `<span class="pg"><i style="width:${pc}%"></i></span>` : ''}</div><div class="tx"><b><i>${n}. </i><em class="nm">${esc(e.name)}</em><span>${futur ? esc(quand(e.air_date)) : dur(e.runtime)}</span></b><p>${e.overview ? plusT(e.overview) : futur ? '' : '<i class="att"></i><i class="att"></i>'}</p></div>${futur ? '<span></span>' : btnDl(t, 'circ mini', s, n, L)}</li>`; }).join('') || '<li>Pas encore d’épisodes.</li>'}</ol>`
       + (suiv ? `<button class="btn g sq suiv" data-sais="${suiv.season_number}" data-haut>Saison ${suiv.season_number} ${I.right}</button>` : ''), prets.length > 1 ? `<button class="btn g sq mini" data-toute="${prets.map(e => e.episode_number).join(',')}" title="Télécharger toute la saison ${s}">${I.dl} Saison</button>` : '');
+    noms.then(x => { if (x && bon()) { const e = $('.sais', el), b = $('[data-toute]', e); e.innerHTML = haut(b ? b.outerHTML : ''); } });
+    /* les titres et résumés qui manquaient arrivent à leur place */
+    textesEp(t, s, E).catch(() => ({})).then(R => { if (!bon()) return; E.forEach(e => { const li = $(`li[data-n="${e.episode_number}"]`, el), x = R[e.episode_number] || []; if (!li) return; if (x[0] && vagueE(e.name)) $('.nm', li).textContent = x[0]; if (!e.overview) { const p = $('.tx p', li); if (x[1]) p.innerHTML = plusT(x[1]); else if (!(e.air_date > J)) p.innerHTML = '<span class="rien">Pas encore de résumé.</span>'; } }); });
+    /* sorti il y a quelques jours : est-il vraiment déjà dans tes sources ? sinon, le cadenas aussi */
+    if (B.compte()) for (const e of prets.filter(e => e.air_date > ilYa(12)).slice(-2)) { const q = await Promise.resolve(B.sources(carteDe(t, { s, e: e.episode_number }))).catch(() => null); if (!bon()) return; if (q && !(q.n + q.x)) { const li = $(`li[data-n="${e.episode_number}"]`, el); if (li && !$('.cad', li)) { li.classList.add('fut'); $('.pl', li).outerHTML = cad; const d = $('.tx b span', li); if (d) d.textContent = 'Bientôt dispo'; } } }
   }
   /* un épisode fini : son trait rouge se remplit tout de suite, sans rouvrir la fiche */
   function traits() { if (modal.hidden || !mT || mT.mt !== 'tv') return; const L = $$('.eps li[data-ep]', modal), av = B.avance(mT, mS, L.length); L.forEach(li => { const pc = av[li.dataset.ep.split('|')[2]] || 0, th = $('.th', li); let g = $('.pg', th); li.classList.toggle('vu', pc === 100); if (!pc) { if (g) g.remove(); return; } if (!g) { th.insertAdjacentHTML('beforeend', '<span class="pg"><i></i></span>'); g = $('.pg', th); } g.firstElementChild.style.width = pc + '%'; }); }
@@ -854,11 +977,13 @@ export async function monter(hote, B) {
   /* « Saga : … » dans la fiche */
   function sagaDe(t) { lesSagas().catch(() => []).then(L => { const A = L.filter(s => s.k.includes(t.id)).sort((a, b) => a.l.length - b.l.length).slice(0, 2).map(s => [s.i, s.n]), e = $('#sgf'); if (!A.length && t.coll) A.push(['c' + t.coll.id, nomC(t.coll.name)]); if (mT !== t || !e || !A.length) return; e.innerHTML = '<span class="k">Saga : </span>' + A.map(([i, n]) => lien('saga:' + i, n)).join(', '); e.hidden = false; }); }
   /* la bande-annonce passe en fond de la fiche, sans le son au départ, une seule fois et une demi-minute (« faut pas que ça reste trop longtemps »), puis l'image revient */
-  function bandeAnnonce(t) { clearTimeout(baT); baT = setTimeout(() => Promise.race([videosFr(t), attends(2500)]).then(() => { if (mT === t && !modal.hidden) fondVideo($('.mh', modal), (t.videos || []).filter(x => /Trailer|Teaser/.test(x.type)).slice(0, 3).map(x => x.key), { max: 35, son: sonBA }); }), 700); }
+  function bandeAnnonce(t) { clearTimeout(baT); baT = setTimeout(() => Promise.race([videosFr(t).then(() => baSaison(t)), attends(3200)]).then(B => { if (mT === t && !modal.hidden) fondVideo($('.mh', modal), [...new Set([...(B || []), ...(t.videos || []).filter(x => /Trailer|Teaser/.test(x.type))].map(x => x.key))].slice(0, 4), { max: 35, son: sonBA }); }), 700); }
+  /* pas de résumé en français : l'anglais ou la langue d'origine, traduit une fois pour toutes */
+  async function resumeDe(t) { const g = await TX.get('syn|' + t.id); if (g && g.s) return t.syn = g.s; for (const l of ['en-US', t.vo]) { if (!l || l === 'fr') continue; const j = await api(`${t.mt}/${t.tid}`, { language: l }).catch(() => null), o = j && j.overview; if (o) { const s = (await trad([o], t.vo))[0]; if (s) TX.set('syn|' + t.id, { s }); return s || autreL(o) ? s : o; } } return ''; }
   function ouvre(id) {
     const t = T.get(id); if (!t) return; cacheHover(); fermeMenus(); clearTimeout(baT); mT = t; modal.innerHTML = fiche(t); modal.hidden = false; modal.scrollTop = 0; $('.x', modal).focus({ preventScroll: true });
     if (!t.bientot) Promise.resolve(B.sources(carteDe(t))).then(q => { if (!q) return; t.q = q.q; vfNote(t, q); if (mT === t && $('#mvf')) $('#mvf').innerHTML = dVF(t); const e = $('#mq'); if (mT === t && e && q.q) { e.textContent = q.q; e.hidden = false; e.title = q.n + (q.n > 1 ? ' sources prêtes' : ' source prête'); } }).catch(() => { });
-    const suite = () => { bandeAnnonce(t); sagaDe(t); if (t.mt === 'tv' && $('#epsec')) episodes(t, saisonDe(t)); };
+    const suite = () => { bandeAnnonce(t); sagaDe(t); poseLogo(t, modal); prep3('pouce2', 'coche'); if (t.mt === 'tv' && $('#epsec')) episodes(t, saisonDe(t)); else distrib(t, 0); if (!t.syn) resumeDe(t).then(s => { const e = $('#msyn'); if (mT === t && e) e.innerHTML = s ? plusT(s, 420) : 'Pas encore de résumé.'; }); };
     if (t.acteurs) suite(); else details(t).then(() => { if (mT === t) { modal.innerHTML = fiche(t); suite(); } }).catch(() => { const s = $('.mb .spin', modal); if (s) s.outerHTML = '<p class="empty">📶 Le reste de la fiche ne charge pas, réessaie dans un instant.</p>'; });
   }
   function ferme() { clearTimeout(baT); modal.hidden = true; modal.innerHTML = ''; mT = null; }
@@ -922,6 +1047,8 @@ export async function monter(hote, B) {
     if ((x = c('[data-ddl]'))) { const p = x.nextElementSibling, o = p.hidden; p.hidden = !o; x.setAttribute('aria-expanded', o); if (o) { const s = $('.on', p); if (s) p.scrollTop = s.offsetTop - p.clientHeight / 2 + 20; } return; } fermeDd();
     if (c('[data-ret]')) return revient();
     if ((x = c('[data-sgplus]'))) return ajouteSg(x.dataset.sgplus, x);
+    if ((x = c('[data-plus]'))) { const p = x.closest('p'), a = $('.ct', p), b = $('.tt', p); a.hidden = !a.hidden; b.hidden = !b.hidden; return; }
+    if ((x = c('[data-fut]'))) { const k = $('.cad', x); if (k) { k.classList.remove('non'); void k.offsetWidth; k.classList.add('non'); } return toast('🔒 Pas encore sorti : ' + $('.tx b span', x).textContent.toLowerCase()); }
     if ((x = c('[data-va]'))) return va(x.dataset.va);
     if (c('#qz')) return clicQ(c);
     if ((x = c('[data-jeu]'))) return B.jouerJeu(x.dataset.jeu);
@@ -930,9 +1057,9 @@ export async function monter(hote, B) {
     if (e.target === chx || c('[data-cferme]')) return fermeChoix();
     if ((x = c('[data-pris]'))) { const o = cO, i = +x.dataset.pris; fermeChoix(); return o && o.prend(i); }
     if (e.target === modal || c('[data-ferme]')) return ferme();
-    if ((x = c('[data-rv]'))) { const [id, v] = x.dataset.rv.split('|'); notes[id] = notes[id] === +v ? 0 : +v; LS.set(cleN(), notes); const t = T.get(id); $$(`[data-rate="${id}"]`).forEach(b => { b.closest('.rate').outerHTML = btnNote(t); }); if (notes[id] === 1) { $$(`.card[data-id="${id}"]`).forEach(k => k.remove()); cacheHover(); } return toast(notes[id] === 1 ? 'Compris, je ne te le montre plus' : notes[id] ? 'C’est noté' : 'Avis retiré'); }
+    if ((x = c('[data-rv]'))) { const [id, v] = x.dataset.rv.split('|'); notes[id] = notes[id] === +v ? 0 : +v; LS.set(cleN(), notes); const t = T.get(id); jaillit(x.closest('.rate'), 'pouce' + v, v === '1' ? '#ff3b46' : v === '3' ? '#ffd23f' : '#46d369', notes[id]); $$(`[data-rate="${id}"]`).forEach(b => { b.closest('.rate').outerHTML = btnNote(t); }); if (notes[id] === 1) { $$(`.card[data-id="${id}"]`).forEach(k => k.remove()); cacheHover(); } return toast(notes[id] === 1 ? 'Compris, je ne te le montre plus' : notes[id] ? 'C’est noté' : 'Avis retiré'); }
     if ((x = c('[data-rate]'))) { const p = x.parentElement.querySelector('.rp'), o = p.hidden; $$('.rp').forEach(r => { r.hidden = true; }); p.hidden = !o; return; }
-    if ((x = c('[data-liste]'))) { const t = T.get(x.dataset.liste); toast(B.basculeListe(t, t.g)); $$(`[data-liste="${t.id}"]`).forEach(b => { b.outerHTML = btnListe(t); }); return; }
+    if ((x = c('[data-liste]'))) { const t = T.get(x.dataset.liste); toast(B.basculeListe(t, t.g)); jaillit(x, 'coche', '#46d369', aListe(t)); $$(`[data-liste="${t.id}"]`).forEach(b => { b.outerHTML = btnListe(t); }); return; }
     if ((x = c('[data-prof]'))) return prends(x.dataset.prof);
     if (c('[data-gerer]')) return gerer();
     if (c('[data-gfin]')) return B.choisi() ? (gate.hidden = true) : porte();

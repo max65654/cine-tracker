@@ -64,7 +64,7 @@ self.addEventListener('install',function(e){
 /* les vieilles copies du site sont supprimées, et une appli encore ouverte sur l'ancienne version passe toute seule à la nouvelle */
 function repond(c){return new Promise(function(ok){var m=new MessageChannel();m.port1.onmessage=function(){ok(true);};setTimeout(function(){ok(false);},4000);c.postMessage({ct:'la'},[m.port2]);});}
 self.addEventListener('activate',function(e){var vieux=false;
-  e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return [SHELL,HORS,CIMG,API,LIB,ASSETS,'cine-notif'].indexOf(k)<0;}).map(function(k){if(/^shell-/.test(k))vieux=true;return caches.delete(k);}));}).then(function(){return self.clients.claim();})
+  e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return [SHELL,HORS,CIMG,API,LIB,ASSETS,'cine-notif','nocta-textes'].indexOf(k)<0;}).map(function(k){if(/^shell-/.test(k))vieux=true;return caches.delete(k);}));}).then(function(){return self.clients.claim();})
     .then(function(){return vieux?self.clients.matchAll({type:'window'}):[];}).then(function(L){L.forEach(function(c){repond(c).then(function(r){if(!r)return c.navigate(c.url);}).catch(function(){});});}));
 });
 /* le ménage relit toute la réserve : une fois de temps en temps suffit */
