@@ -1183,6 +1183,7 @@ export async function monter(hote, B) {
   let qT = 0;
   const chercheIci = () => { if (barre.classList.contains('cherche')) return qi.focus(); fermeMenus(); barre.classList.add('cherche'); qi.focus({ preventScroll: true }); };
   $('#sbtn').onclick = chercheIci;
+  qi.addEventListener('focus', () => setTimeout(() => { lesSagas().catch(() => 0); litQ().catch(() => 0); }, 350), { once: true });
   $('#qx').onclick = () => { clearTimeout(qT); qi.value = ''; qi.blur(); if (ou === 'recherche') { q = ''; revient(); } else barre.classList.remove('cherche'); };
   qi.addEventListener('blur', () => setTimeout(() => { if (!qi.value.trim() && ou !== 'recherche' && S.activeElement !== qi) barre.classList.remove('cherche'); }, 150));
   /* taper une lettre n'importe où ouvre la recherche (sauf pendant un film, un jeu, une fiche ou un choix de profil) */
@@ -1255,11 +1256,23 @@ export async function monter(hote, B) {
   /* ce que tes potes t'ont conseillé : une rangée sur l'accueil, avec leur petit mot sur l'image */
   function rangeePotes() { const C = B.conseils ? B.conseils() : [], M = new Map(C.map(c => [c.k, c])), Q = [...new Set(C.map(c => c.de))]; return C.length ? rangee(Q.length === 1 ? `Conseillé par ${Q[0]}` : 'Conseillé par tes potes', idsSrc(C.map(c => c.k)), { min: 1, k: 'potes', f: (t, i) => { const c = M.get(t.id) || {}; return carteL(t, i, c.m || Q.length > 1 ? `<span class="mot">${Q.length > 1 ? `<b>${esc(c.de)}</b> ` : ''}${esc(c.m || 'te le conseille')}</span>` : ''); } }) : ''; }
 
+  /* 👉 la souris s'arrête sur « Lecture » (ou sur un film à reprendre), le doigt s'y pose : le film commence à s'ouvrir avant le clic (23/12/2026) */
+  let pointe = null; if (B.vise) {
+    const LIT = '[data-play],[data-ep],[data-rep],.card[data-c]', carteV = x => {
+      if (x.dataset.rep != null || x.matches('.card')) { const k = cartes[+(x.dataset.rep ?? x.dataset.c)]; return k && !k.fiche ? k : null; }
+      const [id, s, e] = (x.dataset.ep || x.dataset.play).split('|'), t = T.get(id); if (!t || t.bientot) return null; const po = t.mt === 'tv' && !s && B.position(t); return carteDe(t, po ? { s: po.s, e: po.e } : s ? { s: +s, e: +e } : {});
+    }, vise = x => { const k = carteV(x); if (k) B.vise(k, 1); }; let vT = 0, vX = null;
+    S.addEventListener('pointerdown', e => { const x = e.target.closest && e.target.closest(LIT); if (x && !e.button && !(x.matches('.card') && e.target.closest('button'))) vise(x); }, { passive: true });
+    S.addEventListener('mouseover', e => { if (!fin.matches) return; const x = e.target.closest(LIT); if (x === vX) return; vX = x; clearTimeout(vT); if (x) vT = setTimeout(() => { if (vX === x && x.isConnected && x.matches(':hover')) vise(x); }, x.matches('.card') ? 450 : x.matches('[data-play]') ? 130 : 250); }, { passive: true });
+    /* à la télé, se poser sur « Lecture » avec la télécommande compte comme la souris dessus */
+    pointe = e => { const x = e.closest(LIT); if (x === vX) return; vX = x; clearTimeout(vT); if (x) vT = setTimeout(() => { if (vX === x && x.isConnected) vise(x); }, x.matches('.card') ? 900 : 450); };
+  }
+
   /* ---------- lancer un titre : un clic = ça joue ---------- */
   const carteDe = (t, o = {}) => ({ tmdb: t.tid, type: t.mt === 'tv' ? 'series' : 'movie', tt: t.tt || '', name: t.n, poster: t.aff ? IMG + 'w500' + t.aff : '', dos: visu(t), s: o.s, e: o.e, id: t.id, min: t.min || 0, ...(o.tout ? { tout: 1 } : {}) });
   const joue = (id, o = {}) => { const t = T.get(id); if (!t) return; cacheHover(); if (!o.choix && !o.garder) FV.forEach(v => v.taire()); if (t.bientot) { ouvre(id); return; } const po = t.mt === 'tv' && !o.s && B.position(t); if (po) o = { ...o, s: po.s, e: po.e }; B.jouer(carteDe(t, o), o); };
   /* ⬇ : pas encore là → on choisit la version ; en route → pause ou reprise ; fini → on dit où c'est rangé */
-  function telecharge(id, s, e) { const t = T.get(id), g = t && gDe(t, s, e); if (!t) return; if (!g) return joue(id, { garder: 1, s, e }); if (!g.fini) return B.jouerGarde(g.id); toast('✓ Déjà téléchargé : il est dans « Mes téléchargements »'); }
+  function telecharge(id, s, e) { const t = T.get(id), g = t && gDe(t, s, e); if (!t) return; if (!g) return joue(id, { garder: 1, s, e }); if (!g.fini) return B.jouerGarde(g.id); return B.garde(g.id); }
   S.addEventListener('click', e => {
     const c = s => e.target.closest(s); let x;
     if (!c('.rate')) $$('.rp').forEach(r => { r.hidden = true; });
@@ -1380,7 +1393,7 @@ export async function monter(hote, B) {
     cloche() { gate.hidden = true; if ($('#bellmenu').hidden) $('#bell').click(); }, video(k, n) { joueV('yt:' + k, { n, fr: 1 }); },
     toast, va, choix, racine: S,
     /* 📺 ce dont l'interface télé a besoin (nocta/tele.mjs) */
-    tele: { S, hote, T, IMG, details, meta, dVF, titreK, joue, toast, cartes: () => cartes, ou: () => ou, q: () => q, cle: () => ou + '|' + (ou === 'recherche' ? q : JSON.stringify(genre)), recule: () => dosR,
+    tele: { pointe: e => pointe && pointe(e), S, hote, T, IMG, details, meta, dVF, titreK, joue, toast, cartes: () => cartes, ou: () => ou, q: () => q, cle: () => ou + '|' + (ou === 'recherche' ? q : JSON.stringify(genre)), recule: () => dosR,
       /* une belle image pour ce qui n'est pas un titre : le premier titre connu de l'univers ou de la plateforme */
       async fondDe(d) { const [k, id] = String(d.va || '').split(':'), u = k === 'univ' && UNIVERS.find(x => x.id === id), f = u ? sourceU(u.r[0]) : d.plat ? decouvre('tv', { with_watch_providers: d.plat, watch_region: 'FR', 'vote_count.gte': 50 }) : null; if (k === 'saga') { const s = await uneSaga(id).catch(() => null); return s && s.f ? s.f : ''; } const L = f ? (await f(1)).L : [], t = L.filter(t => t.dos).sort((x, y) => (y.votes || 0) - (x.votes || 0))[0]; return t ? t.dos : ''; },
       cherche(w) { w = w.trim(); if (ou !== 'recherche') retiens(); q = qi.value = w; ou = 'recherche'; dosR = false; montre(); } }

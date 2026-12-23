@@ -159,7 +159,7 @@ export function demarre(N) {
   /* ---------- choisir ---------- */
   function choisit(e, o = {}) {
     if (!e || !e.isConnected) return false; if (cour && cour !== e) cour.classList.remove('tvf'); cour = e; e.classList.add('tvf'); if (!e.matches('button,a[href],input,select,textarea,[tabindex]')) e.tabIndex = -1;
-    try { e.focus({ preventScroll: true }); } catch { } const t = e.closest('.track'); if (t) memT.set(t, e); if (!o.fixe) montreE(e, o.vite); const a = A(); if (a && a.S.contains(e)) { if (!e.closest('#nav,.tvk,.ov,.gate,.qz') && e.closest('#view')) note(e); panneau(e); } return true;
+    try { e.focus({ preventScroll: true }); } catch { } const t = e.closest('.track'); if (t) memT.set(t, e); if (!o.fixe) montreE(e, o.vite); const a = A(); if (a && a.S.contains(e)) { if (!e.closest('#nav,.tvk,.ov,.gate,.qz') && e.closest('#view')) note(e); panneau(e); if (a.pointe) a.pointe(e); } return true;
   }
   const lache = () => { if (cour) { cour.classList.remove('tvf'); try { cour.blur(); } catch { } cour = null; } };
   /* faire venir à l'écran ce qui est choisi : la rangée se cale toujours au même endroit, sa carte à gauche */

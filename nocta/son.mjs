@@ -40,14 +40,15 @@ export class Avance {
   }
   /* le film est lancé : on peut prendre beaucoup d'avance (jamais plus du quart de la place libre, peu sur un forfait mobile) */
   async large() {
-    let m = 1536 * MO; const n = navigator.connection || {};
+    let m = 3072 * MO; const n = navigator.connection || {};
     try { const e = await navigator.storage.estimate(); if (e.quota) m = Math.min(m, (e.quota - e.usage) / 4); } catch { }
     if (n.type === 'cellular' || n.saveData) m = Math.min(m, 100 * MO);
     if (m < 200 * MO || !(navigator.storage && navigator.storage.getDirectory)) this.disque = false;
     this.max = this.disque ? m : Math.min(m, (MOBILE ? 40 : 140) * MO); this.annonce();
   }
   reseau(ms) { return navigator.onLine === false ? new Promise(ok => { const f = () => { removeEventListener('online', f); clearInterval(t); ok(); }, t = setInterval(() => { if (this.fini || navigator.onLine !== false) f(); }, 1500); addEventListener('online', f); }) : attendre(ms); }
-  plein() { const d = this.pos - this.lu; return d > this.max || (d > 16 * MO && this.mem > (MOBILE ? 48 : 168) * MO); }
+  /* frein : une autre version se prépare, elle a besoin de la connexion */
+  plein() { const d = this.pos - this.lu; return d > this.max || (this.frein && d > this.frein) || (d > 16 * MO && this.mem > (MOBILE ? 48 : 230) * MO); }
 
   /* le gros téléchargement : un seul à la fois, toujours vers l'avant. Une demande coincée est relancée au bout de 10 s */
   async tire(r, c) {
@@ -131,7 +132,8 @@ export class Avance {
     }
   }
   va(m) { if (this.ctl) this.ctl.abort(); for (const [i, b] of this.blocs) { const z = i * BLOC; if (z + BLOC < m - 28 * MO || z > m + (b.d ? 60 * MO : this.max)) this.jette(i); } this.pos = m; this.saut = Date.now(); this.mes = []; this.annonce(); this.tire(); }
-  avancee(a) { this.lu = a; for (const i of this.blocs.keys()) if ((i + 1) * BLOC < a - 28 * MO) this.jette(i); }
+  /* base() : où en est la lecture dans le fichier. Tout ce qui est après reste là : changer de langue ne redemande rien au réseau */
+  avancee(a) { this.lu = a; const g = Math.min(a, this.base ? this.base() : a); for (const i of this.blocs.keys()) if ((i + 1) * BLOC < g - 28 * MO) this.jette(i); }
   async sonde(a, b, suite) {
     const z = Math.min(this.taille, Math.max(b, a + (suite ? 1024 : 256) * KO));
     for (let k = 0; ;) {
@@ -394,6 +396,9 @@ function decodeur(codec) {
   if (codec === 'dts') return decodeurs.dts ||= import('./mediabunny-dts.min.mjs').then(m => m.registerDtsDecoder());
   return Promise.resolve();
 }
+/* le convertisseur Dolby se prépare avant le premier film : une demi-seconde de gagnée au lancement (23/12/2026) */
+let chaud = null;
+export const prepare = () => chaud ||= decodeur('eac3').then(() => MB.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: HZ, bitrate: 192000 })).catch(() => { chaud = null; });
 /* ce que ce navigateur ouvre tout seul : MP4 et WebM partout, MKV seulement dans Chrome et ses cousins */
 const lisible = codec => NATIFS[codec] ? !!document.createElement('video').canPlayType(`audio/mp4; codecs="${NATIFS[codec]}"`) : /^pcm/.test(codec || '');
 
@@ -438,27 +443,31 @@ const peut = a => a.lisible || /^(ac3|eac3|dts)$/.test(a.codec || '');
 export function choisirPiste(f, voulue, pref = 'fr') {
   if (voulue != null && f.audio[voulue]) return voulue;
   const L = f.audio.filter(a => peut(a) && !/descri|\bAD\b|comment/i.test(a.nom)), qc = a => /vfq|qu[ée]b|canad/i.test(a.nom);
-  const mieux = L.filter(a => estFr(a) === (pref === 'fr')).sort((a, b) => qc(a) - qc(b));
+  const meme = /^(fr|vo)$/.test(pref) ? [] : L.filter(a => a.langue === pref), mieux = meme.length ? meme : L.filter(a => estFr(a) === (pref === 'fr')).sort((a, b) => qc(a) - qc(b));
   return Math.max(0, f.audio.indexOf(mieux[0] || L[0] || f.audio[0]));
 }
 /* branche le film sur le <video>. L'image est recopiée ; le son aussi si le navigateur le connaît, sinon il est converti.
    Renvoie { fin(), etat() } */
-export async function brancher(el, f, { piste = 0, depart = 0, erreur = () => { } } = {}) {
+/* vite : la vitesse de la connexion déjà connue, en attendant de la mesurer sur ce film */
+export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact = 0, erreur = () => { } } = {}) {
   if (!MS) throw new Error('navigateur trop ancien');
-  const a = f.audio[piste], av = f.av, permis = son => MS.isTypeSupported(`video/mp4; codecs="${f.codecVideo}${son ? ', ' + son : ''}"`);
+  const av = f.av, permis = son => MS.isTypeSupported(`video/mp4; codecs="${f.codecVideo}${son ? ', ' + son : ''}"`); let a = f.audio[piste], telQuel = false, change = false, dl = 0;
   if (!a) throw new Error('pas de son dans ce fichier');
-  let sortie = a.codec, copie = false, cSon = '', telQuel = false, change = false;
-  const convertit = async () => {
-    await decodeur(a.codec);
-    if (!(await a.t.canDecode())) throw new Error('son non pris en charge : ' + a.codec);
+  /* comment jouer cette piste : recopiée si le navigateur la connaît, sinon convertie */
+  const enConvertissant = async b => {
+    await decodeur(b.codec);
+    if (!(await b.t.canDecode())) throw new Error('son non pris en charge : ' + b.codec);
     const c = await MB.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: HZ, bitrate: 192000 });
     if (!c) throw new Error('ce navigateur ne sait pas convertir le son');
     if (!permis(NATIFS[c])) throw new Error('image non prise en charge : ' + f.codecVideo);
-    sortie = c; cSon = NATIFS[c]; copie = false;
+    return { sortie: c, cSon: NATIFS[c], copie: false, hzS: HZ };
   };
-  if (NATIFS[a.codec] && a.codec !== 'vorbis') { cSon = await a.t.getCodecParameterString().catch(() => ''); copie = !!cSon && permis(cSon); }
-  if (!copie) await convertit();
-  const hzS = copie ? (await a.t.sampleRate) || HZ : HZ;
+  const regle = async b => {
+    if (NATIFS[b.codec] && b.codec !== 'vorbis') { const c = await b.t.getCodecParameterString().catch(() => ''); if (c && permis(c)) return { sortie: b.codec, cSon: c, copie: true, hzS: (await b.t.sampleRate) || HZ }; }
+    return enConvertissant(b);
+  };
+  let { sortie, cSon, copie, hzS } = await regle(a);
+  const convertit = async () => { ({ sortie, cSon, copie } = await enConvertissant(a)); };
 
   const ms = new MS(), url = URL.createObjectURL(ms), codecV = await f.video.codec;
   let vivant = true, tour = 0, sb = null, courant = null, suite = null, vuT = depart, chaine = Promise.resolve(), debit = av && f.duree ? av.taille / f.duree : 1e6, sk = 0;
@@ -468,7 +477,7 @@ export async function brancher(el, f, { piste = 0, depart = 0, erreur = () => { 
   await avecDelai(new Promise(ok => ms.addEventListener('sourceopen', ok, { once: true })), 8000);
   ms.duration = f.duree;
   sb = ms.addSourceBuffer(`video/mp4; codecs="${f.codecVideo}, ${cSon}"`);
-  if (av) av.large();
+  if (av) { av.large(); if (!MOBILE) av.base = () => suite && suite.C ? suite.C[suite.repere(el.currentTime)].clusterPosition : Infinity; }
   const pret = () => sb.updating ? new Promise(ok => sb.addEventListener('updateend', ok, { once: true })) : Promise.resolve();
   const avance = () => { const b = el.buffered, t = el.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= t + .3 && b.end(i) > t) return b.end(i) - t; return 0; };
   const libere = async garde => { await pret(); const b = sb.buffered, z = el.currentTime - garde; if (b.length && b.start(0) < z - 1) { sb.remove(0, z); await pret(); } };
@@ -484,13 +493,13 @@ export async function brancher(el, f, { piste = 0, depart = 0, erreur = () => { 
   /* 🚪 la porte : au départ, après un saut ou une panne d'avance, le film ne repart qu'avec de quoi tenir (au lieu de repartir et de se recouper tout de suite).
      Plus la connexion est juste par rapport à ce que pèse la minute qui vient, plus on en prend ; et davantage à chaque arrêt */
   const local = t => (suite && suite.octets(t, 60)) || debit;
-  const seuil = () => { const v = av ? av.vite() : 0, d = local(Math.max(el.currentTime, cible)), r = v ? v / (d * 1.05 * (el.playbackRate || 1)) : 1.5; return !av ? .4 : Math.min(Math.max(r >= 2 ? 1.2 : r >= 1.3 ? 2.2 : r >= 1.05 ? 4.5 : 14, palier), 70e6 / d); };
+  const seuil = () => { const v = av ? av.vite() || vite : 0, d = local(Math.max(el.currentTime, cible)), r = v ? v / (d * 1.05 * (el.playbackRate || 1)) : 1.5; return !av ? .4 : Math.min(Math.max(r >= 4 ? .7 : r >= 2 ? 1.2 : r >= 1.3 ? 2.2 : r >= 1.05 ? 4.5 : 14, palier), 70e6 / d); };
   const devant = () => vuV - Math.max(el.currentTime, cible);
   const ouvre = n => { if (!porte) return; porte = false; const L = retenu; retenu = []; poids = 0; for (const d of L) chaine = chaine.then(() => ajoute(d, n)); chaine.catch(() => { }); };
   const envoie = (d, n) => { if (porte) { retenu.push(d); poids += d.byteLength; return; } return chaine = chaine.then(() => ajoute(d, n)); };
 
   /* lit le film à partir de t et l'envoie au lecteur, avec assez d'avance pour encaisser une Wi-Fi faible. loin : le film n'était pas par là */
-  /* doux : le film tourne déjà et rien ne doit se voir ; on reprend à une image complète déjà donnée au lecteur (t est alors calculé ici) */
+  /* doux : le film tourne déjà et rien ne doit se voir ; on reprend à une image complète déjà donnée au lecteur (t est alors calculé ici). 1 = la dernière donnée ; 2 = celle d'avant l'endroit regardé : le nouveau son s'entend tout de suite */
   async function pompe(t, loin, doux) {
     const n = ++tour, ok = () => vivant && n === tour, ferme = () => { cible = t; porte = true; retenu = []; poids = 0; vuV = 0; };
     enCours = true; bout = false; if (!doux) ferme();
@@ -499,7 +508,7 @@ export async function brancher(el, f, { piste = 0, depart = 0, erreur = () => { 
     await chaine.catch(() => { }); chaine = Promise.resolve();
     if (!ok()) return;
     await pret(); if (!ok()) return; if (ms.readyState === 'open') sb.abort();
-    if (doux) { const c = el.currentTime, k = cles.filter(x => x > c + .5 && x < c + avance() - .05).pop(); if (k === undefined) { doux = false; t = c; ferme(); } else t = k; }
+    if (doux) { const c = el.currentTime, k = cles.filter(doux === 2 ? x => x <= c + .02 && x > c - 30 : x => x > c + .5 && x < c + avance() - .05).pop(); if (k === undefined || porte || avance() < .1) { doux = false; t = c; ferme(); } else vuV = t = k; }
     cles = cles.filter(x => doux && x < t); if (!doux && sb.buffered.length) { sb.remove(0, Infinity); await pret(); if (!ok()) return; }
     if (change) { change = false; if (sb.changeType) sb.changeType(`video/mp4; codecs="${f.codecVideo}, ${cSon}"`); }
     let depuis = 0; const L = suite = f.fil ? new Fil({ ...f.acces, video: f.video, son: a.t, textes: f.textes, aller: p => { depuis = p; if (av && !av.la(p, p + 1) && (p < av.pos || p - av.pos > 4 * MO)) av.va(p); } }) : new Paires(f.video, a.t, av);
@@ -507,7 +516,7 @@ export async function brancher(el, f, { piste = 0, depart = 0, erreur = () => { 
     if (!cle) throw new Error('film vide');
     const t0 = Math.max(0, cle.timestamp);
     /* pas encore reçu : on repart de l'image complète juste avant (quelques secondes plus tôt) au lieu d'attendre tout ce qui la sépare de l'endroit demandé */
-    if (loin && av && f.fil && t - t0 > .4) { const v = av.vite(), manqueO = (t - t0) * local(t0) - av.suite(depuis); if (manqueO > (v ? 1.2 * v : 3 * MO)) { cible = t0 + .03; el.currentTime = cible; } }
+    if (loin && av && f.fil && t - t0 > .4) { const v = av.vite() || vite, manqueO = (t - t0) * local(t0) - av.suite(depuis); if (manqueO > (v ? .25 * v : MO)) { cible = t0 + .03; el.currentTime = cible; } }
     const sv = new MB.EncodedVideoPacketSource(codecV);
     const sa = copie ? new MB.EncodedAudioPacketSource(a.codec) : new MB.AudioSampleSource({ codec: sortie, bitrate: 192000 });
     const out = new MB.Output({
@@ -567,7 +576,7 @@ export async function brancher(el, f, { piste = 0, depart = 0, erreur = () => { 
           /* un petit morceau toutes les demi-secondes. Sans ça le film partait par blocs entre deux images complètes (jusqu'à 10 s de film) : à chaque saut ou coupure, on attendait le bloc entier */
           if (v.type === 'key') { coupeA = v.timestamp; cles.push(coupeA); if (cles.length > 400) cles.shift(); }
           else if (coupe && v.timestamp > haut && v.timestamp - coupeA >= .5) { coupeA = v.timestamp; v = new MB.EncodedPacket(v.data, 'key', v.timestamp, v.duration, v.sequenceNumber, v.byteLength, v.sideData); }
-          haut = Math.max(haut, v.timestamp); await sv.add(v, premier ? metaV : undefined); premier = false; vuV = coupeA;
+          haut = Math.max(haut, v.timestamp); await sv.add(v, premier ? metaV : undefined); if (!ok()) return; premier = false; vuV = coupeA;
           /* plus de son depuis un moment dans le fichier : du silence, sinon l'image attendrait la suite */
           if (v.timestamp - vuS > 2.5) {
             if (copie) { if (!telQuel && await bascule()) return; }
@@ -578,9 +587,9 @@ export async function brancher(el, f, { piste = 0, depart = 0, erreur = () => { 
         else {
           vuS = x.s.timestamp; if (vuS < fait - .5) { f.fil = false; lance(Math.max(el.currentTime, cible)); return; }   /* son rangé très loin de son image : ce fichier-là se lit autrement */
           file.push(x.s); sonne(); while (ok() && !echec && file.length > 90) await place.p; }
-        /* assez d'avance dans le lecteur : on attend (60 s, ou moins si l'image est très lourde) ; la suite continue d'arriver dans l'avance */
-        const max = Math.min(60, Math.max(8, 80e6 / debit)), derriere = Math.min(60, Math.max(15, 50e6 / debit));
-        while (ok() && !porte && avance() > max) { await libere(derriere); await attendre(400); }
+        /* assez d'avance dans le lecteur : on attend (40 s, ou moins si l'image est très lourde) ; la suite continue d'arriver dans l'avance */
+        const max = Math.min(40, Math.max(8, 60e6 / debit)), derriere = Math.min(60, Math.max(15, 50e6 / debit));
+        while (ok() && !porte && Math.min(avance(), vuV - el.currentTime) > max) { await libere(derriere); await attendre(400); }
       }
       if (ok()) { plus = true; sonne(); if (tacheSon) await tacheSon; await out.finalize(); bout = true; ouvre(n); await chaine; await pret(); if (ok() && ms.readyState === 'open') ms.endOfStream(); }
     } catch (e) {
@@ -595,11 +604,19 @@ export async function brancher(el, f, { piste = 0, depart = 0, erreur = () => { 
     if (!vivant || el.seeking || !enCours || porte || bout || avance() > .5) return;
     const t = Date.now(); arrets = arrets.filter(x => t - x < 3e5); arrets.push(t); palier = [0, 5, 10, 18, 25][Math.min(4, arrets.length)]; cible = el.currentTime; porte = true;
   };
+  /* 🗣️ une autre langue sans rien recharger (23/12/2026) : l'image continue, et le nouveau son se pose par-dessus l'ancien à partir de maintenant, sur le film déjà reçu.
+     Rend la main quand il s'entend. Impossible (son illisible ici) : rien n'a changé, le film continue dans l'ancienne langue */
+  const langue = async i => {
+    const b = f.audio[i], n = ++dl; if (!b) throw new Error('piste'); const c = await regle(b); if (!vivant || n !== dl || b === a) return;
+    a = b; ({ sortie, cSon, copie, hzS } = c); telQuel = false; change = true; lance(0, false, 2); const m = tour;
+    for (let k = 0; vivant && m === tour && n === dl && k < 250 && (porte || enCours && vuV < el.currentTime + .4); k++) await attendre(40);
+  };
   el.addEventListener('seeking', cherche); el.addEventListener('waiting', manque); el.addEventListener('timeupdate', vu);
   if (depart > 0) el.currentTime = depart;
-  lance(depart, true);
+  lance(depart, !exact);
   return {
-    etat() { const v = av ? av.vite() : 0; return { sur: v > 0 && (av.fen > 2200 || debit > 1.5 * v || debit < .5 * v), attend: porte, part: porte ? Math.max(0, Math.min(.99, devant() / seuil())) : 1, vite: v, debit, avance: avance(), reserve: av ? Math.max(0, av.pos - av.lu) / debit : 0, dernier: av ? av.dernier : Date.now(), arrets: arrets.length, avec: !!av }; },
+    langue, film: f, cle: (x, y) => cles.find(k => k >= x && k <= y), frein(n) { if (av) { av.frein = n === 2 ? 1 : n ? Math.max(8 * MO, 20 * debit) : 0; av.annonce(); } },
+    etat() { const v = av ? av.vite() : 0; return { sur: v > 0 && (av.fen > 2200 || debit > 1.5 * v || debit < .5 * v), attend: porte, part: porte ? Math.max(0, Math.min(.99, devant() / seuil())) : 1, vite: v, debit, avance: avance(), reserve: av ? Math.max(0, av.pos - av.lu) / debit : 0, dernier: av ? av.dernier : Date.now(), arrets: arrets.length, avec: !!av, faim: av && av.pos < av.taille && !av.plein() ? Date.now() - av.dernier : 0 }; },
     fin() { if (!vivant) return; vivant = false; tour++; clearTimeout(sk); if (suite) suite.ferme(); if (reveil) reveil(); el.removeEventListener('timeupdate', vu); el.removeEventListener('seeking', cherche); el.removeEventListener('waiting', manque); if (courant) courant.cancel().catch(() => { }); URL.revokeObjectURL(url); fermer(f); }
   };
 }
