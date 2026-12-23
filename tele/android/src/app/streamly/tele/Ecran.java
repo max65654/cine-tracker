@@ -54,6 +54,7 @@ public class Ecran extends Activity {
   private void ouvre() {
     page = new WebView(this);
     page.setBackgroundColor(Color.TRANSPARENT);
+    page.setVerticalScrollBarEnabled(false); page.setHorizontalScrollBarEnabled(false);
     WebSettings s = page.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
