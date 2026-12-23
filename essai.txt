@@ -1,0 +1,69 @@
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+14
+Physical size: 1920x1080
+Physical density: 320
+    versionName=113.0.5672.136
+    versionName=113.0.5672.136
+Performing Streamed Install
+Success
+rangée des applis télé : app.streamly.tele/.Ecran
+Status: ok
+TotalTime: 600
+photo 1-depart : 195749 octets
+devant :     topResumedActivity=ActivityRecord{946fde8 u0 app.streamly.tele/.Ecran t6}
+12-23 07:07:36.809   504  1169 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.streamly.tele/.Ecran} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-23 07:07:36.824   504   552 I ActivityManager: Start proc 4258:app.streamly.tele/u0a122 for next-top-activity {app.streamly.tele/app.streamly.tele.Ecran}
+12-23 07:07:36.980   504   552 I ActivityManager: Start proc 4285:com.google.android.webview:webview_service/u0a92 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-23 07:07:37.018   504  2911 I ActivityManager: Start proc 4289:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {app.streamly.tele/org.chromium.content.app.SandboxedProcessService0:0}
+12-23 07:07:37.087   504   552 I ActivityManager: Start proc 4346:com.google.android.webview:webview_apk/u0a92 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-23 07:07:37.413   504   540 I ActivityTaskManager: Displayed app.streamly.tele/.Ecran for user 0: +600ms
+12-23 07:07:47.568   504   604 D ActivityManager: freezing 4346 com.google.android.webview:webview_apk
+12-23 07:07:47.568   504   604 D ActivityManager: freezing 4285 com.google.android.webview:webview_service
+photo 2-ouverte : 1558470 octets
+           TOTAL PSS:    95123            TOTAL RSS:   234268      TOTAL SWAP (KB):        0
+photo 3-bas : 1534316 octets
+photo 4-ok : 944040 octets
+clavier : mInputShown=true
+photo 5-ecrit : 931175 octets
+clavier après Retour : mInputShown=false
+inspection : webview_devtools_remote_4258
+9333
+pages : page https://max65654.github.io/cine-tracker/ | service_worker https://max65654.github.io/cine-tracker/sw.js
+navigateur : Mozilla/5.0 (Linux; Android 14; AOSP TV on x86 Build/UTT1.240131.001.F1; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36 StreamlyTV/1
+au départ : {"tele":true,"choisi":"INPUT#acl-mail « E-mail »","actif":"INPUT#acl-mail « E-mail »","connexion":true,"ecran":"1280x720 ×2","html":"lite44 is-android v31-low look36 look37 look38 fxc38 amb38 prem38 look39 look40 look41 look43 look45 look49 look50 nf22-"}
+décodage : ["H264 1080 true","H265 4K false","AV1 4K true"]
+mesure : {"images":11,"pire":133}
+--- messages de la page
+12-23 07:08:08.790  4258  4258 I chromium: [INFO:CONSOLE(17652)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: https://max65654.github.io/cine-tracker/ (17652)
+12-23 07:08:08.955  4258  4258 I chromium: [INFO:CONSOLE(17652)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: https://max65654.github.io/cine-tracker/ (17652)
+12-23 07:08:08.955  4258  4258 I chromium: [INFO:CONSOLE(17652)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: https://max65654.github.io/cine-tracker/ (17652)
+12-23 07:08:10.233  4258  4258 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.youtube.com%2F%40ADNanime' from origin 'https://max65654.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CO
+12-23 07:08:10.233  4258  4258 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.youtube.com%2F%40disneyfr' from origin 'https://max65654.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CO
+12-23 07:08:10.233  4258  4258 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.youtube.com%2F%40PrimeVideoFR' from origin 'https://max65654.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource wit
+12-23 07:08:10.233  4258  4258 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.youtube.com%2F%40HBOMaxFR' from origin 'https://max65654.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with CO
+12-23 07:08:10.233  4258  4258 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.youtube.com%2F%40paramountplus' from origin 'https://max65654.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource wi
+12-23 07:08:10.233  4258  4258 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.youtube.com%2Ffeeds%2Fvideos.xml%3Fchannel_id%3DUCroNr00O68n25IqSNapMK8w%26_%3D29966827' from origin 'https://max65654.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set
+12-23 07:08:10.459  4258  4258 I chromium: [INFO:CONSOLE(17652)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: https://max65654.github.io/cine-tracker/ (17652)
+12-23 07:08:10.459  4258  4258 I chromium: [INFO:CONSOLE(17652)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: https://max65654.github.io/cine-tracker/ (17652)
+12-23 07:08:11.784  4258  4258 I chromium: [INFO:CONSOLE(1)] "Failed to create WebGPU Context Provider", source:  (1)
+12-23 07:08:12.282  4258  4258 I chromium: [INFO:CONSOLE(1)] "Failed to create WebGPU Context Provider", source:  (1)
+12-23 07:08:12.690  4258  4258 I chromium: [INFO:CONSOLE(1)] "Failed to create WebGPU Context Provider", source:  (1)
+12-23 07:08:17.414  4258  4258 I chromium: [INFO:CONSOLE(17652)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: https://max65654.github.io/cine-tracker/ (17652)
+12-23 07:08:17.414  4258  4258 I chromium: [INFO:CONSOLE(17652)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: https://max65654.github.io/cine-tracker/ (17652)
+12-23 07:08:19.884  4258  4258 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.youtube.com%2Ffeeds%2Fvideos.xml%3Fchannel_id%3DUCBSs9x2KzSLhyyA9IKyt4YA%26_%3D29966828' from origin 'https://max65654.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set
+12-23 07:08:22.695  4258  4258 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.youtube.com%2F%40DisneyPlusFR' from origin 'https://max65654.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource wit
+12-23 07:08:22.695  4258  4258 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.youtube.com%2F%40StreamOnMax' from origin 'https://max65654.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with
+12-23 07:08:22.695  4258  4258 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.youtube.com%2F%40CrunchyrollFR' from origin 'https://max65654.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource wi
+12-23 07:08:22.695  4258  4258 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.youtube.com%2F%40disneyplus' from origin 'https://max65654.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with 
+12-23 07:08:22.695  4258  4258 I chromium: [INFO:CONSOLE(0)] "Access to fetch at 'https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.youtube.com%2F%40matteosapin' from origin 'https://max65654.github.io' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. If an opaque response serves your needs, set the request's mode to 'no-cors' to fetch the resource with
+12-23 07:08:24.394  4258  4258 I chromium: [INFO:CONSOLE(17652)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: https://max65654.github.io/cine-tracker/ (17652)
+12-23 07:08:24.395  4258  4258 I chromium: [INFO:CONSOLE(17652)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: https://max65654.github.io/cine-tracker/ (17652)
+12-23 07:08:31.428  4258  4258 I chromium: [INFO:CONSOLE(17652)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: https://max65654.github.io/cine-tracker/ (17652)
+12-23 07:08:31.428  4258  4258 I chromium: [INFO:CONSOLE(17652)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: https://max65654.github.io/cine-tracker/ (17652)
+12-23 07:08:38.445  4258  4258 I chromium: [INFO:CONSOLE(17652)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: https://max65654.github.io/cine-tracker/ (17652)
+12-23 07:08:38.445  4258  4258 I chromium: [INFO:CONSOLE(17652)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: https://max65654.github.io/cine-tracker/ (17652)
+12-23 07:08:45.519  4258  4258 I chromium: [INFO:CONSOLE(17652)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: https://max65654.github.io/cine-tracker/ (17652)
+12-23 07:08:45.519  4258  4258 I chromium: [INFO:CONSOLE(17652)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: https://max65654.github.io/cine-tracker/ (17652)
+photo 6-quittee : 1605690 octets
+après Retour :     topResumedActivity=ActivityRecord{946fde8 u0 app.streamly.tele/.Ecran t6}
