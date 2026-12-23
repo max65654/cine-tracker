@@ -10,19 +10,19 @@
   "lang": "fr",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "streamly-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "streamly-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-maskable.png",
+      "src": "streamly-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -45,7 +45,7 @@
       "url": "./?v=foryou",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "streamly-192.png",
           "sizes": "192x192"
         }
       ]
@@ -55,7 +55,7 @@
       "url": "./?v=feed",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "streamly-192.png",
           "sizes": "192x192"
         }
       ]
@@ -65,7 +65,7 @@
       "url": "./?v=fun",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "streamly-192.png",
           "sizes": "192x192"
         }
       ]
@@ -76,7 +76,7 @@
       "url": "./?v=planning",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "streamly-192.png",
           "sizes": "192x192"
         }
       ]

@@ -471,7 +471,7 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
 
   const ms = new MS(), url = URL.createObjectURL(ms), codecV = await f.video.codec;
   let vivant = true, tour = 0, sb = null, courant = null, suite = null, vuT = depart, chaine = Promise.resolve(), debit = av && f.duree ? av.taille / f.duree : 1e6, sk = 0;
-  let coupe = /^(avc|hevc)$/.test(codecV), porte = false, retenu = [], poids = 0, palier = 0, arrets = [], vuV = 0, cible = depart, enCours = false, bout = false, cles = [];
+  let coupe = /^(avc|hevc)$/.test(codecV), porte = false, hate = false, retenu = [], poids = 0, palier = 0, arrets = [], vuV = 0, cible = depart, enCours = false, bout = false, cles = [];
   if (window.ManagedMediaSource) el.disableRemotePlayback = true;
   el.src = url;
   await avecDelai(new Promise(ok => ms.addEventListener('sourceopen', ok, { once: true })), 8000);
@@ -493,9 +493,9 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
   /* 🚪 la porte : au départ, après un saut ou une panne d'avance, le film ne repart qu'avec de quoi tenir (au lieu de repartir et de se recouper tout de suite).
      Plus la connexion est juste par rapport à ce que pèse la minute qui vient, plus on en prend ; et davantage à chaque arrêt */
   const local = t => (suite && suite.octets(t, 60)) || debit;
-  const seuil = () => { const v = av ? av.vite() || vite : 0, d = local(Math.max(el.currentTime, cible)), r = v ? v / (d * 1.05 * (el.playbackRate || 1)) : 1.5; return !av ? .4 : Math.min(Math.max(r >= 4 ? .7 : r >= 2 ? 1.2 : r >= 1.3 ? 2.2 : r >= 1.05 ? 4.5 : 14, palier), 70e6 / d); };
+  const seuil = () => { const v = av ? av.vite() || vite : 0, d = local(Math.max(el.currentTime, cible)), r = v ? v / (d * 1.05 * (el.playbackRate || 1)) : 1.5; return !av ? .4 : hate ? 1 : Math.min(Math.max(r >= 4 ? .7 : r >= 2 ? 1.2 : r >= 1.3 ? 2.2 : r >= 1.05 ? 4.5 : 14, palier), 70e6 / d); };
   const devant = () => vuV - Math.max(el.currentTime, cible);
-  const ouvre = n => { if (!porte) return; porte = false; const L = retenu; retenu = []; poids = 0; for (const d of L) chaine = chaine.then(() => ajoute(d, n)); chaine.catch(() => { }); };
+  const ouvre = n => { if (!porte) return; porte = hate = false; const L = retenu; retenu = []; poids = 0; for (const d of L) chaine = chaine.then(() => ajoute(d, n)); chaine.catch(() => { }); };
   const envoie = (d, n) => { if (porte) { retenu.push(d); poids += d.byteLength; return; } return chaine = chaine.then(() => ajoute(d, n)); };
 
   /* lit le film à partir de t et l'envoie au lecteur, avec assez d'avance pour encaisser une Wi-Fi faible. loin : le film n'était pas par là */
@@ -616,6 +616,8 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
   lance(depart, !exact);
   return {
     langue, film: f, cle: (x, y) => cles.find(k => k >= x && k <= y), frein(n) { if (av) { av.frein = n === 2 ? 1 : n ? Math.max(8 * MO, 20 * debit) : 0; av.annonce(); } },
+    /* le film d'avant arrive au bout de son avance : celui-ci part avec ce qu'il a, dès une seconde */
+    presse() { hate = true; if (devant() >= 1) ouvre(tour); },
     etat() { const v = av ? av.vite() : 0; return { sur: v > 0 && (av.fen > 2200 || debit > 1.5 * v || debit < .5 * v), attend: porte, part: porte ? Math.max(0, Math.min(.99, devant() / seuil())) : 1, vite: v, debit, avance: avance(), reserve: av ? Math.max(0, av.pos - av.lu) / debit : 0, dernier: av ? av.dernier : Date.now(), arrets: arrets.length, avec: !!av, faim: av && av.pos < av.taille && !av.plein() ? Date.now() - av.dernier : 0 }; },
     fin() { if (!vivant) return; vivant = false; tour++; clearTimeout(sk); if (suite) suite.ferme(); if (reveil) reveil(); el.removeEventListener('timeupdate', vu); el.removeEventListener('seeking', cherche); el.removeEventListener('waiting', manque); if (courant) courant.cancel().catch(() => { }); URL.revokeObjectURL(url); fermer(f); }
   };
