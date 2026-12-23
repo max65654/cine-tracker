@@ -162,7 +162,7 @@ const limite = ms => typeof AbortSignal !== 'undefined' && AbortSignal.timeout ?
 export async function monter(hote, B) {
   const rc = await fetch(new URL('style.css' + new URL(import.meta.url).search, new URL('.', import.meta.url)), limite(20e3)); if (!rc.ok) throw new Error('style');
   const css = await rc.text(), S = hote.shadowRoot || hote.attachShadow({ mode: 'open' }), moi = () => { try { return B.nom() || ''; } catch { return ''; } };
-  if (!document.getElementById('nocta-fonts')) { const l = document.createElement('link'); l.id = 'nocta-fonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Archivo+Black&family=Bebas+Neue&family=Anton&display=swap'; document.head.appendChild(l); }
+  if (!document.querySelector('#nocta-fonts,link[href*="family=Figtree"]')) { const l = document.createElement('link'); l.id = 'nocta-fonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Archivo+Black&family=Bebas+Neue&family=Anton&display=swap'; document.head.appendChild(l); }
   /* la barre du haut : l'essentiel dedans, le reste dans « Plus » (demandé le 22/12/2026) ; en petit écran, Jeux et Sagas passent aussi dans « Plus » */
   const BARRE = [['accueil', 'Accueil'], ['series', 'Séries'], ['films', 'Films'], ['jeux', 'Jeux'], ['sagas', 'Sagas']], SERRE = [['jeux', 'Jeux', 'manette'], ['sagas', 'Sagas', 'pile']],
     PLUS = [['making', 'Making of', 'making'], ['ceremonies', 'Cérémonies', 'coupe'], ['ma-liste', 'Ma liste', 'check'], ['classements', 'Les tops', 'podium'], ['mestops', 'Mes tops', 'coupe'], ['hors-ligne', 'Téléchargements', 'dl'], ['nouveautes', 'Nouveautés', 'eclat'], ['animation', 'Animation', 'palette'], ['langues', 'Langues', 'globe']];
@@ -471,19 +471,25 @@ export async function monter(hote, B) {
   async function suite(id) {
     const r = R.get(id), z = tour; if (!r || r.occupe || r.fin) return; r.occupe = true; r.n++;
     let a; try { a = await r.source(r.n); } catch { a = null; }
-    r.occupe = false; if (z !== tour && !r.o.reste) return;
-    const tr = $(`[data-r="${id}"]`), sec = tr && tr.closest('.row'); if (!tr) return;
-    if (!a) { r.n--; if (!r.L.length) sec.hidden = true; return; }
+    const peu = !dosR && !hote.hasAttribute('data-tele'); if (a && a.L.length && peu) await chacunSonTour();
+    if (z !== tour && !r.o.reste) { r.occupe = false; return; }
+    const tr = $(`[data-r="${id}"]`), sec = tr && tr.closest('.row'); if (!tr) { r.occupe = false; return; }
+    if (!a) { r.occupe = false; r.n--; if (!r.L.length) sec.hidden = true; return; }
     const vu = new Set(r.L.map(t => t.id)), neuf = a.L.filter(t => !vu.has(t.id) && vu.add(t.id)); r.fin = a.fin || r.n > 25;
     if (r.n === 1) tr.innerHTML = '';
-    const f = r.o.f || (r.o.t === 'P' ? carteP : r.o.t === 'T' ? carteT : carteL); tr.insertAdjacentHTML('beforeend', neuf.map((t, i) => f(t, r.L.length + i)).join('')); r.L.push(...neuf);
+    const f = r.o.f || (r.o.t === 'P' ? carteP : r.o.t === 'T' ? carteT : carteL); const pose = L => { tr.insertAdjacentHTML('beforeend', L.map((t, i) => f(t, r.L.length + i)).join('')); r.L.push(...L); };
+    if (peu && neuf.length > 11) { pose(neuf.slice(0, 8)); flèches(tr.closest('.rail')); await chacunSonTour(); await chacunSonTour(); if (!tr.isConnected) { r.occupe = false; return; } pose(neuf.slice(8)); } else pose(neuf);
+    r.occupe = false;
     if (r.n === 1 && r.o.vu) r.o.vu(r.L, tr); if (r.n === 1) sec.hidden = r.L.length < (r.o.min || 3) && r.fin; if (!r.fin && r.L.length < 12) return suite(id); flèches(tr.closest('.rail'));
   }
-  const flèches = r => { const t = $('.track', r); $('.nv.l', r).disabled = t.scrollLeft < 5; $('.nv.r', r).disabled = t.scrollLeft + t.clientWidth >= t.scrollWidth - 5; };
+  const litF = t => [t.closest('.rail'), t.scrollLeft < 5, t.scrollLeft + t.clientWidth >= t.scrollWidth - 5], ecritF = ([r, g, d]) => { if (!r) return; const a = $('.nv.l', r), b = $('.nv.r', r); if (a && a.disabled !== g) a.disabled = g; if (b && b.disabled !== d) b.disabled = d; };
+  const guetF = new ResizeObserver(E => E.map(e => litF(e.target)).forEach(ecritF)), flèches = r => { const t = $('.track', r); if (t) { guetF.unobserve(t); guetF.observe(t); } };
+  /* les rangées se posent l'une après l'autre, un petit paquet par image : huit d'un coup figeaient l'écran un tiers de seconde */
+  let file = Promise.resolve(); const chacunSonTour = () => (file = file.then(() => new Promise(ok => { const c = setTimeout(ok, 150); requestAnimationFrame(() => { clearTimeout(c); ok(); }); })));
   const guet = new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { guet.unobserve(e.target); e.target.classList.add('vient'); const t = $('.track[data-r]', e.target); if (t) suite(t.dataset.r); } }), { root: hote, rootMargin: '1600px 0px' });
   function anime(r) {
     $$('.row', r).forEach(s => guet.observe(s)); $$('.h3d,.b3', r).forEach(s => vois3.observe(s));
-    $$('.rail', r).forEach(x => { const t = $('.track', x); t.addEventListener('scroll', () => { flèches(x); if (t.dataset.r && t.scrollLeft + t.clientWidth * 2 > t.scrollWidth) suite(t.dataset.r); }, { passive: true }); flèches(x);
+    $$('.rail', r).forEach(x => { const t = $('.track', x); t.addEventListener('scroll', () => { ecritF(litF(t)); if (t.dataset.r && t.scrollLeft + t.clientWidth * 2 > t.scrollWidth) suite(t.dataset.r); }, { passive: true }); flèches(x);
       $('.nv.l', x).onclick = () => t.scrollBy({ left: -t.clientWidth * .9, behavior: 'smooth' }); $('.nv.r', x).onclick = () => t.scrollBy({ left: t.clientWidth * .9, behavior: 'smooth' }); });
     const g = $('.grid[data-r]', r); if (g) { suiteGrille(g); const s = document.createElement('div'); s.className = 'bas'; g.after(s); new IntersectionObserver(E => { if (E[0].isIntersecting) suiteGrille(g); }, { root: hote, rootMargin: '900px 0px' }).observe(s); }
   }
@@ -896,6 +902,7 @@ export async function monter(hote, B) {
     return haut + bandeauVide + topR(`Top 10 des ${tv ? 'séries' : 'films'} en France aujourd’hui`, mt, 'tout', LT) + rangee('On pense que vous allez adorer…', page(`${mt}/popular`, {}, mt), { tout: 1 }) + (tv ? '' : rangee(`Films de ${AN4}`, films4, { min: 1, k: 'an4', tout: 1 })) + rangee('Ma liste', listeImg(mt), { min: 1 }) + rangee('Les mieux notés', page(`${mt}/top_rated`, {}, mt), { t: 'P', tout: 1 }) + rangeesG(mt);
   }
   function montre(o = {}) {
+    if (window.CineLettres) window.CineLettres.note($('#view'), 'n ' + ou);   /* les tailles de lettres de cette page seront prêtes d'avance la prochaine fois */
     tour++; clearInterval(hero.timer); cacheHover(); fermeMenus(); R.clear(); cartes = [];
     const y = hote.scrollTop, k = ou.split(':'); let h;
     if (k[0] === 'tout') { const t = tout; h = t ? tete(t.nom) + grille(t.source) : P.accueil(); }
@@ -1141,7 +1148,7 @@ export async function monter(hote, B) {
   /* pas de résumé en français : l'anglais ou la langue d'origine, traduit une fois pour toutes */
   async function resumeDe(t) { const g = await TX.get('syn|' + t.id); if (g && g.s) return t.syn = g.s; for (const l of ['en-US', t.vo]) { if (!l || l === 'fr') continue; const j = await api(`${t.mt}/${t.tid}`, { language: l }).catch(() => null), o = j && j.overview; if (o) { const s = (await trad([o], t.vo))[0]; if (s) TX.set('syn|' + t.id, { s }); return s || autreL(o) ? s : o; } } return ''; }
   function ouvre(id) {
-    const t = T.get(id); if (!t) return; cacheHover(); fermeMenus(); clearTimeout(baT); mT = t; modal.innerHTML = fiche(t); modal.hidden = false; modal.scrollTop = 0; $('.x', modal).focus({ preventScroll: true });
+    const t = T.get(id); if (!t) return; cacheHover(); fermeMenus(); clearTimeout(baT); mT = t; modal.innerHTML = fiche(t); modal.hidden = false; modal.scrollTop = 0; if (window.CineLettres) window.CineLettres.note(modal, 'fiche ' + t.mt); $('.x', modal).focus({ preventScroll: true });
     if (!t.bientot) Promise.resolve(B.sources(carteDe(t))).then(q => { if (!q) return; t.q = q.q; vfNote(t, q); if (mT === t && $('#mvf')) $('#mvf').innerHTML = dVF(t); const e = $('#mq'); if (mT === t && e && q.q) { e.textContent = q.q; e.hidden = false; e.title = q.n + (q.n > 1 ? ' sources prêtes' : ' source prête'); } }).catch(() => { });
     const suite = () => { bandeAnnonce(t); sagaDe(t); vientSim(t); poseLogo(t, modal); prep3('pouce2', 'coche'); if (t.mt === 'tv' && $('#epsec')) episodes(t, saisonDe(t)); else distrib(t, 0); if (!t.syn) resumeDe(t).then(s => { const e = $('#msyn'); if (mT === t && e) e.innerHTML = s ? plusT(s, 420) : 'Pas encore de résumé.'; }); };
     if (t.acteurs) suite(); else details(t).then(() => { if (mT === t) { modal.innerHTML = fiche(t); suite(); } }).catch(() => { const s = $('.mb .spin', modal); if (s) s.outerHTML = '<p class="empty">📶 Le reste de la fiche ne charge pas, réessaie dans un instant.</p>'; });
@@ -1377,5 +1384,5 @@ export async function monter(hote, B) {
       async fondDe(d) { const [k, id] = String(d.va || '').split(':'), u = k === 'univ' && UNIVERS.find(x => x.id === id), f = u ? sourceU(u.r[0]) : d.plat ? decouvre('tv', { with_watch_providers: d.plat, watch_region: 'FR', 'vote_count.gte': 50 }) : null; if (k === 'saga') { const s = await uneSaga(id).catch(() => null); return s && s.f ? s.f : ''; } const L = f ? (await f(1)).L : [], t = L.filter(t => t.dos).sort((x, y) => (y.votes || 0) - (x.votes || 0))[0]; return t ? t.dos : ''; },
       cherche(w) { w = w.trim(); if (ou !== 'recherche') retiens(); q = qi.value = w; ou = 'recherche'; dosR = false; montre(); } }
   };
-  function anime2(s) { $$('.rail', s).forEach(x => { const t = $('.track', x); t.addEventListener('scroll', () => flèches(x), { passive: true }); flèches(x); $('.nv.l', x).onclick = () => t.scrollBy({ left: -t.clientWidth * .9, behavior: 'smooth' }); $('.nv.r', x).onclick = () => t.scrollBy({ left: t.clientWidth * .9, behavior: 'smooth' }); }); }
+  function anime2(s) { $$('.rail', s).forEach(x => { const t = $('.track', x); t.addEventListener('scroll', () => ecritF(litF(t)), { passive: true }); flèches(x); $('.nv.l', x).onclick = () => t.scrollBy({ left: -t.clientWidth * .9, behavior: 'smooth' }); $('.nv.r', x).onclick = () => t.scrollBy({ left: t.clientWidth * .9, behavior: 'smooth' }); }); }
 }
