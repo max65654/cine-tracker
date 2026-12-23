@@ -19,7 +19,7 @@ const I = {
   eclat: svg('M11 3l2.100 5.900L19 11l-5.900 2.100L11 19l-2.100-5.900L3 11l5.900-2.100zM19 15l1 2.500 2.500 1-2.500 1L19 22l-1-2.500-2.500-1 2.500-1z'), palette: svg('M12 3a9 9 0 0 0 0 18c1.100 0 1.800-.8 1.800-1.800 0-.5-.2-.9-.5-1.200a1.700 1.700 0 0 1 1.300-2.800H17a4.500 4.500 0 0 0 4.500-4.500C21.500 6.300 17.200 3 12 3zM6.500 12a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm3-4a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm5 0a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm3 4a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3z'),
   globe: svg('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.900 6H16a15.700 15.700 0 0 0-1.400-3.600A8 8 0 0 1 18.900 8zM12 4c.8 1.200 1.500 2.500 1.900 4h-3.800c.4-1.500 1.100-2.800 1.900-4zM4.300 14a8 8 0 0 1 0-4h3.400a17 17 0 0 0 0 4zm.8 2H8c.3 1.300.8 2.500 1.400 3.600A8 8 0 0 1 5.100 16zM8 8H5.100a8 8 0 0 1 4.300-3.600C8.800 5.500 8.300 6.700 8 8zm4 12c-.8-1.200-1.500-2.500-1.900-4h3.800c-.4 1.500-1.100 2.800-1.900 4zm2.300-6H9.700a15 15 0 0 1 0-4h4.600a15 15 0 0 1 0 4zm.3 5.600c.6-1.100 1.100-2.300 1.400-3.600h2.900a8 8 0 0 1-4.300 3.600zM16.300 14a17 17 0 0 0 0-4h3.400a8 8 0 0 1 0 4z'),
   manette: svg('M7.500 6h9a5.500 5.500 0 0 1 5.400 4.600l.9 5.600a2.700 2.700 0 0 1-4.700 2.200L15.700 16H8.300l-2.400 2.400a2.700 2.700 0 0 1-4.700-2.200l.9-5.600A5.500 5.500 0 0 1 7.500 6zM7 8.500V10H5.500v1.500H7V13h1.500v-1.500H10V10H8.500V8.500zm8.500 3.500a1.200 1.200 0 1 0 0-2.400 1.200 1.200 0 0 0 0 2.400zm2.500 1.800a1.200 1.200 0 1 0 0-2.400 1.200 1.200 0 0 0 0 2.400z'), pile: svg('M12 3l10 5-10 5L2 8zm-7.700 8.200L12 15l7.700-3.800L22 12.300l-10 5-10-5zm0 4L12 19l7.700-3.800L22 16.300l-10 5-10-5z'),
-  envoi: svg('M2 21l21-9L2 3v7l15 2-15 2z'),
+  envoi: svg('M2 21l21-9L2 3v7l15 2-15 2z'), tele: svg('M21 4H3a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7v2H7v2h10v-2h-3v-2h7a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 13H3V6h18z'),
   loupe: svg('M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z'),
   reglage: svg('M19.140 12.940c.040-.300.060-.610.060-.940 0-.320-.020-.640-.070-.940l2.030-1.580a.490.490 0 0 0 .120-.610l-1.920-3.320a.490.490 0 0 0-.590-.220l-2.390.960c-.500-.380-1.030-.700-1.620-.940l-.360-2.540a.480.480 0 0 0-.480-.410h-3.840a.470.470 0 0 0-.470.410l-.360 2.540c-.590.240-1.130.570-1.620.940l-2.390-.960a.480.480 0 0 0-.590.220L2.740 8.870a.470.470 0 0 0 .120.610l2.030 1.580c-.050.300-.090.630-.090.940s.020.640.070.940l-2.030 1.580a.490.490 0 0 0-.120.610l1.920 3.320c.120.220.370.290.590.220l2.390-.960c.500.380 1.030.700 1.620.940l.360 2.540c.050.240.240.410.480.410h3.840c.240 0 .440-.170.470-.410l.360-2.540c.590-.240 1.130-.560 1.620-.940l2.390.960c.220.080.470 0 .590-.220l1.920-3.320a.470.470 0 0 0-.120-.610l-2.010-1.580zM12 15.600a3.600 3.600 0 1 1 0-7.200 3.600 3.600 0 0 1 0 7.200z'),
   crayon: svg('M3 17.2V21h3.8L17.8 10 14 6.2 3 17.2zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8L19 8.8 20.7 7z'),
@@ -505,7 +505,7 @@ export async function monter(hote, B) {
   const nomH = (t, tag = 'h2') => t.logo ? `<span class="lgw"><img class="lg" src="${IMG}w500${t.logo}" alt="${esc(t.n)}"></span>` : `<${tag} class="lt caps" style="font-family:Anton,Impact,sans-serif">${esc(t.n)}</${tag}>`;
   /* la bannière : des titres qui te ressemblent, jamais déjà dans ta collection, jamais sans VF ni encore au cinéma ; ceux déjà montrés laissent la place aux autres */
   async function bandeau(source, combien = 5) {
-    const z = tour; let L; try {
+    if (hote.dataset.tele) return; const z = tour; let L; try {   /* à la télé, le panneau du haut montre le titre choisi */
       const bon = t => t.dos && t.syn && !t.bientot && !auCine(t) && ![0, 2].includes(vfC(t)) && !B.dansListe(t.id), dj = LS.get('vuH', []);
       let A = (await source(1)).L.filter(bon).slice(0, 16); if (A.length < 3) A = A.concat((await page('trending/all/week', {})(1)).L.filter(t => bon(t) && !A.includes(t)));
       L = A.sort((a, b) => dj.includes(a.id) - dj.includes(b.id)).slice(0, combien); LS.set('vuH', [...new Set([...L.map(t => t.id), ...dj])].slice(0, 11)); await Promise.all(L.map(t => details(t).catch(() => { })));
@@ -863,7 +863,7 @@ export async function monter(hote, B) {
     'hors-ligne': () => { const L = B.gardes(); return tete2('Mes téléchargements', 'telechargements') + `<div id="dkb">${barreD()}</div>` + (L.length ? `<div class="grid" data-row="garde">${L.map(carteG).join('')}</div>` : `<p class="empty">Rien pour l’instant. Ouvre un film ou une série, puis appuie sur <b>${I.dl} Télécharger</b>.</p>`); },
     langues: () => { const o = (L, v) => L.map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join(''); return `<div class="phead p3d">${im3('langues')}<h1>${mot3('Explorer par langue', 'langues')}</h1><label class="meta">Sélectionne tes préférences <select class="sel" id="lmt">${o([['tv', 'Séries'], ['movie', 'Films']], langue.mt)}</select></label><select class="sel" id="ll" aria-label="Langue">${o(Object.entries(LANGUES), langue.l)}</select><label class="meta">Trier par <select class="sel" id="lt">${o([['popularity.desc', 'Suggestions pour vous'], ['vote_average.desc', 'Les mieux notés'], [langue.mt === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc', 'Année de sortie']], langue.tri)}</select></label></div>` + grille(decouvre(langue.mt, { with_original_language: langue.l, sort_by: langue.tri, 'vote_count.gte': langue.tri === 'vote_average.desc' ? 200 : 10, [langue.mt === 'tv' ? 'first_air_date.lte' : 'primary_release_date.lte']: jour() })); },
     recherche() {
-      if (!q) return '<p class="empty" style="padding-top:30px">Tape un titre, un genre ou le nom d’une personne.</p>';
+      if (!q) return hote.dataset.tele ? '<h2 class="gh" style="margin-top:0">Ce que tout le monde regarde</h2>' + grille(page('trending/all/week', {})) : '<p class="empty" style="padding-top:30px">Tape un titre, un genre ou le nom d’une personne.</p>';
       const dit = q, qzq = sansQ(q) !== q.replace(/\s+/g, ' ').trim(); if (qzq && sansQ(q).length < 2) return `<section class="qzs1"><h2>Les quiz</h2><div class="grid" id="qzr"></div></section>` + (litQ().then(L => { const e = $('#qzr'); if (e) e.innerHTML = L.map(carteQz).join(''); }).catch(() => 0), '');
       return cherche1(qzq ? sansQ(q) : q, qzq, dit);
     }
@@ -919,12 +919,14 @@ export async function monter(hote, B) {
   /* le chemin parcouru : Retour ramène à la page d'avant, au même endroit, avec la fiche qui était ouverte */
   let pile = [];
   const retiens = () => { pile.push({ ou, q, tout, g: { ...genre }, y: hote.scrollTop, f: !modal.hidden && mT ? mT.id : '' }); if (pile.length > 30) pile.shift(); };
-  function va(k, muet) {
+  function va(k, muet, dos) {
+    dosR = !!dos;
     if (k === 'mestops') { if (window.CineTops) window.CineTops.ouvre(); return; }   /* 🏆 par-dessus Streamly : classer, ou soirée en direct */
     if (k === 'accueil') pile = []; else if (!muet) retiens();
     if (!modal.hidden) ferme(); if (k !== 'recherche') { avant = k; if (qi.value) { qi.value = ''; q = ''; } } ou = k; montre();
   }
-  function revient() { const p = pile.pop(); if (!modal.hidden) ferme(); if (!p) return va('accueil'); ({ ou, q, tout } = p); Object.assign(genre, p.g); qi.value = ou === 'recherche' ? q : ''; if (ou !== 'recherche') avant = ou; montre(); hote.scrollTop = p.y; if (p.f) ouvre(p.f); }
+  let dosR = false;
+  function revient() { dosR = true; const p = pile.pop(); if (!modal.hidden) ferme(); if (!p) return va('accueil', 0, 1); ({ ou, q, tout } = p); Object.assign(genre, p.g); qi.value = ou === 'recherche' ? q : ''; if (ou !== 'recherche') avant = ou; montre(); hote.scrollTop = p.y; if (p.f) ouvre(p.f); }
 
   const lien = (k, n) => `<button class="ln" data-va="${esc(k)}">${esc(n)}</button>`;
   const dVF = t => { const v = t.bientot ? -1 : vfC(t); return v === 1 ? `<span class="vf">${t.vo === 'fr' ? 'Français' : 'VF'}</span>` : v === 0 ? (VF[t.id] || [])[3] ? '<span class="vf st" title="Pas de version française, mais des sous-titres français">Sous-titré (pas de VF)</span>' : '<span class="vf non">Pas de version française</span>' : v === 2 || auCine(t) ? '<span class="vf non">Encore au cinéma</span>' : ''; };
@@ -1162,7 +1164,7 @@ export async function monter(hote, B) {
   }
   $('#bell').onclick = () => menu('#bellmenu', e => { ntR = 0; e.scrollTop = 0; dessCl(e); const N = B.notifs(); if (N) setTimeout(() => N.vues(), 900); });
   if (B.notifs()) B.notifs().ecoute(majCl); majCl();
-  $('#me').onclick = () => menu('#memenu', e => { const P = B.profs(); e.innerHTML = P.filter(p => !p.on).map(p => `<button class="it" data-prof="${p.id}">${ava(p)} ${esc(p.n)}</button>`).join('') + `<button class="it" data-gerer>${I.crayon} Gérer les profils</button><hr>` + `<button class="it" data-go="hors-ligne">${I.dl} Mes téléchargements</button><button class="it" data-go="ma-liste">${I.check} Ma liste</button><button class="it" data-avis="link">🟣 ${esc(B.compte() || 'Relier mon compte Stremio')}</button><hr><button class="it" data-quit>${I.close} Retour à ma collection</button>`; });
+  $('#me').onclick = () => menu('#memenu', e => { const P = B.profs(); e.innerHTML = P.filter(p => !p.on).map(p => `<button class="it" data-prof="${p.id}">${ava(p)} ${esc(p.n)}</button>`).join('') + `<button class="it" data-gerer>${I.crayon} Gérer les profils</button><hr>` + `<button class="it" data-go="hors-ligne">${I.dl} Mes téléchargements</button><button class="it" data-go="ma-liste">${I.check} Ma liste</button><button class="it" data-avis="link">🟣 ${esc(B.compte() || 'Relier mon compte Stremio')}</button><hr>${B.tele ? `<button class="it" data-tele>${I.tele} ${hote.dataset.tele ? 'Quitter le mode télé' : 'Mode télé'}</button>` : ''}<button class="it" data-quit>${I.close} Retour à ma collection</button>`; });
   $('#quit').onclick = () => B.quitter();
   /* ---------- recherche ---------- */
   let qT = 0;
@@ -1312,7 +1314,7 @@ export async function monter(hote, B) {
     if ((x = c('[data-genre]'))) { genre[ou === 'series' ? 'tv' : 'movie'] = x.dataset.genre; return montre(); }
     if ((x = c('[data-q]'))) { qi.value = q = x.dataset.q; ou = 'recherche'; return montre(); }
     if (c('[data-encore]')) return montre();
-    if (c('[data-quit]')) return B.quitter();
+    if (c('[data-quit]')) return B.quitter(); if (c('[data-tele]')) { fermeMenus(); return B.tele(); }
     if ((x = c('[data-avis]'))) { const a = x.dataset.avis; fermeMenus(); return a === 'link' ? B.lier() : a === 'off' ? va('hors-ligne') : B.rafraichir(); }
     if ((x = c('[data-go]'))) return va(x.dataset.go);
     if ((x = c('[data-dk]'))) return B.disqueFait(x.dataset.dk);
@@ -1362,7 +1364,12 @@ export async function monter(hote, B) {
     jeux() { if (ou === 'jeux') { qGarde = 1; montre({ garde: 1 }); } },
     retour() { const y = $('.yt'); if (y) { y.remove(); return true; } if (!qz.hidden) { fermeQ(); return true; } if (fermeDd()) return true; if (!chx.hidden) { fermeChoix(); return true; } if (!gate.hidden) { if (gR) { gR(); return true; } if (!B.choisi()) return false; gate.hidden = true; return true; } if (!modal.hidden) { ferme(); return true; } if (ou !== 'accueil') { revient(); return true; } return false; },
     cloche() { gate.hidden = true; if ($('#bellmenu').hidden) $('#bell').click(); }, video(k, n) { joueV('yt:' + k, { n, fr: 1 }); },
-    toast, va, choix, racine: S
+    toast, va, choix, racine: S,
+    /* 📺 ce dont l'interface télé a besoin (nocta/tele.mjs) */
+    tele: { S, hote, T, IMG, details, meta, dVF, titreK, joue, toast, cartes: () => cartes, ou: () => ou, q: () => q, cle: () => ou + '|' + (ou === 'recherche' ? q : JSON.stringify(genre)), recule: () => dosR,
+      /* une belle image pour ce qui n'est pas un titre : le premier titre connu de l'univers ou de la plateforme */
+      async fondDe(d) { const [k, id] = String(d.va || '').split(':'), u = k === 'univ' && UNIVERS.find(x => x.id === id), f = u ? sourceU(u.r[0]) : d.plat ? decouvre('tv', { with_watch_providers: d.plat, watch_region: 'FR', 'vote_count.gte': 50 }) : null; if (k === 'saga') { const s = await uneSaga(id).catch(() => null); return s && s.f ? s.f : ''; } const L = f ? (await f(1)).L : [], t = L.filter(t => t.dos).sort((x, y) => (y.votes || 0) - (x.votes || 0))[0]; return t ? t.dos : ''; },
+      cherche(w) { w = w.trim(); if (ou !== 'recherche') retiens(); q = qi.value = w; ou = 'recherche'; dosR = false; montre(); } }
   };
   function anime2(s) { $$('.rail', s).forEach(x => { const t = $('.track', x); t.addEventListener('scroll', () => flèches(x), { passive: true }); flèches(x); $('.nv.l', x).onclick = () => t.scrollBy({ left: -t.clientWidth * .9, behavior: 'smooth' }); $('.nv.r', x).onclick = () => t.scrollBy({ left: t.clientWidth * .9, behavior: 'smooth' }); }); }
 }

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="f3a310716c98">
+<meta charset="UTF-8"><meta name="ct-version" content="487289544541">
 <script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -32181,7 +32181,7 @@ var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Mon Netflix ouv
 var NF22_VK='nf22Vus|'+STR16_K;    /* films et épisodes finis, pas encore cochés dans ta collection */
 /* les titres rangés avant le 23/12/2026 portent l'ancien nom */
 function nf22Etiq(){try{items.forEach(function(i){var k=i.tags?i.tags.indexOf('▶ NOCTA'):-1;if(k>=0)i.tags[k]='▶ Streamly';});}catch(_){}}
-var NF22_V='31';                    /* à monter quand un fichier de nocta/ change */
+var NF22_V='32';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
 function nf22Is(){return !!(NF22.o&&NF22.o.style.display!=='none');}                                      /* le lecteur est-il à l'écran ? */
@@ -32244,6 +32244,7 @@ function nf22Pont(){return {cle:TMDB,
   renomme:function(n){n=String(n||'').replace(/\s+/g,' ').trim().slice(0,24);if(!n||n===nf22Nom())return;passState.name=n;svPass();try{renderHeaderAvatar();}catch(_){}},
   choisi:function(){return !!NF22.p;},prendre:function(id){nf22PSet(id);return Promise.resolve();},
   /* 📨 conseiller un titre à un pote, et ce que tes potes t'ont conseillé */
+  tele:function(){var d=document.documentElement,on=!NF22.tv;if(on&&d.requestFullscreen)d.requestFullscreen().catch(function(){});return nf22Tv(on);},
   compteEnLigne:function(){var N=window.CineSocial;return !!(N&&N.friends&&N.recommend)&&nf22P().id==='moi';},
   potes:function(k){var N=window.CineSocial,x=window.CineNfx,H={};if(!N||!N.friends||navigator.onLine===false)return Promise.reject(new Error('non'));if(!NF22.pt||Date.now()-NF22.pt.at>3e5){NF22.pt={at:Date.now(),p:N.friends()};NF22.pt.p.catch(function(){NF22.pt=null;});}
     try{(x&&x.autres?x.autres():[]).forEach(function(u){H[u.uid]=(u.tete||{}).s||'';});var a=nf22Acc();if(a&&a.uid)H[a.uid]=(a.tete||{}).s||H[a.uid]||'';}catch(_){}
@@ -33479,6 +33480,14 @@ function nf22DAct(a,b){if(a==='duo')nf22Pan('duo');else if(a==='d2i')nf22DInvite
 (function(){var st=document.createElement('style');st.textContent='#nf22-inv{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:2147483200;box-sizing:border-box;width:min(460px,calc(100vw - 24px));padding:16px;border-radius:14px;background:#1f1f1f;color:#fff;box-shadow:0 12px 40px #000c;font-family:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.4;text-align:left;animation:nf22i .3s}'
   +'#nf22-inv p{margin:0 0 12px;color:#fff}#nf22-inv div{display:flex;gap:10px}#nf22-inv div button{flex:1;min-height:46px;margin:0;padding:0 12px;border:0;border-radius:8px;background:#fff;color:#000;font:800 16px Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}#nf22-inv div button+button{background:#ffffff26;color:#fff}#nf22-inv div button:hover{opacity:.85}@keyframes nf22i{from{opacity:0;transform:translate(-50%,-14px)}}'
   +'#nf22-pl .nf22-top .nf22-du{width:auto;height:40px;margin-left:auto;padding:0 14px;border-radius:99px;background:#ffffff26;font-size:15px;font-weight:800;white-space:nowrap}#nf22-pl .nf22-top .nf22-du.on{background:#e5173f}#nf22-pl .nf22-top .nf22-du:hover{background:#ffffff40}.nf22-pan[data-k="duo"]{top:calc(78px + env(safe-area-inset-top));bottom:auto}.nf22-pan[data-k="duo"]>p{padding-bottom:10px;font-size:15px;line-height:1.45}@media(prefers-reduced-motion:reduce){#nf22-inv{animation:none}}';document.head.appendChild(st);})();
+/* ---------- 📺 la télé (demandé le 22/12/2026) : Streamly à la télécommande ----------
+   Tout est dans nocta/tele.mjs, chargé seulement sur une télé (reconnue toute seule), avec ?tele dans l'adresse, ou quand on choisit « Mode télé » dans le menu du profil. */
+var NF22_TVU=/StreamlyTV|SMART-?TV|SmartTV|Google ?TV|Android ?TV|Web0S|webOS\.TV|NetCast|HbbTV|BRAVIA|\bAFT[A-Z0-9]+|CrKey|VIDAA|MiTV|MIBOX/i;
+function nf22TvVu(){try{if(/[?&]tele\b/.test(location.search))localStorage.setItem('nocta.tele','1');var v=localStorage.getItem('nocta.tele');return v==='1'||(v!=='0'&&NF22_TVU.test(navigator.userAgent));}catch(_){return false;}}
+function nf22Tv(on){if(!on){try{localStorage.setItem('nocta.tele','0');}catch(_){}if(NF22.tv)NF22.tv.arrete();NF22.tv=null;if(document.fullscreenElement)document.exitFullscreen().catch(function(){});if(NF22.app)NF22.app.va('accueil');return Promise.resolve();}
+  try{localStorage.setItem('nocta.tele','1');}catch(_){}if(NF22.tv||NF22.tvp)return Promise.resolve(NF22.tv);
+  return NF22.tvp=nf22Imp('tele.mjs').then(function(M){NF22.tvp=null;NF22.tv=M.demarre({app:function(){return NF22.app;},film:nf22Is,page:nf22Vis,lecteur:function(){return NF22.o;},saute:nf22Skip,pause:nf22Toggle,reveil:function(){if(NF22.wake)NF22.wake();},fermeFilm:nf22Close,panneau:nf22Pan,pret:function(){return !!NF22.on;},ouvre:function(){if(!nf22Vis())nf22Show();}});if(NF22.app)NF22.app.va('accueil');return NF22.tv;},function(){NF22.tvp=null;nf22Toast('📶 Le mode télé ne charge pas, réessaie');});}
+if(nf22TvVu())nf22Tv(1);
 /* NF22 fin */
 /* PASSE26 début */
 /* ====== 🌍 LE PASSEPORT EN 3D (23/12/2026) ====== une planète qu'on fait tourner au doigt (les pays visités portent leur drapeau), un petit avion qui vole jusqu'au pays touché, un livret en cuir qui s'ouvre et dont on tourne les pages, des tampons à l'encre. */
