@@ -66,7 +66,7 @@ svg{width:1em;height:1em;fill:currentColor;flex:none}
 main{min-height:80vh;padding-bottom:40px}
 .page>.tp,.page>.cban{margin-top:calc(-1 * var(--nav))}
 .t10b{display:inline-block;background:var(--acc2);color:#fff;font:800 11px/1 "Figtree";padding:4px 5px;border-radius:3px;margin-right:6px}
-.page{padding-top:var(--nav);background:radial-gradient(85% 100% at 50% 0,var(--ciel,#0000),#0000) no-repeat 0 0/100% 760px}
+.page{min-height:760px;padding-top:var(--nav);background:radial-gradient(85% 100% at 50% 0,var(--ciel,#0000),#0000) no-repeat 0 0/100% 760px}
 .phead{display:flex;align-items:center;gap:22px;padding:14px var(--gut) 6px;flex-wrap:wrap}
 .phead h1{font:800 clamp(26px,3.2vw,38px)/1.05 "Figtree";margin:0}
 .ddl{position:relative}
@@ -183,6 +183,7 @@ select.sel{appearance:none;background:#000 url("data:image/svg+xml,%3Csvg xmlns=
 /* la vidéo de fond : agrandie pour couvrir tout le cadre, sans rien de YouTube qui dépasse */
 .fv{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity .22s;pointer-events:none;background:#000}
 .fv.on,.fv.adieu{transition-duration:.9s}.fv.on{opacity:1}
+.fv.pt::after{content:"";position:absolute;inset:0;background:radial-gradient(64% 74% at 50% 50%,var(--b,#000) 0 50%,#0000 100%);opacity:0;transition:opacity 1s}.fv.pt.ico{transition-duration:.45s}.fv.pt.ico::after{opacity:1;transition:none}
 .fv iframe{position:absolute;left:50%;top:50%;border:0;width:var(--l);height:calc(var(--l)*.5625);transform:translate(-50%,-50%) scale(var(--z))}
 .mute{color:#fff}
 

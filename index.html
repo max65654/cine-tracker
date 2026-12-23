@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="67a1e78632e9">
+<meta charset="UTF-8"><meta name="ct-version" content="9bc6f7a05562">
 <script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -15005,7 +15005,7 @@ function ccgLoad(T){if(CCG._p)return CCG._p;T=window.THREE||T;
   }).catch(function(e){try{console.warn('ccg',e);}catch(_){}CCG.ok=false;CCG._p=null;return CCG;});
   return CCG._p;}
 function ccgHex(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(function(c){return c+c;}).join('');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
-function ccgTex(T,key){if(CCG.tex[key])return CCG.tex[key];var look=CC_LOOK[key]||{};var im=CCG.img,S=128,c=document.createElement('canvas');c.width=c.height=S;var g=c.getContext('2d');g.drawImage(im,0,0,S,S);
+function ccgTex(T,key){if(CCG.tex[key])return CCG.tex[key];var look=CC_LOOK[key]||{};var im=CCG.img,S=128,c=document.createElement('canvas');c.width=c.height=S;var g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,S,S);
   var d=g.getImageData(0,0,S,S),px=d.data,cell=S/16;
   Object.keys(CC_REG).forEach(function(k){if(!look[k])return;var rg=CC_REG[k],tc=ccgHex(look[k]),x0=rg[0]*cell,y0=rg[1]*cell,w=rg[2]*cell,h=rg[3]*cell,sum=0,n=0;
     for(var y=y0;y<y0+h;y++)for(var x=x0;x<x0+w;x++){var i=(y*S+x)*4;sum+=px[i]*.3+px[i+1]*.59+px[i+2]*.11;n++;}var mean=sum/n||1;
@@ -17658,7 +17658,7 @@ function avPaint(g,im,S,rg,col,src){var cell=S/16,x0=rg[0]*cell,y0=rg[1]*cell,w=
   if(src){g.drawImage(im,src[0]*cell*(im.width/S),src[1]*cell*(im.height/S),src[2]*cell*(im.width/S),src[3]*cell*(im.height/S),x0,y0,w,h);}
   var d=g.getImageData(x0,y0,w,h),px=d.data,sum=0,n=0,i;for(i=0;i<px.length;i+=4){sum+=px[i]*.3+px[i+1]*.59+px[i+2]*.11;n++;}var mean=sum/n||1,tc=ccgHex(col);
   for(i=0;i<px.length;i+=4){var l=Math.min(1.25,(px[i]*.3+px[i+1]*.59+px[i+2]*.11)/mean);px[i]=Math.min(255,tc[0]*l);px[i+1]=Math.min(255,tc[1]*l);px[i+2]=Math.min(255,tc[2]*l);px[i+3]=255;}g.putImageData(d,x0,y0);}
-function avTex(T,cfg,part){var im=CCG.img,S=128,c=document.createElement('canvas');c.width=c.height=S;var g=c.getContext('2d');g.drawImage(im,0,0,S,S);var d=avTopDef(cfg),R=AV_REG;
+function avTex(T,cfg,part){var im=CCG.img,S=128,c=document.createElement('canvas');c.width=c.height=S;var g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,S,S);var d=avTopDef(cfg),R=AV_REG;
   var hairIt=AV_ITEMS[cfg.hair]||{};
   if(part==='head'){avPaint(g,im,S,R.skin,cfg.skin);avPaint(g,im,S,R.white,hairIt.k==='bald'?cfg.skin:cfg.hairC);avPaint(g,im,S,R.dark,'#1b1330');}
   else{avPaint(g,im,S,R.skin,cfg.skin);avPaint(g,im,S,R.white,d.body);avPaint(g,im,S,R.gray,d.chest);avPaint(g,im,S,R.red,d.belt);avPaint(g,im,S,R.orange,d.shoes);
@@ -18739,11 +18739,13 @@ function gSetupBind(root,id,state){state.n=gameStats.nq;state.ty=gameStats.ty;st
   return state;}
 /* --- Réserve de titres avec leur bande-annonce, préparée en avance (rend l'Extrait éclair instantané) --- */
 var _clipPool=null,_clipPoolP=null,_collP={};
-function clipDetail(mt,id){var ck='cdt_'+mt+'_'+id,c=null;try{c=JSON.parse(localStorage.getItem('cineClipDet')||'{}')[ck];}catch(_){}if(c&&Date.now()-c.t<10*86400000)return Promise.resolve(c);
+var _cdt=null,_cdtS=0;function cdtL(){if(!_cdt){try{_cdt=JSON.parse(localStorage.getItem('cineClipDet')||'{}')||{};}catch(_){_cdt={};}}return _cdt;}
+function cdtW(){if(_cdtS)return;_cdtS=setTimeout(function(){_cdtS=0;try{var all=cdtL(),ks=Object.keys(all);if(ks.length>500)ks.slice(0,ks.length-500).forEach(function(k){delete all[k];});localStorage.setItem('cineClipDet',JSON.stringify(all));}catch(_){}},1500);}
+function clipDetail(mt,id){var ck='cdt_'+mt+'_'+id,c=cdtL()[ck];if(c&&Date.now()-c.t<10*86400000)return Promise.resolve(c);
   return ivJson('https://api.themoviedb.org/3/'+mt+'/'+id+'?api_key='+TMDB+'&language=fr-FR&append_to_response=videos&include_video_language=fr,en,null').then(function(d){if(!d||!d.id)return null;
     var vs=((d.videos&&d.videos.results)||[]).filter(function(v){return v.site==='YouTube'&&/Trailer|Teaser|Clip|Featurette/.test(v.type);});vs.sort(function(a,b){var fa=a.iso_639_1==='fr'?0:1,fb=b.iso_639_1==='fr'?0:1;return fa-fb||((b.type==='Trailer')-(a.type==='Trailer'));});
     var r={t:Date.now(),mt:mt,id:id,ti:d.title||d.name,p:d.poster_path?'https://image.tmdb.org/t/p/w500'+d.poster_path:'',vid:vs[0]?vs[0].key:null,fr:!!(vs[0]&&vs[0].iso_639_1==='fr'),g:(d.genres||[]).map(function(x){return x.id;}),cat:gCat(mt,(d.genres||[]).map(function(x){return x.id;}),d.original_language,d.origin_country),coll:d.belongs_to_collection?d.belongs_to_collection.id:0,y:+String(d.release_date||d.first_air_date||'').slice(0,4)||0};
-    try{var all=JSON.parse(localStorage.getItem('cineClipDet')||'{}');all[ck]=r;var ks=Object.keys(all);if(ks.length>500)ks.slice(0,ks.length-500).forEach(function(k){delete all[k];});localStorage.setItem('cineClipDet',JSON.stringify(all));}catch(_){}return r;}).catch(function(){return null;});}
+    cdtL()[ck]=r;cdtW();return r;}).catch(function(){return null;});}
 function clipCands(){var mine=items.filter(function(i){return i.tmdbId&&!i.locked;}).map(function(i){return {mt:i.tmdbType==='tv'?'tv':'movie',id:i.tmdbId,w:i.status==='termine'?3:2};}).concat(wishlist.filter(function(w){return w.tmdbId&&(w.tmdbType==='tv'||w.tmdbType==='movie');}).map(function(w){return {mt:w.tmdbType,id:w.tmdbId,w:1};}));
   return Promise.all(['trending/all/week','movie/popular','tv/popular','discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc','discover/movie?with_genres=16&sort_by=popularity.desc'].map(function(u){return ivJson('https://api.themoviedb.org/3/'+u+(u.indexOf('?')>0?'&':'?')+'api_key='+TMDB+'&language=fr-FR&page='+(1+Math.floor(Math.random()*3)));})).then(function(rs){var out=gShuffle(mine).slice(0,40);
     rs.forEach(function(d,j){((d&&d.results)||[]).forEach(function(r){var mt=r.media_type||(j===2||j===3?'tv':'movie');if(mt==='movie'||mt==='tv')out.push({mt:mt,id:r.id,w:0});});});var seen={};return out.filter(function(x){var k=x.mt+x.id;if(seen[k])return false;seen[k]=1;return true;});});}
@@ -20028,7 +20030,7 @@ function cc9TestVoice(D){var l=(D.lines||[]).filter(function(x){return x.trim();
 /* image → couleurs (l'image reste dans le navigateur, rien n'est gardé) */
 function cc9Img(file){if(!file||!_cr9)return;if(!/^image\//.test(file.type||''))return toast('Ce n\'est pas une image');var url=URL.createObjectURL(file),img=new Image();img.onload=function(){try{var r=cc9ImgCols(img);if(!_cr9)return;_cr9.pal=r.pal;Object.keys(r.auto).forEach(function(k){if(r.auto[k]&&CC9_CMAP[_cr9.D.base][k])_cr9.D.col[k]=r.auto[k];});
     var cv=document.createElement('canvas'),sc=Math.min(1,160/Math.max(img.width,img.height));cv.width=Math.max(1,Math.round(img.width*sc));cv.height=Math.max(1,Math.round(img.height*sc));cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);_cr9.img=cv.toDataURL('image/jpeg',.7);_cr9.tab='look';cc9CrAll();toast('🎨 Couleurs reprises de ton image ! Touche la palette pour corriger.');}catch(e){toast('😕 Image illisible');}URL.revokeObjectURL(url);};img.onerror=function(){URL.revokeObjectURL(url);toast('😕 Image illisible');};img.src=url;}
-function cc9ImgCols(img){var W=60,H=80,cv=document.createElement('canvas');cv.width=W;cv.height=H;var x=cv.getContext('2d');x.drawImage(img,0,0,W,H);var d=x.getImageData(0,0,W,H).data;function px(i,j){var k=(j*W+i)*4;return [d[k],d[k+1],d[k+2],d[k+3]];}
+function cc9ImgCols(img){var W=60,H=80,cv=document.createElement('canvas');cv.width=W;cv.height=H;var x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,W,H);var d=x.getImageData(0,0,W,H).data;function px(i,j){var k=(j*W+i)*4;return [d[k],d[k+1],d[k+2],d[k+3]];}
   var bg=[0,0,0],n=0;for(var i=0;i<W;i++)[0,1,H-2,H-1].forEach(function(j){var p=px(i,j);bg[0]+=p[0];bg[1]+=p[1];bg[2]+=p[2];n++;});for(var j=0;j<H;j++)[0,1,W-2,W-1].forEach(function(i2){var p=px(i2,j);bg[0]+=p[0];bg[1]+=p[1];bg[2]+=p[2];n++;});bg=bg.map(function(v){return v/n;});
   function far(p){return p[3]>100&&Math.abs(p[0]-bg[0])+Math.abs(p[1]-bg[1])+Math.abs(p[2]-bg[2])>80;}
   var x0=W,x1=0,y0=H,y1=0;for(j=0;j<H;j++)for(i=0;i<W;i++)if(far(px(i,j))){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j;}if(x1-x0<4||y1-y0<6){x0=0;x1=W-1;y0=0;y1=H-1;}
@@ -21726,10 +21728,10 @@ function ba14Yt(){var T=ba14Tracked(),all=ba14ChannelIds(),d=ba14Load(),k=0,foun
   return new Promise(function(res){(function next(){var c=chs[k++];if(!c){res(found);return;}ba14Feed(c.id).then(function(l){var first=!d.init['ch'+c.id];l.forEach(function(v){var S=ba14Match(v.t,T);if(!S)return;var x={k:v.k,id:S.id,mt:S.mt,t:S.t,poster:S.poster,pub:v.pub,kind:ba14Kind({name:v.t}),vf:/\bvf\b|version fran/i.test(v.t),s:ba14Season(v.t),name:v.t,ch:v.ch||c.n,src:'yt',mine:1};
         if(first&&Date.now()-Date.parse(x.pub)>36e5*6){d.seen[x.k]=d.seen[x.k]||Date.now();if(Date.now()-Date.parse(x.pub)<14*864e5&&!d.list.some(function(y){return y.k===x.k;}))d.list.push(x);return;}if(ba14Add(x))found++;});d.init['ch'+c.id]=1;}).catch(function(){}).then(function(){setTimeout(next,document.hidden?2500:700);});})();});}
 /* --- 2b) recherche YouTube pour les séries attendues (toutes les 3 h par série) : l'heure exacte vient de la page de la vidéo --- */
-function ba14YtParse(html){var out=[],re=/"videoRenderer":\{"videoId":"([\w-]{11})"[\s\S]{0,1500}?"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/g,m;while((m=re.exec(html))&&out.length<20){var t=m[2];try{t=JSON.parse('"'+t+'"');}catch(_){}out.push({k:m[1],t:t});}return out;}
+function ba14YtParse(html){var out=[],C='"videoRenderer":{"videoId":"',re=/^([\w-]{11})"[\s\S]{0,1500}?"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/,p=-1,m;while(out.length<20&&(p=html.indexOf(C,p+1))>=0){m=html.substr(p+C.length,2400).match(re);if(!m)continue;var t=m[2];try{t=JSON.parse('"'+t+'"');}catch(_){}out.push({k:m[1],t:t});}return out;}
 function ba14PubOf(k){return proxyText('https://www.youtube.com/watch?v='+k+'&hl=fr').then(function(h){if(!h)return null;var m=h.match(/"publishDate":"([^"]+)"/)||h.match(/"uploadDate":"([^"]+)"/)||h.match(/itemprop="(?:datePublished|uploadDate)" content="([^"]+)"/);var ch=(h.match(/"ownerChannelName":"((?:[^"\\]|\\.)*)"/)||[])[1]||'';try{ch=JSON.parse('"'+ch+'"');}catch(_){}if(!m)return null;var iso=m[1];if(/^\d{4}-\d{2}-\d{2}$/.test(iso))iso+='T12:00:00Z';return {pub:new Date(iso).toISOString(),ch:ch};}).catch(function(){return null;});}
 function ba14Search(S,sn){if(!S||!String(S.t||S.ot||'').trim())return Promise.resolve([]);var q=(S.t||S.ot)+(sn?' saison '+sn:'')+' bande annonce';return proxyText('https://www.youtube.com/results?search_query='+encodeURIComponent(q)+'&sp=CAI%253D&hl=fr').then(function(h){if(!h)return [];return ba14YtParse(h).filter(function(v){return ba14Match(v.t,[S])&&(!sn||!ba14Season(v.t)||ba14Season(v.t)===sn);});}).catch(function(){return [];});}
-function ba14SearchTick(){if(BA14.busy.srch||document.hidden)return;var d=ba14Load(),now=Date.now();d.sat=d.sat||{};var T=ba14Tracked().filter(function(S){return S.pr===0&&now-(d.sat[S.kk]||0)>3*36e5;}).slice(0,2);if(!T.length)return;BA14.busy.srch=1;var k=0,n=0;
+function ba14SearchTick(){if(BA14.busy.srch||document.hidden||nf22Occ())return;var d=ba14Load(),now=Date.now();d.sat=d.sat||{};var T=ba14Tracked().filter(function(S){return S.pr===0&&now-(d.sat[S.kk]||0)>3*36e5;}).slice(0,2);if(!T.length)return;BA14.busy.srch=1;var k=0,n=0;
   (function next(){var S=T[k++];if(!S){BA14.busy.srch=0;ba14Save();if(n)ba14Render();return;}d.sat[S.kk]=Date.now();var sn=+(Object.keys(S.seasons)[0]||0)||null;
     ba14Search(S,sn).then(function(l){l=l.filter(function(v){return !d.seen[v.k];}).slice(0,2);return Promise.all(l.map(function(v){return ba14PubOf(v.k).then(function(p){if(!p)return;var x={k:v.k,id:S.id,mt:S.mt,t:S.t,poster:S.poster,pub:p.pub,kind:ba14Kind({name:v.t}),vf:/\bvf\b|version fran/i.test(v.t),s:ba14Season(v.t)||sn,name:v.t,ch:p.ch,src:'yts',mine:1};if(ba14Add(x))n++;});}));}).catch(function(){}).then(function(){nt24Calme(next,4000);});})();}
 /* --- 2c) quand tu ouvres une BA qui n'existe pas encore sur TMDB : on cherche plus loin (radar, vidéos de la série, YouTube) --- */
@@ -21752,10 +21754,10 @@ function ba14Sug(){var d=ba14Load(),own={};try{own=getOwnedCatKeys();}catch(_){}
     return Promise.all(cand.map(function(c,i){return new Promise(function(r){setTimeout(r,i*120);}).then(function(){return FRV.of('https://api.themoviedb.org/3/tv/'+c.id+'/videos?api_key='+TMDB+'&include_video_language=fr,en,null').then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}).then(function(j){var l=ba14PickTmdb(j&&j.results).filter(function(v){return /Trailer|Teaser/.test(v.type)&&Date.now()-Date.parse(v.published_at)<120*864e5;}).sort(function(a,b){return (b.iso_639_1==='fr')-(a.iso_639_1==='fr')||Date.parse(b.published_at)-Date.parse(a.published_at);});var v=l[0];if(v)out.push({k:v.key,id:String(c.id),t:c.t,ot:c.ot,poster:c.poster,bd:c.bd,y:c.y,o:c.o,pub:v.published_at,kind:ba14Kind(v),vf:v.iso_639_1==='fr',s:ba14Season(v.name),sc:c.sc,src:'tmdb'});});})).then(function(){
       out.sort(function(a,b){var fa=Date.now()-Date.parse(a.pub)<14*864e5,fb=Date.now()-Date.parse(b.pub)<14*864e5;return (fb-fa)||(b.sc-a.sc);});d.sug=out.slice(0,14);d.sugAt=Date.now();ba14Save();return d.sug.length;});});}
 /* --- boucles : TMDB (Attentes toutes les 10 min, le reste toutes les heures), YouTube toutes les 3 min, « Pour toi » toutes les 6 h --- */
-function ba14Tick(){if(BA14.busy.tick||nf22Is())return;BA14.busy.tick=1;var d=ba14Load(),T=ba14Tracked(),now=Date.now();
+function ba14Tick(){if(BA14.busy.tick||nf22Occ())return;BA14.busy.tick=1;var d=ba14Load(),T=ba14Tracked(),now=Date.now();
   var due=T.filter(function(S){var a=d.at[S.kk]||0;return now-a>(S.pr===0?10:S.pr===1?30:90)*60000;}).slice(0,document.hidden?6:14),k=0,n=0;
   (function next(){var S=due[k++];if(!S){BA14.busy.tick=0;BA14.last.tmdb=Date.now();if(n){ba14Save();ba14Render();}else ba14Save();return;}ba14Tmdb(S).then(function(x){n+=x||0;}).catch(function(){}).then(function(){nt24Calme(next,document.hidden?3000:900);});})();}
-function ba14YtTick(){if(BA14.busy.yt||nf22Is())return;BA14.busy.yt=1;ba14Yt().then(function(n){BA14.last.yt=Date.now();ba14Save();if(n)ba14Render();}).catch(function(){}).then(function(){BA14.busy.yt=0;ba14Render(true);});}
+function ba14YtTick(){if(BA14.busy.yt||nf22Occ())return;BA14.busy.yt=1;ba14Yt().then(function(n){BA14.last.yt=Date.now();ba14Save();if(n)ba14Render();}).catch(function(){}).then(function(){BA14.busy.yt=0;ba14Render(true);});}
 function ba14SugTick(force){var d=ba14Load();if(BA14.busy.sug||(!force&&Date.now()-d.sugAt<6*36e5))return;BA14.busy.sug=1;ba14Sug().then(function(){ba14Render();}).catch(function(){}).then(function(){BA14.busy.sug=0;});}
 function ba14Loop(){clearTimeout(BA14.timers.a);clearTimeout(BA14.timers.b);clearTimeout(BA14.timers.c);
   (function a(){try{ba14Tick();}catch(_){}BA14.timers.a=setTimeout(a,document.hidden?6*60000:2*60000);})();
@@ -24132,7 +24134,7 @@ function v29HslHex(h,s,l){s/=100;l/=100;var a=s*Math.min(l,1-l);function f(n){va
 function v29Clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 /* teintes dominantes d'une affiche (canvas ; TMDB autorise le CORS) */
 function v29PalFromImage(url){url=v31Small(url);return new Promise(function(res){var im=new Image();im.crossOrigin='anonymous';
-  im.onload=function(){try{var W=40,H=56,cv=document.createElement('canvas');cv.width=W;cv.height=H;var x=cv.getContext('2d');x.drawImage(im,0,0,W,H);var d=x.getImageData(0,0,W,H).data,B=[],tot=0,i;for(i=0;i<24;i++)B.push(0);
+  im.onload=function(){try{var W=40,H=56,cv=document.createElement('canvas');cv.width=W;cv.height=H;var x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,H);var d=x.getImageData(0,0,W,H).data,B=[],tot=0,i;for(i=0;i<24;i++)B.push(0);
     for(i=0;i<d.length;i+=4){if(d[i+3]<200)continue;var c=v29RgbHsl(d[i],d[i+1],d[i+2]);if(c[1]<24||c[2]<14||c[2]>88)continue;var w=(c[1]/100)*(1-Math.abs(c[2]-50)/60);B[Math.floor(c[0]/15)%24]+=w;tot+=w;}
     if(tot<6){res(null);return;}
     var ord=B.map(function(v,k){return [v+(B[(k+1)%24]+B[(k+23)%24])*.4,k];}).sort(function(a,b){return b[0]-a[0];}),pick=[];
@@ -32210,9 +32212,10 @@ var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Mon Netflix ouv
 var NF22_VK='nf22Vus|'+STR16_K;    /* films et épisodes finis, pas encore cochés dans ta collection */
 /* les titres rangés avant le 23/12/2026 portent l'ancien nom */
 function nf22Etiq(){try{items.forEach(function(i){var k=i.tags?i.tags.indexOf('▶ NOCTA'):-1;if(k>=0)i.tags[k]='▶ Streamly';});}catch(_){}}
-var NF22_V='34';                    /* à monter quand un fichier de nocta/ change */
+var NF22_V='35';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
+function nf22Occ(){return nf22Is()||!!NF22.jeu;}   /* un film ou un jeu : le travail « plus tard » attend */
 function nf22Is(){return !!(NF22.o&&NF22.o.style.display!=='none');}                                      /* le lecteur est-il à l'écran ? */
 function nf22Vis(){var v=document.getElementById('view-netflix');return !!(v&&v.style.display!=='none');}   /* et la page ? */
 function nf22Oct(n){return n>=1e9?(n/1e9).toFixed(1).replace('.',',')+' Go':Math.max(1,Math.round(n/1e6))+' Mo';}
@@ -32567,6 +32570,7 @@ function nf22JeuFin(pop){var o=NF22.jo,v=NF22.jv,k=NF22.jeu,st;if(!k)return;NF22
   +X+'.qz-opts{display:grid;grid-template-columns:1fr;gap:12px!important;max-width:none!important;width:100%;margin:0!important;counter-reset:njq!important}'+X+'.qz-box:not(:has(.qz-img)) .qz-opts{grid-template-columns:1fr 1fr;max-width:1100px!important;margin:0 auto!important}'
   +X+'.qz-opt{counter-increment:njq!important;position:relative;min-height:clamp(58px,8.4vh,86px);padding:12px 20px 12px 70px!important;border:0!important;border-radius:12px!important;background:#ffffff26!important;color:#fff!important;box-shadow:none!important;font:600 clamp(16px,1.4vw,23px)/1.25 Figtree,sans-serif!important;text-align:left!important;transition:background .15s,transform .15s,opacity .2s!important}'+X+'.qz-opt::before{content:counter(njq,upper-alpha)!important;position:absolute;left:18px;top:50%;width:36px;height:36px;display:grid!important;place-items:center;transform:translateY(-50%);border-radius:8px!important;background:#ffffff33!important;color:#fff!important;box-shadow:none!important;font:800 17px Figtree,sans-serif!important}'
   +'@media(hover:hover){'+X+'.qz-opt:not(:disabled):hover{background:#ffffff47!important;transform:translateY(-2px)!important}}'+X+'.qz-opt:disabled{opacity:.45}'+X+'.qz-opt.good{opacity:1;background:#1f9a48!important;animation:none!important}'+X+'.qz-opt.bad{opacity:1;background:#c0283a!important;animation:none!important}'
+  +X+'.dp-q{margin:clamp(18px,3vh,32px) auto!important;text-align:center;color:#fff!important;font:800 clamp(20px,2.2vw,34px)/1.2 Figtree,sans-serif!important;text-wrap:balance}'
   +X+'.qz-turn{margin:0 0 16px;text-align:center;font:800 clamp(18px,1.7vw,26px) Figtree,sans-serif!important;color:#fff!important}'+X+'.gs-help{margin:0 auto 20px;max-width:900px;color:#fff!important;font-size:clamp(16px,1.3vw,21px)!important;line-height:1.4}'
   /* la fin d'une partie */
   +X+'.ge-box{max-width:820px!important;margin:0 auto!important;padding:0!important;background:none!important;box-shadow:none!important;border:0!important;text-align:center}'+X+'.ge-big{height:min(36vh,330px);margin:0 auto 14px;font-size:0!important;background:var(--jo) center/contain no-repeat;filter:drop-shadow(0 22px 26px #0009);animation:njo .7s cubic-bezier(.2,1.35,.4,1) both!important}'+X+'.ge-score{color:#fff!important;font:800 clamp(26px,3.3vw,52px)/1.14 Figtree,sans-serif!important}'+X+'.ge-xp{margin:14px auto 0;color:#ffd23f!important;font:800 clamp(18px,1.6vw,26px) Figtree,sans-serif!important}'+X+'.ge-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:28px!important}'
@@ -33536,6 +33540,127 @@ function nf22Tv(on){if(!on){try{localStorage.setItem('nocta.tele','0');}catch(_)
   return NF22.tvp=nf22Imp('tele.mjs').then(function(M){NF22.tvp=null;NF22.tv=M.demarre({app:function(){return NF22.app;},film:nf22Is,page:nf22Vis,lecteur:function(){return NF22.o;},saute:nf22Skip,pause:nf22Toggle,reveil:function(){if(NF22.wake)NF22.wake();},fermeFilm:nf22Close,panneau:nf22Pan,pret:function(){return !!NF22.on;},dit:nf22Toast,ouvre:function(){if(!nf22Vis())nf22Show();}});if(NF22.app)NF22.app.va('accueil');return NF22.tv;},function(){NF22.tvp=null;nf22Toast('📶 Le mode télé ne charge pas, réessaie');});}
 if(nf22TvVu())nf22Tv(1);
 /* NF22 fin */
+/* LETT27 début */
+/* ====== 🔤 LETT27 · les lettres prêtes d'avance ======
+   La première fois qu'une taille de lettres ou un emoji s'affiche, l'ordinateur met 2 à 8 ms à le préparer. Une page qu'on ouvre en demande 30 à 60 d'un coup : un gel de 0,1 à 0,2 s.
+   Ici on les prépare une par une, quand rien ne bouge : la liste livrée avec l'appli (nocta/lettres-1.json), puis celles rencontrées sur cet appareil (strmLettres, jamais envoyé). */
+(function(){
+  if(!window.requestIdleCallback||!window.TreeWalker)return;
+  var K='strmLettres',L={},FAIT={},VU={},b=null,sale=0,SIG=null,MAX=260;
+  try{SIG=new RegExp('\\p{Extended_Pictographic}(?:\\uFE0F|\\p{Emoji_Modifier}|\\u200D\\p{Extended_Pictographic}\\uFE0F?)*|[\\u2190-\\u21FF\\u2460-\\u27BF]','gu');}catch(_){return;}
+  try{L=JSON.parse(localStorage.getItem(K)||'{}')||{};}catch(_){L={};}
+  function calme(){try{if(nf22Occ())return false;}catch(_){}return !document.hidden;}
+  function boite(){if(b)return;b=document.createElement('div');b.setAttribute('aria-hidden','true');b.style.cssText='position:fixed;left:0;top:0;width:600px;height:1px;overflow:hidden;visibility:hidden;contain:strict;pointer-events:none;z-index:-1';document.body.appendChild(b);}
+  /* les fichiers de police aussi arrivent d'avance, lettres rares comprises (ō, ś, ğ…) : une police qui finit de se charger fait recalculer tous les textes déjà affichés */
+  function polices(L){boite();L.forEach(function(k){var e=document.createElement('span');e.style.font=k;e.style.position='absolute';e.textContent='Aé1ōś';b.appendChild(e);});}
+  if(document.body)polices(['500 14px Fredoka','600 14px Fredoka','700 14px Fredoka','400 14px Inter','500 14px Inter','600 14px Inter','700 14px Inter']);
+  /* ---- 1) préparer : un élément invisible par taille, gardé pour que l'ordinateur ne l'oublie pas ---- */
+  var FILE=[];
+  function ajoute(M){Object.keys(M).forEach(function(k){var s=M[k]||'';if(FAIT[k]!==undefined&&!s.replace(SIG,function(x){return FAIT[k].indexOf(x)<0?x:'';}))return;FILE.push([k,s]);});if(FILE.length)pas0();}
+  var cours=0,saute=0;function pas0(){if(cours)return;cours=1;requestIdleCallback(pas,{timeout:20000});}
+  function pas(d){cours=0;if(!FILE.length)return;if(!calme()||d.didTimeout&&d.timeRemaining()<2){setTimeout(pas0,1500);return;}
+    if(d.timeRemaining()<7&&++saute<4){pas0();return;}saute=0;
+    boite();
+    var t0=performance.now();do{var f=FILE.shift(),k=f[0],q=f[1],e=document.createElement('span'),t=(q.match(SIG)||[]).filter(function(x){return (FAIT[k]||'').indexOf(x)<0;}).slice(0,1);
+      e.style.font=k;e.style.position='absolute';e.textContent='Aé1 '+t.join('');b.appendChild(e);void e.offsetWidth;FAIT[k]=(FAIT[k]||'')+t.join('');
+      if((q.match(SIG)||[]).some(function(x){return FAIT[k].indexOf(x)<0;}))FILE.unshift(f);
+    }while(FILE.length&&performance.now()-t0<5&&d.timeRemaining()>6);
+    if(FILE.length)pas0();}
+  /* ---- 2) retenir celles qu'on rencontre, page par page ---- */
+  function note(root,nom){if(!root||VU[nom])return;VU[nom]=1;var w=document.createTreeWalker(root,4),P=null,n=0;
+    (function suite(){requestIdleCallback(function(d){if(!calme()){setTimeout(suite,3000);return;}var x,fini=false;
+      while(d.timeRemaining()>4){x=w.nextNode();if(!x||++n>4000){fini=true;break;}
+        var v=x.nodeValue;if(!v||!v.trim())continue;var p=x.parentElement;if(!p||p===P&&!/[^\u0000-\u024f]/.test(v)||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)||p.checkVisibility&&!p.checkVisibility({contentVisibilityAuto:true}))continue;P=p;
+        var c=getComputedStyle(p),k=(c.fontStyle==='italic'?'italic ':'')+c.fontWeight+' '+c.fontSize+' '+c.fontFamily,s=(v.match(SIG)||[]).join(''),a=L[k];
+        if(a===undefined){if(Object.keys(L).length>=MAX)continue;L[k]=s.slice(0,60);sale=1;}
+        else if(s&&a.length<60){s=s.replace(SIG,function(y){return a.indexOf(y)<0?y:'';});if(s){L[k]=(a+s).slice(0,64);sale=1;}}}
+      if(!fini){suite();return;}
+      if(sale){sale=0;try{localStorage.setItem(K,JSON.stringify(L));}catch(_){}}},{timeout:15000});})();}
+  window.CineLettres={note:function(root,nom){setTimeout(function(){if(root&&root.isConnected)note(root,nom);},2600);},etat:function(){return {file:FILE.length,faites:Object.keys(FAIT).length,retenues:Object.keys(L).length};},liste:function(){return L;}};
+  window.addEventListener('load',function(){setTimeout(function(){polices(['400 14px Figtree','500 14px Figtree','600 14px Figtree','700 14px Figtree','800 14px Figtree','900 14px Figtree','400 14px "Archivo Black"','400 14px "Bebas Neue"','400 14px Anton']);ajoute(L);fetch('nocta/lettres-1.json').then(function(r){return r.ok?r.json():{};}).then(ajoute).catch(function(){});},2500);});
+})();
+/* LETT27 fin */
+/* NOTIFS24 début */
+/* ====== 🔔 LES NOTIFICATIONS (demandé le 23/12/2026 : « qu'on ait vraiment une notif quand il y a une bande-annonce ou autre ») ======
+   Tout passe par ici : bandes-annonces, sorties, épisodes, saisons, dates, version française, actus, tops, potes.
+   Chaque nouvelle va dans la cloche de Streamly ; appli à l'écran : une carte en haut à droite ; appli derrière : une vraie notification de l'appareil.
+   Jamais par-dessus un film, un jeu ou une bande-annonce : elle attend la fin. */
+var NT24={j:null,f:[],c:[],on:[],G:{ba:['🎬','Nouvelle bande-annonce','ba'],sortie:['🔥','C’est sorti','eps'],ep:['📺','Nouvel épisode','eps'],vf:['🇫🇷','Arrivé en français','vf'],saison:['🎉','Nouvelle saison','sais'],date:['📅','Date de sortie','sais'],annul:['❌','Annulé','sais'],actu:['📰','Actu','news'],top:['🏆','Dans les tops','tops'],pote:['👋','Un pote','pote'],info:['🔔','Du nouveau','sais']},
+  /* les alertes que le tracker trouvait déjà : leur genre, la phrase, et 1 = seulement dans la cloche */
+  S:{cancelled:['annul','La série est annulée'],renewed:['saison','Renouvelée ! La prochaine saison est dans tes attentes'],ended:['info','La série est terminée',1],synopsis:['info','Son résumé est disponible',1],director:['info','Son réalisateur est confirmé',1],episode:['date','La date du prochain épisode est confirmée',1],season:['date','La date de la saison est confirmée'],wish_cancelled:['annul','Annulé, retiré de tes attentes'],date_changed:['date','La date de sortie a changé'],news_renew:['saison','Renouvelée d’après les actus'],news_sequel:['saison','Une suite est annoncée'],news_wrap:['info','Le tournage est terminé',1],news_shoot:['info','Le tournage a commencé',1],news_planned:['info','Le tournage est prévu',1],news_prod:['info','La suite est en production',1],news_date:['date','Une date de sortie est annoncée'],news_trailer:['ba','Une nouvelle vidéo est sortie',1],news_cast:['info','Du nouveau au casting',1],sequel_tmdb:['saison','Suite officielle, ajoutée à tes attentes']}};
+function nt24L(){if(NT24.j)return NT24.j;var j=null;try{j=JSON.parse(localStorage.getItem('cineNotifs24')||'null');}catch(_){}NT24.neuf=!Array.isArray(j);NT24.j=Array.isArray(j)?j:[];return NT24.j;}
+function nt24Sauve(){clearTimeout(NT24.ts);NT24.ts=0;var lim=Date.now()-45*864e5;NT24.j=nt24L().filter(function(e){return e.at>lim;}).slice(0,120);try{localStorage.setItem('cineNotifs24',JSON.stringify(NT24.j));}catch(_){}NT24.on.forEach(function(f){try{f();}catch(_){}});}
+/* e : {id, k (genre), t (titre), m (phrase), im (image large), p (affiche), mt, tid, yt (vidéo YouTube), s (saison), u (lien), at}    o : bas = dans la cloche seulement, vu = déjà lue */
+function nt24Ajoute(e,o){o=o||{};if(!e||!e.id||!e.t)return false;var L=nt24L(),id=String(e.id);if(L.some(function(x){return x.id===id;}))return false;
+  var x={id:id,k:NT24.G[e.k]?e.k:'info',t:String(e.t),m:String(e.m||''),at:+e.at||Date.now()};['im','p','mt','tid','yt','s','u'].forEach(function(c){if(e[c])x[c]=e[c];});if(o.vu)x.v=1;
+  if(/^(saison|annul|date)$/.test(x.k)&&x.tid&&L.some(function(y){return y.k===x.k&&String(y.tid)===String(x.tid)&&y.mt===x.mt&&(x.k!=='date'||y.m===x.m)&&Math.abs(x.at-y.at)<10*864e5;}))return false;   /* la même nouvelle, venue de deux endroits */
+  L.unshift(x);L.sort(function(a,b){return b.at-a.at;});clearTimeout(NT24.ts);NT24.ts=setTimeout(nt24Sauve,300);
+  if(!o.vu&&!o.bas&&!(NT24.calme>Date.now())&&nt24Regle(NT24.G[x.k][2])){NT24.f.push(x);clearTimeout(NT24.t);NT24.t=setTimeout(nt24Part,NT24.vite||2500);}return true;}
+function nt24Regle(k){var N=window.CineNotif57,c=N?N.cfg():{};return c[k]!==false;}
+/* un film, un jeu ou une bande-annonce est à l'écran */
+function nt24Pris(){try{if(nf22Is()||NF22.jeu)return true;var h=document.getElementById('nocta-hote'),s=h&&h.shadowRoot;if(s&&nf22Vis()&&(s.querySelector('.yt')||s.querySelector('.qz:not([hidden])')))return true;}catch(_){}return !!document.querySelector('.trailer-overlay.show,#nf22-inv,#t23-inv');}
+function nt24Image(x){if(x.im||!x.tid||!x.mt)return Promise.resolve();return Promise.race([fetch('https://api.themoviedb.org/3/'+x.mt+'/'+x.tid+'?api_key='+TMDB+'&language=fr-FR').then(function(r){return r.ok?r.json():null;}).then(function(d){if(d&&d.backdrop_path){x.im='https://image.tmdb.org/t/p/w780'+d.backdrop_path;}if(d&&d.poster_path&&!x.p)x.p='https://image.tmdb.org/t/p/w342'+d.poster_path;}).catch(function(){}),new Promise(function(r){setTimeout(r,4000);})]);}
+function nt24Part(){var F=NT24.f;clearTimeout(NT24.t);if(!F.length)return;if(nt24Pris()){NT24.t=setTimeout(nt24Part,NT24.vite||12000);return;}
+  F=F.filter(function(x,i){return x.k!=='ba'||!x.tid||!F.some(function(y,j){return j!==i&&y.k==='ba'&&y.tid===x.tid&&y.mt===x.mt&&(/VF/.test(y.m)-/VF/.test(x.m)||i-j)>0;});});   /* la VF et la VO en même temps : la française */
+  NT24.f=[];Promise.all(F.slice(0,8).map(nt24Image)).then(function(){nt24Sauve();var loin=document.hidden||!document.hasFocus();
+    if(loin&&nt24Droit()==='oui')nt24Sys(F);else{NT24.c=NT24.c.concat(F);if(!document.hidden)nt24Suite();}});}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&NT24.c.length)setTimeout(nt24Suite,900);});
+/* --- la vraie notification de l'appareil --- */
+function nt24Droit(){if(!('Notification' in window)||!navigator.serviceWorker)return 'absent';if(Notification.permission==='denied')return 'bloque';var N=window.CineNotif57;return Notification.permission==='granted'&&N&&N.cfg().native?'oui':'non';}
+function nt24Phrase(x){return x.k==='actu'||x.k==='pote'?x.m:x.k==='ba'?(x.m||NT24.G.ba[1]):x.m||NT24.G[x.k][1];}
+function nt24Sys(F){if(nt24Droit()!=='oui')return;navigator.serviceWorker.ready.then(function(r){F.slice(0,3).forEach(function(x){var P=x.p&&/^https:/.test(x.p)?x.p.replace(/\/t\/p\/\w+\//,'/t/p/w185/'):'';
+    r.showNotification(NT24.G[x.k][0]+' '+x.t,{body:nt24Phrase(x),icon:P||'icon-192.png',badge:'icon-192.png',image:x.im||undefined,tag:x.id,data:{url:SITE_URL,nt:x},actions:[{action:'voir',title:x.yt?'▶ Regarder':'Voir'}]});});
+  if(F.length>3)r.showNotification('🔔 Et '+(F.length-3)+' autre'+(F.length>4?'s':'')+' nouvelle'+(F.length>4?'s':''),{body:F.slice(3,9).map(function(x){return x.t;}).join(', '),icon:'icon-192.png',badge:'icon-192.png',tag:'nt24-plus',data:{url:SITE_URL}});}).catch(function(){});}
+/* --- la carte dans l'appli, une à la fois --- */
+function nt24Suite(){var C=NT24.c,x,b,n;if(!C.length||document.getElementById('nt24'))return;if(nt24Pris()||document.hidden){NT24.f=C.concat(NT24.f);NT24.c=[];clearTimeout(NT24.t);NT24.t=setTimeout(nt24Part,NT24.vite||12000);return;}
+  NT24.n=(NT24.n||0)+1;if(NT24.n>3&&C.length>1){n=C.length;x={id:'',k:'info',t:n+' autres nouvelles',m:C.slice(0,3).map(function(y){return y.t;}).join(', ')+(n>3?'…':''),im:(C[0]||{}).im,p:(C[0]||{}).p};NT24.c=[];}else x=C.shift();
+  var G=NT24.G[x.k],im=x.im||(x.yt?'https://i.ytimg.com/vi/'+x.yt+'/mqdefault.jpg':x.p)||'icon-192.png';
+  b=document.createElement('div');b.id='nt24';b.setAttribute('role','status');b.innerHTML='<div class="nt24-i"><img src="'+esc(im.replace('/w780/','/w300/'))+'" alt="">'+(x.yt?'<u>▶</u>':'')+'</div><div class="nt24-b"><small>'+G[0]+' '+esc(x.id?G[1]:'Et aussi')+'</small><b>'+esc(x.t)+'</b>'+(nt24Phrase(x)!==G[1]?'<span>'+esc(nt24Phrase(x))+'</span>':'')+'</div><button type="button" aria-label="Fermer">✕</button><i></i>';
+  function part(){clearTimeout(NT24.tc);if(!b.isConnected||b._f)return;b._f=1;b.classList.add('fin');setTimeout(function(){b.remove();if(NT24.c.length)nt24Suite();else NT24.n=0;},340);}
+  b.onclick=function(e){part();if(!e.target.closest('button')){if(x.id)nt24Ouvre(x);else nt24Cloche();}};b.onpointerenter=function(){clearTimeout(NT24.tc);b.classList.add('st');};b.onpointerleave=function(){b.classList.remove('st');NT24.tc=setTimeout(part,2600);};
+  document.body.appendChild(b);NT24.tc=setTimeout(part,8000);}
+/* « plus tard » : attend la fin du film, mais pas le retour dans la collection */
+function nt24Calme(f,ms){return setTimeout(function g(){if(nf22Occ())setTimeout(g,nf22Is()?20000:6000);else f();},ms);}
+function nt24Cloche(){if(window.CineNetflix)CineNetflix.cloche();}
+/* rien n'est redessiné derrière Streamly : la page des attentes se remet à jour au retour */
+(function(){var g=renderWishGrid,b=ba14Render,s=renderStatusNotifs,e=renderEpisodeNotifs;function plus(k,f){return function(){return window.nfCache&&nfCache()?nfAuRetour(k,f):f.apply(this,arguments);};}renderWishGrid=plus('att',g);ba14Render=plus('ba14',b);renderStatusNotifs=plus('sn',s);renderEpisodeNotifs=plus('epn',e);})();
+/* --- un clic : la bande-annonce se lance en grand sur la fiche, sinon la fiche, l'actu ou les tops --- */
+function nt24Ouvre(x){if(typeof x==='string')x=nt24L().filter(function(e){return e.id===x;})[0];if(!x)return;var y=nt24L().filter(function(e){return e.id===x.id;})[0];if(y&&!y.v){y.v=1;nt24Sauve();}var N=window.CineNetflix;
+  if(x.k==='actu'&&x.u){window.open(x.u,'_blank','noopener');return;}
+  if(x.k==='top'&&N){N.page('classements');return;}
+  if(x.mt&&x.tid&&N){N.fiche({type:x.mt==='tv'?'series':'movie',tmdb:+x.tid,name:x.t,poster:x.p||''});if(x.yt)N.video(x.yt,x.t);return;}
+  if(x.yt)ba14Play({k:x.yt,t:x.t,kind:'Bande-annonce',pub:new Date(x.at).toISOString()});else if(x.u)window.open(x.u,'_blank','noopener');}
+/* --- d'où viennent les nouvelles --- */
+function nt24Date(d){try{return new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:+d.slice(0,4)===new Date().getFullYear()?undefined:'numeric'});}catch(_){return d;}}
+function nt24Statuts(vu){(statusNotifs||[]).forEach(function(n){if(!n||!n.id||!n.title||Date.now()-(n.at||0)>14*864e5)return;var S=NT24.S[n.kind],ba=n.kind==='ba14';if(!S&&!ba)return;
+    var w=(wishlist||[]).filter(function(q){return n.tmdbId?String(q.tmdbId)===String(n.tmdbId)&&(!n.season||!q.season||+q.season===+n.season):q.id===n.itemId;})[0],it=w||(items||[]).filter(function(q){return n.tmdbId?String(q.tmdbId)===String(n.tmdbId):q.id===n.itemId;})[0]||{},m=ba?(n.lbl||'Bande-annonce')+' en ligne'+(n.src&&n.src!=='TMDB'?' sur '+n.src:''):S[1];
+    if(!ba&&S[0]==='date'){var d=(w&&w.releaseDate)||(it.nextEpisode&&it.nextEpisode.airDate);if(d&&/^\d{4}-\d\d-\d\d$/.test(d))m=(n.kind==='date_changed'?'Nouvelle date : ':n.kind==='episode'?'Prochain épisode ':'Ça sort ')+'le '+nt24Date(d);}
+    nt24Ajoute({id:'sn_'+n.id,k:ba?'ba':S[0],t:n.title,m:m+(n.h?' : « '+n.h+' »':''),p:n.poster||it.poster,mt:n.tmdbType||it.tmdbType,tid:n.tmdbId||it.tmdbId,yt:ba?n.key:0,s:n.season,at:ba&&n.pub?Math.min(Date.now(),Math.max(n.at-3*864e5,Date.parse(n.pub)||n.at)):n.at},{vu:vu||Date.now()-n.at>12*36e5,bas:S&&S[2]});});}
+function nt24Episodes(vu){(episodeNotifs||[]).forEach(function(n){if(!n||!n.id||!n.title||Date.now()-(n.at||0)>14*864e5)return;var L=n.source==='wishlist'?wishlist:items,i=(L||[]).filter(function(q){return q.id===n.itemId;})[0]||{},film=i.tmdbType==='movie',tid=i.tmdbId||0;
+    nt24Ajoute({id:tid&&n.episode?'ep_'+tid+'_'+n.season+'_'+n.episode:'epn_'+n.id,k:film||!n.episode?'sortie':'ep',t:n.title,m:film?'Il vient de sortir':(n.epLabel||'S'+n.season+'E'+n.episode)+' vient de sortir',p:n.poster,mt:i.tmdbType||'tv',tid:tid,s:n.season,at:n.at},{vu:vu||Date.now()-n.at>12*36e5});});}
+/* les films que tu attends, le jour où ils sortent */
+function nt24Sorti(w,range){if(!w||!w.tmdbId)return;var d=String(w.releaseDate||'').slice(0,10),tv=w.tmdbType==='tv',ou=w.releaseChannel==='cinema'?'au cinéma':w.releaseChannelLabel?'sur '+w.releaseChannelLabel:tv&&w.networkName?'sur '+w.networkName:'',j=(Date.now()-Date.parse(d+'T12:00'))/864e5;
+  nt24Ajoute({id:(tv?'serie_':'film_')+w.tmdbId+'_'+d,k:'sortie',t:w.title,m:(d===todayStr()?'C’est aujourd’hui':'Sorti le '+nt24Date(d))+(ou?', '+ou:'')+(range?' : rangé dans « À voir »':''),p:w.poster,mt:w.tmdbType,tid:w.tmdbId,s:w.season},{bas:j>30});}
+function nt24Films(){if(new Date().getHours()<8)return;(wishlist||[]).forEach(function(w){if(/^(movie|tv)$/.test(w.tmdbType)&&!w.weekly&&!w.epLabel&&w.releaseDate===todayStr()&&(w.tmdbType==='movie'||releasedNow(wishReleaseContextItem(w),w.releaseDate)))nt24Sorti(w);});}
+(function(){var s=svStatusNotifs,e=svEpisodeNotifs,h=handleRecos;svStatusNotifs=function(){var r=s.apply(this,arguments);try{nt24Statuts();}catch(x){console.warn('nt24',x);}return r;};svEpisodeNotifs=function(){var r=e.apply(this,arguments);try{nt24Episodes();}catch(x){console.warn('nt24',x);}return r;};
+  handleRecos=function(L){try{(L||[]).forEach(function(r){var k=String(r.k||'').split('_');if(r.seen||(passState.recoDone||{})[r.id]||!/^(movie|tv)$/.test(k[0])||/^(troll|duel:|force:)/.test(r.msg||'')||socOwnedKey(r.k))return;nt24Ajoute({id:'reco_'+r.id,k:'pote',t:r.t,m:(r.fromName||'Ton pote')+' te le conseille'+(r.msg?' : « '+r.msg+' »':''),p:r.p?(r.p.indexOf('http')===0?r.p:'https://image.tmdb.org/t/p/w342'+r.p):'',mt:k[0],tid:+k[1]});});}catch(x){console.warn('nt24',x);}return h.apply(this,arguments);};
+  /* la première fois, la cloche se remplit avec les deux dernières semaines, sans rien annoncer */
+  setTimeout(function(){try{nt24L();if(NT24.neuf){NT24.calme=Date.now()+90000;nt24Statuts(1);nt24Episodes(1);var d=ba14Load();(d.list||[]).slice(0,12).forEach(function(x){nt24Ajoute({id:'sn_ba14_'+x.k,k:'ba',t:x.t,m:x.kind+(x.s?' saison '+x.s:'')+(x.vf?' (VF)':'')+' en ligne',p:x.poster,mt:x.mt||'tv',tid:x.id,yt:x.k,s:x.s,at:Date.parse(x.pub)},{vu:1});});nt24Sauve();}(window.__nt24||[]).splice(0).forEach(function(w){nt24Sorti(w,1);});nt24Films();nt24Fond();}catch(x){console.warn('nt24',x);}},NT24.debut||6000);
+  (window.nfNatif?nfNatif.iv:setInterval)(function(){try{nt24Films();}catch(_){}},30*60000);})();
+/* --- ce que la vérification en arrière-plan (sw.js) a trouvé ou ce sur quoi on vient de cliquer --- */
+function nt24Fond(){if(!('caches' in window))return;caches.open('cine-notif').then(function(ca){return Promise.all([ca.match('recu.json').then(function(r){return r&&r.json();}).then(function(L){if(!L)return;L.forEach(function(x){nt24Ajoute(x,{bas:1});});return ca.delete('recu.json');}),
+    ca.match('clic.json').then(function(r){return r&&r.json();}).then(function(c){if(!c)return;return ca.delete('clic.json').then(function(){if(Date.now()-c.at<5*60000&&c.nt){nt24Ajoute(c.nt,{bas:1});nt24Ouvre(c.nt);}});})]);}).catch(function(){});}
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.ct==='nt')nt24Fond();});
+window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},neuves:function(){return nt24L().filter(function(x){return !x.v;}).length;},vues:function(){var n=0;nt24L().forEach(function(x){if(!x.v){x.v=1;n++;}});if(n)nt24Sauve();},ouvre:nt24Ouvre,ecoute:function(f){NT24.on.push(f);},etat:nt24Droit,genre:function(k){return NT24.G[k]||NT24.G.info;},phrase:nt24Phrase,
+  active:function(){return window.CineNotif57?CineNotif57.active():Promise.resolve(false);},regles:function(){return [['ba','Bandes-annonces'],['eps','Sorties et épisodes'],['sais','Saisons, dates, renouvellements'],['vf','Arrivé en français'],['news','Actus sur ta liste'],['tops','Tes titres dans les tops'],['pote','Tes potes']].map(function(r){return {k:r[0],n:r[1],on:nt24Regle(r[0])};});},regle:function(k,on){var N=window.CineNotif57;if(!N)return;var c=N.cfg();c[k]=!!on;N.scfg(c);},
+  /* un pote t'attend : si l'appli est derrière, l'appareil te le dit */
+  appel:function(id,t,m){if((document.hidden||!document.hasFocus())&&nt24Droit()==='oui')nt24Sys([{id:id,k:'pote',t:t,m:m}]);},_:NT24};
+(function(){var st=document.createElement('style');st.textContent='#nt24{position:fixed;top:calc(86px + env(safe-area-inset-top));right:22px;z-index:9997;box-sizing:border-box;width:min(430px,calc(100vw - 24px));display:grid;grid-template-columns:148px 1fr 28px;gap:14px;align-items:center;padding:12px;border-radius:20px;overflow:hidden;background:linear-gradient(135deg,#2a3036,#15181c);color:#fff;font-family:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left;cursor:pointer;box-shadow:0 22px 60px #000b,inset 0 1px 0 #ffffff40,inset 0 0 0 1px #ffffff1c;animation:nt24i .5s cubic-bezier(.2,1.25,.4,1)}'
+ +'#nt24.fin{animation:nt24o .34s ease-in forwards}#nt24 .nt24-i{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}#nt24 img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}#nt24 u{position:absolute;inset:0;margin:auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#e5173f;color:#fff;font-size:15px;text-decoration:none;padding-left:3px;box-sizing:border-box;box-shadow:0 4px 14px #000a}'
+ +'#nt24 .nt24-b{display:grid;gap:3px;min-width:0}#nt24 small{font-size:12.5px;font-weight:800;color:#ff8fa6}#nt24 b{font-size:17px;line-height:1.2;font-weight:800;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#nt24 span{font-size:14px;line-height:1.3;color:#d3d8dc;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#nt24 button{align-self:start;width:28px;height:28px;margin:0;padding:0;border:0;border-radius:50%;background:#ffffff1f;color:#fff;font-size:13px;cursor:pointer}'
+ +'#nt24 i{position:absolute;left:0;right:0;bottom:0;height:3px;background:#e5173f;transform-origin:0 50%;animation:nt24p 8s linear forwards}#nt24.st i{animation-play-state:paused}@keyframes nt24i{from{transform:translateX(115%)}}@keyframes nt24o{to{transform:translateX(115%);opacity:0}}@keyframes nt24p{from{transform:scaleX(1)}to{transform:scaleX(0)}}'
+ +'@media(max-width:760px){#nt24{top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;width:auto;grid-template-columns:116px 1fr 28px}@keyframes nt24i{from{transform:translateY(-130%)}}@keyframes nt24o{to{transform:translateY(-130%);opacity:0}}}@media(prefers-reduced-motion:reduce){#nt24,#nt24.fin{animation:none}}';document.head.appendChild(st);})();
+/* NOTIFS24 fin */
 /* ANNEE25 début */
 /* ====== 🎞️ MON ANNÉE, la bande-annonce (23/12/2026) : un vrai film. Un narrateur à la voix grave (135 phrases enregistrées, jamais recollées) raconte ce qui compte,
    les objets 3D frappent l'écran en rythme, la musique est composée ici. Toute la bande-son est calculée AVANT la lecture : pendant le film, il ne reste que l'image à dessiner. ====== */
@@ -33980,45 +34105,6 @@ if(nf22TvVu())nf22Tv(1);
   +'@media (prefers-reduced-motion:reduce){.an25-r,.an25-fr{transition:none}}');
 })();
 /* ANNEE25 fin */
-/* LETT27 début */
-/* ====== 🔤 LETT27 · les lettres prêtes d'avance ======
-   La première fois qu'une taille de lettres ou un emoji s'affiche, l'ordinateur met 2 à 8 ms à le préparer. Une page qu'on ouvre en demande 30 à 60 d'un coup : un gel de 0,1 à 0,2 s.
-   Ici on les prépare une par une, quand rien ne bouge : la liste livrée avec l'appli (nocta/lettres-1.json), puis celles rencontrées sur cet appareil (strmLettres, jamais envoyé). */
-(function(){
-  if(!window.requestIdleCallback||!window.TreeWalker)return;
-  var K='strmLettres',L={},FAIT={},VU={},b=null,sale=0,SIG=null,MAX=260;
-  try{SIG=new RegExp('\\p{Extended_Pictographic}(?:\\uFE0F|\\p{Emoji_Modifier}|\\u200D\\p{Extended_Pictographic}\\uFE0F?)*|[\\u2190-\\u21FF\\u2460-\\u27BF]','gu');}catch(_){return;}
-  try{L=JSON.parse(localStorage.getItem(K)||'{}')||{};}catch(_){L={};}
-  function calme(){try{if(nf22Is())return false;}catch(_){}return !document.hidden;}
-  function boite(){if(b)return;b=document.createElement('div');b.setAttribute('aria-hidden','true');b.style.cssText='position:fixed;left:0;top:0;width:600px;height:1px;overflow:hidden;visibility:hidden;contain:strict;pointer-events:none;z-index:-1';document.body.appendChild(b);}
-  /* les fichiers de police aussi arrivent d'avance, lettres rares comprises (ō, ś, ğ…) : une police qui finit de se charger fait recalculer tous les textes déjà affichés */
-  function polices(L){boite();L.forEach(function(k){var e=document.createElement('span');e.style.font=k;e.style.position='absolute';e.textContent='Aé1ōś';b.appendChild(e);});}
-  if(document.body)polices(['500 14px Fredoka','600 14px Fredoka','700 14px Fredoka','400 14px Inter','500 14px Inter','600 14px Inter','700 14px Inter']);
-  /* ---- 1) préparer : un élément invisible par taille, gardé pour que l'ordinateur ne l'oublie pas ---- */
-  var FILE=[];
-  function ajoute(M){Object.keys(M).forEach(function(k){var s=M[k]||'';if(FAIT[k]!==undefined&&!s.replace(SIG,function(x){return FAIT[k].indexOf(x)<0?x:'';}))return;FILE.push([k,s]);});if(FILE.length)pas0();}
-  var cours=0;function pas0(){if(cours)return;cours=1;requestIdleCallback(pas,{timeout:20000});}
-  function pas(d){cours=0;if(!FILE.length)return;if(!calme()||d.didTimeout&&d.timeRemaining()<2){setTimeout(pas0,1500);return;}
-    boite();
-    var t0=performance.now();do{var f=FILE.shift(),k=f[0],q=f[1],e=document.createElement('span'),t=(q.match(SIG)||[]).filter(function(x){return (FAIT[k]||'').indexOf(x)<0;}).slice(0,4);
-      e.style.font=k;e.style.position='absolute';e.textContent='Aé1 '+t.join('');b.appendChild(e);void e.offsetWidth;FAIT[k]=(FAIT[k]||'')+t.join('');
-      if((q.match(SIG)||[]).some(function(x){return FAIT[k].indexOf(x)<0;}))FILE.unshift(f);
-    }while(FILE.length&&performance.now()-t0<5&&d.timeRemaining()>6);
-    if(FILE.length)pas0();}
-  /* ---- 2) retenir celles qu'on rencontre, page par page ---- */
-  function note(root,nom){if(!root||VU[nom])return;VU[nom]=1;var w=document.createTreeWalker(root,4),P=null,n=0;
-    (function suite(){requestIdleCallback(function(d){if(!calme()){setTimeout(suite,3000);return;}var x,fini=false;
-      while(d.timeRemaining()>4){x=w.nextNode();if(!x||++n>4000){fini=true;break;}
-        var v=x.nodeValue;if(!v||!v.trim())continue;var p=x.parentElement;if(!p||p===P&&!/[^\u0000-\u024f]/.test(v)||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)||p.checkVisibility&&!p.checkVisibility({contentVisibilityAuto:true}))continue;P=p;
-        var c=getComputedStyle(p),k=(c.fontStyle==='italic'?'italic ':'')+c.fontWeight+' '+c.fontSize+' '+c.fontFamily,s=(v.match(SIG)||[]).join(''),a=L[k];
-        if(a===undefined){if(Object.keys(L).length>=MAX)continue;L[k]=s.slice(0,60);sale=1;}
-        else if(s&&a.length<60){s=s.replace(SIG,function(y){return a.indexOf(y)<0?y:'';});if(s){L[k]=(a+s).slice(0,64);sale=1;}}}
-      if(!fini){suite();return;}
-      if(sale){sale=0;try{localStorage.setItem(K,JSON.stringify(L));}catch(_){}}},{timeout:15000});})();}
-  window.CineLettres={note:function(root,nom){setTimeout(function(){if(root&&root.isConnected)note(root,nom);},2600);},etat:function(){return {file:FILE.length,faites:Object.keys(FAIT).length,retenues:Object.keys(L).length};},liste:function(){return L;}};
-  window.addEventListener('load',function(){setTimeout(function(){polices(['400 14px Figtree','500 14px Figtree','600 14px Figtree','700 14px Figtree','800 14px Figtree','900 14px Figtree','400 14px "Archivo Black"','400 14px "Bebas Neue"','400 14px Anton']);ajoute(L);fetch('nocta/lettres-1.json').then(function(r){return r.ok?r.json():{};}).then(ajoute).catch(function(){});},2500);});
-})();
-/* LETT27 fin */
 /* PASS24 début */
 /* ====== 🎟️ LE PASS EN VRAIE 3D (23/12/2026) ======
    Toutes les récompenses, monnaies et coffres sont des objets sculptés sous Blender (nocta/3d/p-*.webp) :
@@ -34766,87 +34852,6 @@ v29css('p3d-css',''
   +'@media(prefers-reduced-motion:reduce){.j26-i{transition:none}.j26-t.neuf{animation:none}}');
 })();
 /* JOURN26 fin */
-/* NOTIFS24 début */
-/* ====== 🔔 LES NOTIFICATIONS (demandé le 23/12/2026 : « qu'on ait vraiment une notif quand il y a une bande-annonce ou autre ») ======
-   Tout passe par ici : bandes-annonces, sorties, épisodes, saisons, dates, version française, actus, tops, potes.
-   Chaque nouvelle va dans la cloche de Streamly ; appli à l'écran : une carte en haut à droite ; appli derrière : une vraie notification de l'appareil.
-   Jamais par-dessus un film, un jeu ou une bande-annonce : elle attend la fin. */
-var NT24={j:null,f:[],c:[],on:[],G:{ba:['🎬','Nouvelle bande-annonce','ba'],sortie:['🔥','C’est sorti','eps'],ep:['📺','Nouvel épisode','eps'],vf:['🇫🇷','Arrivé en français','vf'],saison:['🎉','Nouvelle saison','sais'],date:['📅','Date de sortie','sais'],annul:['❌','Annulé','sais'],actu:['📰','Actu','news'],top:['🏆','Dans les tops','tops'],pote:['👋','Un pote','pote'],info:['🔔','Du nouveau','sais']},
-  /* les alertes que le tracker trouvait déjà : leur genre, la phrase, et 1 = seulement dans la cloche */
-  S:{cancelled:['annul','La série est annulée'],renewed:['saison','Renouvelée ! La prochaine saison est dans tes attentes'],ended:['info','La série est terminée',1],synopsis:['info','Son résumé est disponible',1],director:['info','Son réalisateur est confirmé',1],episode:['date','La date du prochain épisode est confirmée',1],season:['date','La date de la saison est confirmée'],wish_cancelled:['annul','Annulé, retiré de tes attentes'],date_changed:['date','La date de sortie a changé'],news_renew:['saison','Renouvelée d’après les actus'],news_sequel:['saison','Une suite est annoncée'],news_wrap:['info','Le tournage est terminé',1],news_shoot:['info','Le tournage a commencé',1],news_planned:['info','Le tournage est prévu',1],news_prod:['info','La suite est en production',1],news_date:['date','Une date de sortie est annoncée'],news_trailer:['ba','Une nouvelle vidéo est sortie',1],news_cast:['info','Du nouveau au casting',1],sequel_tmdb:['saison','Suite officielle, ajoutée à tes attentes']}};
-function nt24L(){if(NT24.j)return NT24.j;var j=null;try{j=JSON.parse(localStorage.getItem('cineNotifs24')||'null');}catch(_){}NT24.neuf=!Array.isArray(j);NT24.j=Array.isArray(j)?j:[];return NT24.j;}
-function nt24Sauve(){clearTimeout(NT24.ts);NT24.ts=0;var lim=Date.now()-45*864e5;NT24.j=nt24L().filter(function(e){return e.at>lim;}).slice(0,120);try{localStorage.setItem('cineNotifs24',JSON.stringify(NT24.j));}catch(_){}NT24.on.forEach(function(f){try{f();}catch(_){}});}
-/* e : {id, k (genre), t (titre), m (phrase), im (image large), p (affiche), mt, tid, yt (vidéo YouTube), s (saison), u (lien), at}    o : bas = dans la cloche seulement, vu = déjà lue */
-function nt24Ajoute(e,o){o=o||{};if(!e||!e.id||!e.t)return false;var L=nt24L(),id=String(e.id);if(L.some(function(x){return x.id===id;}))return false;
-  var x={id:id,k:NT24.G[e.k]?e.k:'info',t:String(e.t),m:String(e.m||''),at:+e.at||Date.now()};['im','p','mt','tid','yt','s','u'].forEach(function(c){if(e[c])x[c]=e[c];});if(o.vu)x.v=1;
-  if(/^(saison|annul|date)$/.test(x.k)&&x.tid&&L.some(function(y){return y.k===x.k&&String(y.tid)===String(x.tid)&&y.mt===x.mt&&(x.k!=='date'||y.m===x.m)&&Math.abs(x.at-y.at)<10*864e5;}))return false;   /* la même nouvelle, venue de deux endroits */
-  L.unshift(x);L.sort(function(a,b){return b.at-a.at;});clearTimeout(NT24.ts);NT24.ts=setTimeout(nt24Sauve,300);
-  if(!o.vu&&!o.bas&&!(NT24.calme>Date.now())&&nt24Regle(NT24.G[x.k][2])){NT24.f.push(x);clearTimeout(NT24.t);NT24.t=setTimeout(nt24Part,NT24.vite||2500);}return true;}
-function nt24Regle(k){var N=window.CineNotif57,c=N?N.cfg():{};return c[k]!==false;}
-/* un film, un jeu ou une bande-annonce est à l'écran */
-function nt24Pris(){try{if(nf22Is()||NF22.jeu)return true;var h=document.getElementById('nocta-hote'),s=h&&h.shadowRoot;if(s&&nf22Vis()&&(s.querySelector('.yt')||s.querySelector('.qz:not([hidden])')))return true;}catch(_){}return !!document.querySelector('.trailer-overlay.show,#nf22-inv,#t23-inv');}
-function nt24Image(x){if(x.im||!x.tid||!x.mt)return Promise.resolve();return Promise.race([fetch('https://api.themoviedb.org/3/'+x.mt+'/'+x.tid+'?api_key='+TMDB+'&language=fr-FR').then(function(r){return r.ok?r.json():null;}).then(function(d){if(d&&d.backdrop_path){x.im='https://image.tmdb.org/t/p/w780'+d.backdrop_path;}if(d&&d.poster_path&&!x.p)x.p='https://image.tmdb.org/t/p/w342'+d.poster_path;}).catch(function(){}),new Promise(function(r){setTimeout(r,4000);})]);}
-function nt24Part(){var F=NT24.f;clearTimeout(NT24.t);if(!F.length)return;if(nt24Pris()){NT24.t=setTimeout(nt24Part,NT24.vite||12000);return;}
-  F=F.filter(function(x,i){return x.k!=='ba'||!x.tid||!F.some(function(y,j){return j!==i&&y.k==='ba'&&y.tid===x.tid&&y.mt===x.mt&&(/VF/.test(y.m)-/VF/.test(x.m)||i-j)>0;});});   /* la VF et la VO en même temps : la française */
-  NT24.f=[];Promise.all(F.slice(0,8).map(nt24Image)).then(function(){nt24Sauve();var loin=document.hidden||!document.hasFocus();
-    if(loin&&nt24Droit()==='oui')nt24Sys(F);else{NT24.c=NT24.c.concat(F);if(!document.hidden)nt24Suite();}});}
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&NT24.c.length)setTimeout(nt24Suite,900);});
-/* --- la vraie notification de l'appareil --- */
-function nt24Droit(){if(!('Notification' in window)||!navigator.serviceWorker)return 'absent';if(Notification.permission==='denied')return 'bloque';var N=window.CineNotif57;return Notification.permission==='granted'&&N&&N.cfg().native?'oui':'non';}
-function nt24Phrase(x){return x.k==='actu'||x.k==='pote'?x.m:x.k==='ba'?(x.m||NT24.G.ba[1]):x.m||NT24.G[x.k][1];}
-function nt24Sys(F){if(nt24Droit()!=='oui')return;navigator.serviceWorker.ready.then(function(r){F.slice(0,3).forEach(function(x){var P=x.p&&/^https:/.test(x.p)?x.p.replace(/\/t\/p\/\w+\//,'/t/p/w185/'):'';
-    r.showNotification(NT24.G[x.k][0]+' '+x.t,{body:nt24Phrase(x),icon:P||'icon-192.png',badge:'icon-192.png',image:x.im||undefined,tag:x.id,data:{url:SITE_URL,nt:x},actions:[{action:'voir',title:x.yt?'▶ Regarder':'Voir'}]});});
-  if(F.length>3)r.showNotification('🔔 Et '+(F.length-3)+' autre'+(F.length>4?'s':'')+' nouvelle'+(F.length>4?'s':''),{body:F.slice(3,9).map(function(x){return x.t;}).join(', '),icon:'icon-192.png',badge:'icon-192.png',tag:'nt24-plus',data:{url:SITE_URL}});}).catch(function(){});}
-/* --- la carte dans l'appli, une à la fois --- */
-function nt24Suite(){var C=NT24.c,x,b,n;if(!C.length||document.getElementById('nt24'))return;if(nt24Pris()||document.hidden){NT24.f=C.concat(NT24.f);NT24.c=[];clearTimeout(NT24.t);NT24.t=setTimeout(nt24Part,NT24.vite||12000);return;}
-  NT24.n=(NT24.n||0)+1;if(NT24.n>3&&C.length>1){n=C.length;x={id:'',k:'info',t:n+' autres nouvelles',m:C.slice(0,3).map(function(y){return y.t;}).join(', ')+(n>3?'…':''),im:(C[0]||{}).im,p:(C[0]||{}).p};NT24.c=[];}else x=C.shift();
-  var G=NT24.G[x.k],im=x.im||(x.yt?'https://i.ytimg.com/vi/'+x.yt+'/mqdefault.jpg':x.p)||'icon-192.png';
-  b=document.createElement('div');b.id='nt24';b.setAttribute('role','status');b.innerHTML='<div class="nt24-i"><img src="'+esc(im.replace('/w780/','/w300/'))+'" alt="">'+(x.yt?'<u>▶</u>':'')+'</div><div class="nt24-b"><small>'+G[0]+' '+esc(x.id?G[1]:'Et aussi')+'</small><b>'+esc(x.t)+'</b>'+(nt24Phrase(x)!==G[1]?'<span>'+esc(nt24Phrase(x))+'</span>':'')+'</div><button type="button" aria-label="Fermer">✕</button><i></i>';
-  function part(){clearTimeout(NT24.tc);if(!b.isConnected||b._f)return;b._f=1;b.classList.add('fin');setTimeout(function(){b.remove();if(NT24.c.length)nt24Suite();else NT24.n=0;},340);}
-  b.onclick=function(e){part();if(!e.target.closest('button')){if(x.id)nt24Ouvre(x);else nt24Cloche();}};b.onpointerenter=function(){clearTimeout(NT24.tc);b.classList.add('st');};b.onpointerleave=function(){b.classList.remove('st');NT24.tc=setTimeout(part,2600);};
-  document.body.appendChild(b);NT24.tc=setTimeout(part,8000);}
-/* « plus tard » : attend la fin du film, mais pas le retour dans la collection */
-function nt24Calme(f,ms){return setTimeout(function g(){if(nf22Is())setTimeout(g,20000);else f();},ms);}
-function nt24Cloche(){if(window.CineNetflix)CineNetflix.cloche();}
-/* rien n'est redessiné derrière Streamly : la page des attentes se remet à jour au retour */
-(function(){var g=renderWishGrid,b=ba14Render,s=renderStatusNotifs,e=renderEpisodeNotifs;function plus(k,f){return function(){return window.nfCache&&nfCache()?nfAuRetour(k,f):f.apply(this,arguments);};}renderWishGrid=plus('att',g);ba14Render=plus('ba14',b);renderStatusNotifs=plus('sn',s);renderEpisodeNotifs=plus('epn',e);})();
-/* --- un clic : la bande-annonce se lance en grand sur la fiche, sinon la fiche, l'actu ou les tops --- */
-function nt24Ouvre(x){if(typeof x==='string')x=nt24L().filter(function(e){return e.id===x;})[0];if(!x)return;var y=nt24L().filter(function(e){return e.id===x.id;})[0];if(y&&!y.v){y.v=1;nt24Sauve();}var N=window.CineNetflix;
-  if(x.k==='actu'&&x.u){window.open(x.u,'_blank','noopener');return;}
-  if(x.k==='top'&&N){N.page('classements');return;}
-  if(x.mt&&x.tid&&N){N.fiche({type:x.mt==='tv'?'series':'movie',tmdb:+x.tid,name:x.t,poster:x.p||''});if(x.yt)N.video(x.yt,x.t);return;}
-  if(x.yt)ba14Play({k:x.yt,t:x.t,kind:'Bande-annonce',pub:new Date(x.at).toISOString()});else if(x.u)window.open(x.u,'_blank','noopener');}
-/* --- d'où viennent les nouvelles --- */
-function nt24Date(d){try{return new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:+d.slice(0,4)===new Date().getFullYear()?undefined:'numeric'});}catch(_){return d;}}
-function nt24Statuts(vu){(statusNotifs||[]).forEach(function(n){if(!n||!n.id||!n.title||Date.now()-(n.at||0)>14*864e5)return;var S=NT24.S[n.kind],ba=n.kind==='ba14';if(!S&&!ba)return;
-    var w=(wishlist||[]).filter(function(q){return n.tmdbId?String(q.tmdbId)===String(n.tmdbId)&&(!n.season||!q.season||+q.season===+n.season):q.id===n.itemId;})[0],it=w||(items||[]).filter(function(q){return n.tmdbId?String(q.tmdbId)===String(n.tmdbId):q.id===n.itemId;})[0]||{},m=ba?(n.lbl||'Bande-annonce')+' en ligne'+(n.src&&n.src!=='TMDB'?' sur '+n.src:''):S[1];
-    if(!ba&&S[0]==='date'){var d=(w&&w.releaseDate)||(it.nextEpisode&&it.nextEpisode.airDate);if(d&&/^\d{4}-\d\d-\d\d$/.test(d))m=(n.kind==='date_changed'?'Nouvelle date : ':n.kind==='episode'?'Prochain épisode ':'Ça sort ')+'le '+nt24Date(d);}
-    nt24Ajoute({id:'sn_'+n.id,k:ba?'ba':S[0],t:n.title,m:m+(n.h?' : « '+n.h+' »':''),p:n.poster||it.poster,mt:n.tmdbType||it.tmdbType,tid:n.tmdbId||it.tmdbId,yt:ba?n.key:0,s:n.season,at:ba&&n.pub?Math.min(Date.now(),Math.max(n.at-3*864e5,Date.parse(n.pub)||n.at)):n.at},{vu:vu||Date.now()-n.at>12*36e5,bas:S&&S[2]});});}
-function nt24Episodes(vu){(episodeNotifs||[]).forEach(function(n){if(!n||!n.id||!n.title||Date.now()-(n.at||0)>14*864e5)return;var L=n.source==='wishlist'?wishlist:items,i=(L||[]).filter(function(q){return q.id===n.itemId;})[0]||{},film=i.tmdbType==='movie',tid=i.tmdbId||0;
-    nt24Ajoute({id:tid&&n.episode?'ep_'+tid+'_'+n.season+'_'+n.episode:'epn_'+n.id,k:film||!n.episode?'sortie':'ep',t:n.title,m:film?'Il vient de sortir':(n.epLabel||'S'+n.season+'E'+n.episode)+' vient de sortir',p:n.poster,mt:i.tmdbType||'tv',tid:tid,s:n.season,at:n.at},{vu:vu||Date.now()-n.at>12*36e5});});}
-/* les films que tu attends, le jour où ils sortent */
-function nt24Sorti(w,range){if(!w||!w.tmdbId)return;var d=String(w.releaseDate||'').slice(0,10),tv=w.tmdbType==='tv',ou=w.releaseChannel==='cinema'?'au cinéma':w.releaseChannelLabel?'sur '+w.releaseChannelLabel:tv&&w.networkName?'sur '+w.networkName:'',j=(Date.now()-Date.parse(d+'T12:00'))/864e5;
-  nt24Ajoute({id:(tv?'serie_':'film_')+w.tmdbId+'_'+d,k:'sortie',t:w.title,m:(d===todayStr()?'C’est aujourd’hui':'Sorti le '+nt24Date(d))+(ou?', '+ou:'')+(range?' : rangé dans « À voir »':''),p:w.poster,mt:w.tmdbType,tid:w.tmdbId,s:w.season},{bas:j>30});}
-function nt24Films(){if(new Date().getHours()<8)return;(wishlist||[]).forEach(function(w){if(/^(movie|tv)$/.test(w.tmdbType)&&!w.weekly&&!w.epLabel&&w.releaseDate===todayStr()&&(w.tmdbType==='movie'||releasedNow(wishReleaseContextItem(w),w.releaseDate)))nt24Sorti(w);});}
-(function(){var s=svStatusNotifs,e=svEpisodeNotifs,h=handleRecos;svStatusNotifs=function(){var r=s.apply(this,arguments);try{nt24Statuts();}catch(x){console.warn('nt24',x);}return r;};svEpisodeNotifs=function(){var r=e.apply(this,arguments);try{nt24Episodes();}catch(x){console.warn('nt24',x);}return r;};
-  handleRecos=function(L){try{(L||[]).forEach(function(r){var k=String(r.k||'').split('_');if(r.seen||(passState.recoDone||{})[r.id]||!/^(movie|tv)$/.test(k[0])||/^(troll|duel:|force:)/.test(r.msg||'')||socOwnedKey(r.k))return;nt24Ajoute({id:'reco_'+r.id,k:'pote',t:r.t,m:(r.fromName||'Ton pote')+' te le conseille'+(r.msg?' : « '+r.msg+' »':''),p:r.p?(r.p.indexOf('http')===0?r.p:'https://image.tmdb.org/t/p/w342'+r.p):'',mt:k[0],tid:+k[1]});});}catch(x){console.warn('nt24',x);}return h.apply(this,arguments);};
-  /* la première fois, la cloche se remplit avec les deux dernières semaines, sans rien annoncer */
-  setTimeout(function(){try{nt24L();if(NT24.neuf){NT24.calme=Date.now()+90000;nt24Statuts(1);nt24Episodes(1);var d=ba14Load();(d.list||[]).slice(0,12).forEach(function(x){nt24Ajoute({id:'sn_ba14_'+x.k,k:'ba',t:x.t,m:x.kind+(x.s?' saison '+x.s:'')+(x.vf?' (VF)':'')+' en ligne',p:x.poster,mt:x.mt||'tv',tid:x.id,yt:x.k,s:x.s,at:Date.parse(x.pub)},{vu:1});});nt24Sauve();}(window.__nt24||[]).splice(0).forEach(function(w){nt24Sorti(w,1);});nt24Films();nt24Fond();}catch(x){console.warn('nt24',x);}},NT24.debut||6000);
-  (window.nfNatif?nfNatif.iv:setInterval)(function(){try{nt24Films();}catch(_){}},30*60000);})();
-/* --- ce que la vérification en arrière-plan (sw.js) a trouvé ou ce sur quoi on vient de cliquer --- */
-function nt24Fond(){if(!('caches' in window))return;caches.open('cine-notif').then(function(ca){return Promise.all([ca.match('recu.json').then(function(r){return r&&r.json();}).then(function(L){if(!L)return;L.forEach(function(x){nt24Ajoute(x,{bas:1});});return ca.delete('recu.json');}),
-    ca.match('clic.json').then(function(r){return r&&r.json();}).then(function(c){if(!c)return;return ca.delete('clic.json').then(function(){if(Date.now()-c.at<5*60000&&c.nt){nt24Ajoute(c.nt,{bas:1});nt24Ouvre(c.nt);}});})]);}).catch(function(){});}
-if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.ct==='nt')nt24Fond();});
-window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},neuves:function(){return nt24L().filter(function(x){return !x.v;}).length;},vues:function(){var n=0;nt24L().forEach(function(x){if(!x.v){x.v=1;n++;}});if(n)nt24Sauve();},ouvre:nt24Ouvre,ecoute:function(f){NT24.on.push(f);},etat:nt24Droit,genre:function(k){return NT24.G[k]||NT24.G.info;},phrase:nt24Phrase,
-  active:function(){return window.CineNotif57?CineNotif57.active():Promise.resolve(false);},regles:function(){return [['ba','Bandes-annonces'],['eps','Sorties et épisodes'],['sais','Saisons, dates, renouvellements'],['vf','Arrivé en français'],['news','Actus sur ta liste'],['tops','Tes titres dans les tops'],['pote','Tes potes']].map(function(r){return {k:r[0],n:r[1],on:nt24Regle(r[0])};});},regle:function(k,on){var N=window.CineNotif57;if(!N)return;var c=N.cfg();c[k]=!!on;N.scfg(c);},
-  /* un pote t'attend : si l'appli est derrière, l'appareil te le dit */
-  appel:function(id,t,m){if((document.hidden||!document.hasFocus())&&nt24Droit()==='oui')nt24Sys([{id:id,k:'pote',t:t,m:m}]);},_:NT24};
-(function(){var st=document.createElement('style');st.textContent='#nt24{position:fixed;top:calc(86px + env(safe-area-inset-top));right:22px;z-index:9997;box-sizing:border-box;width:min(430px,calc(100vw - 24px));display:grid;grid-template-columns:148px 1fr 28px;gap:14px;align-items:center;padding:12px;border-radius:20px;overflow:hidden;background:linear-gradient(135deg,#2a3036,#15181c);color:#fff;font-family:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left;cursor:pointer;box-shadow:0 22px 60px #000b,inset 0 1px 0 #ffffff40,inset 0 0 0 1px #ffffff1c;animation:nt24i .5s cubic-bezier(.2,1.25,.4,1)}'
- +'#nt24.fin{animation:nt24o .34s ease-in forwards}#nt24 .nt24-i{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}#nt24 img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}#nt24 u{position:absolute;inset:0;margin:auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#e5173f;color:#fff;font-size:15px;text-decoration:none;padding-left:3px;box-sizing:border-box;box-shadow:0 4px 14px #000a}'
- +'#nt24 .nt24-b{display:grid;gap:3px;min-width:0}#nt24 small{font-size:12.5px;font-weight:800;color:#ff8fa6}#nt24 b{font-size:17px;line-height:1.2;font-weight:800;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#nt24 span{font-size:14px;line-height:1.3;color:#d3d8dc;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#nt24 button{align-self:start;width:28px;height:28px;margin:0;padding:0;border:0;border-radius:50%;background:#ffffff1f;color:#fff;font-size:13px;cursor:pointer}'
- +'#nt24 i{position:absolute;left:0;right:0;bottom:0;height:3px;background:#e5173f;transform-origin:0 50%;animation:nt24p 8s linear forwards}#nt24.st i{animation-play-state:paused}@keyframes nt24i{from{transform:translateX(115%)}}@keyframes nt24o{to{transform:translateX(115%);opacity:0}}@keyframes nt24p{from{transform:scaleX(1)}to{transform:scaleX(0)}}'
- +'@media(max-width:760px){#nt24{top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;width:auto;grid-template-columns:116px 1fr 28px}@keyframes nt24i{from{transform:translateY(-130%)}}@keyframes nt24o{to{transform:translateY(-130%);opacity:0}}}@media(prefers-reduced-motion:reduce){#nt24,#nt24.fin{animation:none}}';document.head.appendChild(st);})();
-/* NOTIFS24 fin */
 /* TOPS23 début */
 /* ---------- 🏆 MES TOPS (demandé le 23/12/2026) ----------
    · l'onglet revient : une seule page, la ligne du haut EST le Top 10 (customTop.film / .serie), puis S A B C D F (customTop.tiers). Films, puis séries

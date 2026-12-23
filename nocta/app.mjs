@@ -547,7 +547,8 @@ export async function monter(hote, B) {
       /* la toute fin montre d'autres vidéos : on part juste avant */
       if (n.duration) duree = n.duration; if (n.currentTime && duree && duree - n.currentTime < 1 && w.classList.contains('on')) { if (!o.boucle) return stop(); voir(false); }
       if (s == null || s === st) return; st = s;
-      if (s === 1) { if (!lu) { lu = true; t0 = Date.now(); } clearTimeout(vT); vT = setTimeout(() => { if (!fini && !arret) voir(true); }, ICONE); } else if (s === 0 && lu && !o.boucle) stop(); else voir(false); };
+      if (s === 1) { if (!lu) { lu = true; t0 = Date.now(); } clearTimeout(vT);
+        if (o.logo) { if (!arret) { w.classList.toggle('ico', true); voir(true); boite.classList.toggle('film', false); vT = setTimeout(() => { if (fini || arret) return; w.classList.toggle('ico', false); boite.classList.toggle('film', true); }, ICONE); } } else vT = setTimeout(() => { if (!fini && !arret) voir(true); }, ICONE); } else if (s === 0 && lu && !o.boucle) stop(); else voir(false); };
     const iv = setInterval(() => { if (!boite.isConnected) return stop(); taille(); if (!parle) try { f.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', '*'); } catch { }
       if (!lu) { if (Date.now() - t0 > 9000 && !document.hidden) suivante(); return; } if (o.max && Date.now() - t0 > o.max * 1000 + ICONE) return stop();
       const r = boite.getBoundingClientRect(), on = B.visible() && !document.hidden && Date.now() > V.attend && r.bottom > 60 && r.top < innerHeight && !(o.sous && !modal.hidden); if (on === arret) { arret = !on; if (arret) voir(false); dis(on ? 'playVideo' : 'pauseVideo'); } }, 500);
@@ -559,7 +560,7 @@ export async function monter(hote, B) {
   const stopG = () => { clearTimeout(gT); if (gV) gV.fin(); gC = gV = null; };
   S.addEventListener('mouseover', e => {
     if (!fin.matches) return; const c = e.target.closest('.ut,.card.sg'); if (c === gC) return; stopG(); if (!c) return; gC = c;
-    gT = setTimeout(() => { const [k, ...i] = c.dataset.va.split(':'), x = k === 'univ' ? UNIVERS.find(u => u.id === i[0]) : SG.get(i.join(':')); if (gC === c && c.isConnected && x && B.visible()) gV = fondVideo(c, x.v, { boucle: 1, max: 75, petit: 1 }) || null; }, 350);
+    gT = setTimeout(() => { const [k, ...i] = c.dataset.va.split(':'), x = k === 'univ' ? UNIVERS.find(u => u.id === i[0]) : SG.get(i.join(':')); if (gC === c && c.isConnected && x && B.visible()) gV = fondVideo(c, x.v, { boucle: 1, max: 75, petit: 1, logo: c.matches('.ut,.lo') }) || null; }, 280);
   });
   hote.addEventListener('mouseleave', stopG);
 
@@ -711,7 +712,7 @@ export async function monter(hote, B) {
   const tuiles = () => `<section class="row"><div class="tiles">${PLATEFORMES.map(([id, n, a, b, s], i) => `<button class="tile" data-plat="${id}" style="--a:${a};--b:${b};--c:#fff"><b>${logoPf(PLATEFORMES[i])}</b><small>${s}</small></button>`).join('')}</div></section>`;
   /* les gros logos des univers, en couleurs */
   const logoU = u => `<img class="lgu${u.m ? ' b' : ''}" style="width:${u.t}%" src="${IMG}w500${u.l}" alt="" decoding="async">`;
-  const univers = () => `<section class="row us" aria-label="Univers"><div class="uts">${UNIVERS.map(u => `<button class="ut" data-va="univ:${u.id}" aria-label="Univers ${esc(u.n)}" title="${esc(u.n)}" style="background:${u.bg}">${logoU(u)}</button>`).join('')}</div></section>`;
+  const univers = () => `<section class="row us" aria-label="Univers"><div class="uts">${UNIVERS.map(u => `<button class="ut" data-va="univ:${u.id}" aria-label="Univers ${esc(u.n)}" title="${esc(u.n)}" style="background:${u.bg};--b:${(u.bg.match(/#[0-9a-f]{3,6}/i) || ['#000'])[0]}">${logoU(u)}</button>`).join('')}</div></section>`;
   const sourceU = ([, ty, x]) => ty === 'saga' ? saga(x) : ty === 'ids' ? idsSrc(x) : ty === 'reco' ? page(x + '/recommendations', {}, x.split('/')[0]) : decouvre(ty, x);
   const ret = `<button class="circ ret" data-ret aria-label="Retour" title="Retour">${I.left}</button>`, tete = n => T3[slug(n)] ? tete3(n) : `<div class="phead">${ret}<h1>${esc(n)}</h1></div>`;
   /* ---------- 23/12/2026 : un titre et un objet en 3D pour chaque genre, chaque tag, chaque page (faits avec Blender, chargés quand on les voit) ---------- */
