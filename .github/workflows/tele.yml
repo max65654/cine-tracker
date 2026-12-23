@@ -39,5 +39,5 @@ jobs:
       - name: Ranger le résultat
         if: always()
         run: |
-          cp emulateur.log sortie/ 2>/dev/null || true; rm -f sortie/essai.apk; cd sortie; git init -q -b tele-essai; git config user.name 'cine-tracker-bot'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p sortie; cp emulateur.log sortie/ 2>/dev/null || true; rm -f sortie/essai.apk; cd sortie; git init -q -b tele-essai; git config user.name 'cine-tracker-bot'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A; git commit -qm "Appli télé du $(date -u +'%d/%m %Hh%M')"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tele-essai

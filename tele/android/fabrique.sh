@@ -3,7 +3,7 @@
 # « essai » = version qu'on peut inspecter, seulement pour le téléviseur simulé. La signature est faite sur place et jetée : l'appli n'est qu'une fenêtre sur le site, elle n'a pas à être mise à jour.
 set -euo pipefail
 S="$(realpath -m "$1")"; ESSAI="${2:-}"; cd "$(dirname "$0")"
-SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"; BT="$(ls -d "$SDK"/build-tools/3[0-9]* | grep -v -- - | sort -V | tail -1)"; P="$SDK/platforms/android-34/android.jar"
+SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"; BT="$SDK/build-tools/$(ls "$SDK/build-tools" | grep -E '^3[0-9.]+$' | sort -V | tail -1)"; P="$SDK/platforms/android-34/android.jar"
 [ -f "$P" ] || P="$(ls "$SDK"/platforms/android-3[0-9]/android.jar | sort -V | tail -1)"; echo "outils : $BT ; $P"
 T="$(mktemp -d)"; mkdir -p "$T/gen" "$T/c" "$(dirname "$S")"
 "$BT/aapt2" compile --dir res -o "$T/res.zip"
