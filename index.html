@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="94c7f000315b">
+<meta charset="UTF-8"><meta name="ct-version" content="d53436054305">
 <script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -33440,9 +33440,10 @@ function nf22DAct(a,b){if(a==='duo')nf22Pan('duo');else if(a==='d2i')nf22DInvite
       V.innerHTML='<div class="c26-tt"><img src="'+D+'t-calendrier.webp" alt="Calendrier" width="420" height="88"><div class="c26-md"><button type="button" data-md="mois" class="on">Mois</button><button type="button" data-md="agenda">Sorties à venir</button></div><button type="button" class="c26-bt" data-a="plus">🎬 Programmer un film</button></div><div class="c26-mw"><div class="c26-mo" role="tablist"></div><div class="c26-mu"><div class="c26-ph"></div><div class="c26-pg"></div><div class="c26-ri2"></div><button type="button" class="c26-fl g" data-f="-1" aria-label="Mois précédent"><img src="'+D+'a-suivant.webp" alt=""></button><button type="button" class="c26-fl d" data-f="1" aria-label="Mois suivant"><img src="'+D+'a-suivant.webp" alt=""></button></div><div class="c26-pe"></div></div><div class="c26-ag" hidden></div>';
       V.addEventListener('click',clic);doigt(V.querySelector('.c26-mu'));document.addEventListener('keydown',function(e){if(!V.offsetParent||MODE!=='mois'||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName)||document.querySelector('.fd-ov,.modal-overlay.show'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();va(VU[0],VU[1]+(e.key==='ArrowLeft'?-1:1));}});}
     var s=sig(),y=calDate.getFullYear(),m=calDate.getMonth();if(s===SIG)return;var neuf=!VU;if(!neuf&&MODE==='mois'&&(VU[0]!==y||VU[1]!==m)){SIG=s;return tourne(y,m);}SIG=s;VU=[y,m];if(MODE==='agenda')agenda();
-    var mu=V.querySelector('.c26-mu');mu.querySelector('.c26-ph').replaceWith(photo(y,m));onglets();
+    var mu=V.querySelector('.c26-mu'),cd=_dataVer+'|'+items.length+'|'+wishlist.length;if(neuf||V._c!==cd){V._c=cd;mu.querySelector('.c26-ph').replaceWith(photo(y,m));onglets();}
+    if(!neuf){var g0=mu.querySelector('.c26-pg');g0.replaceChildren(grille(y,m));setTimeout(periodes,300);return;}
     /* les cases arrivent une fois la page affichée */
-    requestAnimationFrame(function(){setTimeout(function(){var g=mu.querySelector('.c26-pg'),n=grille(VU[0],VU[1]);if(neuf)n.classList.add('entre');g.textContent='';g.appendChild(n);setTimeout(function(){n.classList.remove('entre');},1200);setTimeout(periodes,120);},20);});}
+    requestAnimationFrame(function(){setTimeout(function(){var g=mu.querySelector('.c26-pg'),n=grille(VU[0],VU[1]);n.classList.add('entre');g.textContent='';g.appendChild(n);setTimeout(function(){n.classList.remove('entre');},1200);setTimeout(periodes,120);},20);});}
   function clic(e){if(V._b){V._b=0;return;}var b=e.target.closest('[data-md],[data-a],[data-f],[data-m],[data-an2],[data-d],[data-i],[data-w],[data-p]');if(!b)return;var d=b.dataset;if(d.md)return mode(d.md);if(d.a)return openPlanModal();if(d.f)return va(VU[0],VU[1]+ +d.f);if(d.m)return va(VU[0],+d.m);if(d.an2)return va(VU[0]+ +d.an2,VU[1]);if(d.i)return openModal(+d.i);if(d.w)return openWishModal(+d.w);if(d.p){va(+d.p.slice(0,4),+d.p.slice(5,7)-1);V.querySelector('.c26-mo').scrollIntoView({behavior:'smooth',block:'start'});return;}if(d.d)fiche(d.d);}
   /* glisser à gauche ou à droite tourne la page */
   function doigt(z){var x=null,y=0;z.addEventListener('pointerdown',function(e){x=e.clientX;y=e.clientY;V._b=0;});z.addEventListener('pointerup',function(e){if(x===null)return;var dx=e.clientX-x,dy=e.clientY-y;x=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6){V._b=1;setTimeout(function(){V._b=0;},80);va(VU[0],VU[1]+(dx<0?1:-1));}});z.addEventListener('pointercancel',function(){x=null;});}
