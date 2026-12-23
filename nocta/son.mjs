@@ -139,6 +139,8 @@ export class Avance {
   /* ce qui est là d'affilée devant la lecture */
   devant() { return this.renforts || this.pris.size || this.trous ? this.suite(this.lu) : Math.max(0, this.pos - this.lu); }
   /* la vraie vitesse de la connexion, en octets par seconde (0 = pas encore connue) */
+  /* la vitesse de la dernière seconde et demie (-1 = pas assez de recul) : une Wi-Fi qui s'écroule se voit tout de suite, la moyenne met cinq secondes à le dire */
+  vif() { const M = this.mes, t = Date.now(); if (M.length < 4 || t - M[0][0] < 1500 || this.essaie()) return -1; let o = 0; for (let k = M.length - 1; k >= 0 && t - M[k][0] < 1500; k--) o += M[k][1]; return o / 1.5; }
   vite() { const M = this.mes, n = M.length; if (n > 5 && M[n - 1][0] - M[0][0] > 1300) { let o = 0; for (let k = 1; k < n; k++) o += M[k][1]; this.fen = M[n - 1][0] - M[0][0]; this.vitesse = o / this.fen * 1000; } return this.vitesse; }
 
   /* loin devant : le morceau passe sur le disque, la mémoire se libère */
@@ -651,7 +653,7 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
       throw e;
     } finally { if (n === tour) enCours = false; plus = true; L.ferme(); sonne(); }
   }
-  let reveil = null; const lance = (t, loin, doux) => pompe(t, loin, doux).catch(e => { if (vivant && !/cancel|dispos|fermé/i.test(e && e.message || '')) erreur(e); });
+  let reveil = null, freine = 0; const lance = (t, loin, doux) => pompe(t, loin, doux).catch(e => { if (vivant && !/cancel|dispos|fermé/i.test(e && e.message || '')) erreur(e); });
   const cherche = () => { clearTimeout(sk); sk = setTimeout(() => { if (vivant && avance() < .2 && !(enCours && porte && Math.abs(el.currentTime - cible) < .3)) lance(el.currentTime, Math.abs(el.currentTime - vuT) > 25); }, 120); };
   const vu = () => { if (!el.seeking) vuT = el.currentTime; };
   const manque = () => {   /* plus d'avance en plein film : la porte se referme le temps d'en reprendre */
@@ -669,12 +671,17 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
   if (depart > 0) el.currentTime = depart;
   lance(depart, !exact);
   return {
-    langue, film: f, cle: (x, y) => cles.find(k => k >= x && k <= y), frein(n) { if (av) { av.frein = n === 2 ? 1 : n ? Math.max(8 * MO, 20 * debit) : 0; av.annonce(); } },
+    langue, film: f, cle: (x, y) => cles.find(k => k >= x && k <= y), /* une autre version se prépare : celle-ci lui laisse toute la connexion. 2 = pour de bon ; 1 = tant qu'elle a plus de 6 s à jouer, et jamais moins de 4 */
+    frein(n) {
+      clearInterval(freine); if (!av) return;
+      const juge = () => { const x = n === 2 || (n && avance() + av.devant() / debit > (av.frein ? 4 : 6)) ? 1 : 0; if (x !== av.frein) { av.frein = x; av.annonce(); } };
+      juge(); if (n === 1) freine = setInterval(juge, 400);
+    },
     /* une plus belle version existe, elle consomme n octets par seconde : les renforts servent aussi à savoir si elle passerait */
     vise(n) { if (av && f.fil && !porte) av.besoin = Math.max(debit, n || 0); },
     /* le film d'avant arrive au bout de son avance : celui-ci part avec ce qu'il a, dès une seconde */
     presse() { hate = true; if (devant() >= 1) ouvre(tour); },
-    etat() { const v = av ? av.vite() : 0; return { sur: v > 0 && !av.essaie() && (av.fen > 2200 || debit > 1.5 * v || debit < .5 * v), attend: porte, part: porte ? Math.max(0, Math.min(.99, devant() / seuil())) : 1, vite: v, debit, avance: avance(), reserve: av ? av.devant() / debit : 0, dernier: av ? av.dernier : Date.now(), arrets: arrets.length, avec: !!av, faim: av && av.pos < av.taille && !av.plein() ? Date.now() - av.dernier : 0 }; },
-    fin() { if (!vivant) return; vivant = false; tour++; clearTimeout(sk); if (suite) suite.ferme(); if (reveil) reveil(); el.removeEventListener('timeupdate', vu); el.removeEventListener('seeking', cherche); el.removeEventListener('waiting', manque); if (courant) courant.cancel().catch(() => { }); URL.revokeObjectURL(url); fermer(f); }
+    etat() { const v = av ? av.vite() : 0; return { sur: v > 0 && !av.essaie() && (av.fen > 2200 || debit > 1.5 * v || debit < .5 * v), vif: av && !av.plein() ? av.vif() : -1, faut: seuil(), attend: porte, part: porte ? Math.max(0, Math.min(.99, devant() / seuil())) : 1, vite: v, debit, avance: avance(), reserve: av ? av.devant() / debit : 0, dernier: av ? av.dernier : Date.now(), arrets: arrets.length, avec: !!av, faim: av && av.pos < av.taille && !av.plein() ? Date.now() - av.dernier : 0 }; },
+    fin() { if (!vivant) return; vivant = false; tour++; clearTimeout(sk); clearInterval(freine); if (suite) suite.ferme(); if (reveil) reveil(); el.removeEventListener('timeupdate', vu); el.removeEventListener('seeking', cherche); el.removeEventListener('waiting', manque); if (courant) courant.cancel().catch(() => { }); URL.revokeObjectURL(url); fermer(f); }
   };
 }
