@@ -1256,7 +1256,8 @@ export async function monter(hote, B) {
   function choix(o) {
     cO = o; const tete = (n, p) => `<button class="x" data-cferme aria-label="Fermer">${I.close}</button><h3>${esc(n)}</h3><p>${esc(p)}</p>`;
     chx.innerHTML = `<div class="chx" role="dialog" aria-modal="true" aria-label="${esc(o.sous)}">${tete(o.titre, o.sous)}<div class="spin" style="margin:34px auto"></div><p class="att2">Je demande à tes addons…</p></div>`; chx.hidden = false; chx.scrollTop = 0; $('.x', chx).focus({ preventScroll: true });
-    o.attente.then(r => { if (cO !== o) return; $('.chx', chx).innerHTML = tete(r.titre, r.lignes.length ? o.sous : '') + (r.lignes.map((l, i) => `<button class="li" data-pris="${i}"><span class="qb${l.q === '4K' ? ' k' : ''}">${esc(l.q)}</span><span class="lt2"><b>${esc(l.t || 'Source')}${l.reco ? '<em>Conseillé</em>' : ''}</b><small>${esc(l.d)}</small></span></button>`).join('') || `<p class="vide">${esc(r.vide)}</p>`); })
+    const pose = r => { if (cO !== o) return; const y = chx.scrollTop, note = r.note ? `<p class="att2">${esc(r.note)}</p>` : ''; if (r.suite) r.suite.then(pose).catch(() => { }); $('.chx', chx).innerHTML = tete(r.titre, r.lignes.length ? o.sous : '') + (r.suite ? '' : note) + (r.lignes.map((l, i) => `<button class="li" data-pris="${i}"><span class="qb${l.q === '4K' ? ' k' : ''}">${esc(l.q)}</span><span class="lt2"><b>${esc(l.t || 'Source')}${l.reco ? '<em>Conseillé</em>' : ''}</b><small>${esc(l.d)}</small></span></button>`).join('') || (r.suite ? '<div class="spin" style="margin:34px auto"></div>' : `<p class="vide">${esc(r.vide)}</p>`)) + (r.suite ? note : ''); if (y) chx.scrollTop = y; };
+    o.attente.then(pose)
       .catch(() => { if (cO === o) $('.chx', chx).innerHTML = tete(o.titre, '') + '<p class="vide">📶 Je n’arrive pas à joindre tes addons. Vérifie la connexion, puis réessaie.</p>'; });
   }
   function fermeChoix() { chx.hidden = true; chx.innerHTML = ''; cO = cQ = null; }

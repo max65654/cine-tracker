@@ -491,6 +491,13 @@ export async function ouvrir(src, delai = 12000) {
     })());
   } catch (e) { try { input.dispose(); } catch { } if (av) av.ferme(); throw e; }
 }
+/* juste les langues d'un fichier : on lit son début, puis on raccroche (23/12/2026) */
+export async function langues(src, delai = 9000) {
+  const input = new MB.Input({ source: new MB.UrlSource(src, { requestInit: { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }, maxCacheSize: 6 * MO, handleUnhandledError: () => { }, getRetryDelay: () => null }), formats: MB.ALL_FORMATS });
+  try {
+    return await avecDelai((async () => { const audio = []; for (const t of await input.getAudioTracks()) audio.push({ codec: await t.codec, langue: (await t.languageCode) || '', nom: (await t.name) || '', ch: await t.numberOfChannels, lisible: lisible(await t.codec) }); return { audio }; })(), delai);
+  } finally { try { input.dispose(); } catch { } }
+}
 export function fermer(f) { if (!f) return; try { f.input.dispose(); } catch { } if (f.av) f.av.ferme(); }
 
 /* la piste à écouter : celle choisie, sinon ta langue (jamais l'audiodescription, ni un son qu'on ne sait pas convertir comme le TrueHD) */
