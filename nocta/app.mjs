@@ -1310,7 +1310,7 @@ export async function monter(hote, B) {
     if ((x = c('[data-fut]'))) { const k = $('.cad', x); if (k) { k.classList.remove('non'); void k.offsetWidth; k.classList.add('non'); } return toast('🔒 Pas encore sorti : ' + $('.tx b span', x).textContent.toLowerCase()); }
     if ((x = c('[data-va]'))) return va(x.dataset.va);
     if (c('#qz')) return clicQ(c);
-    if ((x = c('[data-jeu]'))) return B.jouerJeu(x.dataset.jeu);
+    if ((x = c('[data-jeu]'))) { if (x.closest('.jh')) metJ(hj); return B.jouerJeu(x.dataset.jeu); }
     if ((x = c('[data-jh]'))) return metJ(+x.dataset.jh);
     if ((x = c('[data-pif]'))) return auPif(x.dataset.pif, x);
     if ((x = c('[data-edur]'))) { LS.set('envdur', durE = x.dataset.edur); return montre({ garde: 1 }); }
