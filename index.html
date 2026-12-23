@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="ed0535bbd595">
+<meta charset="UTF-8"><meta name="ct-version" content="e8d67ab24aca">
 <script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -32181,7 +32181,7 @@ var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Mon Netflix ouv
 var NF22_VK='nf22Vus|'+STR16_K;    /* films et épisodes finis, pas encore cochés dans ta collection */
 /* les titres rangés avant le 23/12/2026 portent l'ancien nom */
 function nf22Etiq(){try{items.forEach(function(i){var k=i.tags?i.tags.indexOf('▶ NOCTA'):-1;if(k>=0)i.tags[k]='▶ Streamly';});}catch(_){}}
-var NF22_V='29';                    /* à monter quand un fichier de nocta/ change */
+var NF22_V='30';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
 function nf22Is(){return !!(NF22.o&&NF22.o.style.display!=='none');}                                      /* le lecteur est-il à l'écran ? */
@@ -32243,6 +32243,13 @@ function nf22Pont(){return {cle:TMDB,
   tetes:function(){return NF22_TETES;},tete:function(id,s){var N=window.CineNfx,me=id==='moi',p=N&&N.tete?N.tete(me?'':id,s):Promise.reject(new Error('non'));if(!me)return p;nf22TeteMets(s);p.catch(function(){});return Promise.resolve();},
   renomme:function(n){n=String(n||'').replace(/\s+/g,' ').trim().slice(0,24);if(!n||n===nf22Nom())return;passState.name=n;svPass();try{renderHeaderAvatar();}catch(_){}},
   choisi:function(){return !!NF22.p;},prendre:function(id){nf22PSet(id);return Promise.resolve();},
+  /* 📨 conseiller un titre à un pote, et ce que tes potes t'ont conseillé */
+  compteEnLigne:function(){var N=window.CineSocial;return !!(N&&N.friends&&N.recommend)&&nf22P().id==='moi';},
+  potes:function(k){var N=window.CineSocial,x=window.CineNfx,H={};if(!N||!N.friends||navigator.onLine===false)return Promise.reject(new Error('non'));if(!NF22.pt||Date.now()-NF22.pt.at>3e5){NF22.pt={at:Date.now(),p:N.friends()};NF22.pt.p.catch(function(){NF22.pt=null;});}
+    try{(x&&x.autres?x.autres():[]).forEach(function(u){H[u.uid]=(u.tete||{}).s||'';});var a=nf22Acc();if(a&&a.uid)H[a.uid]=(a.tete||{}).s||H[a.uid]||'';}catch(_){}
+    return NF22.pt.p.then(function(L){return L.map(function(f){return {uid:f.uid,n:f.name||'Ton pote',t:H[f.uid]||'',nt:f.nt||'',a:(f.items||[]).some(function(i){return i.k===k;})};}).sort(function(p,q){return (p.a?1:0)-(q.a?1:0)||(H[q.uid]?1:0)-(H[p.uid]?1:0);});});},
+  conseille:function(p,f,m){return window.CineSocial.recommend(p.uid,f,m).then(function(){try{socNtfy(p.nt,'📨 '+window.CineSocial.name()+' te recommande un titre','« '+f.t+' »'+(m?' : '+m:'')+' 🍿');}catch(_){}try{passEventLog('reco',1,{t:f.t});curAdd({hc:1});}catch(_){}});},
+  conseils:function(){return nf22Recos();},
   /* pour toi (admin) : les autres comptes du tracker, et à qui « Mon Netflix » est ouvert */
   comptes:function(){var N=window.CineNfx;return nf22Adm()&&N&&navigator.onLine!==false?N.autres().map(function(u){return {uid:u.uid,n:u.n,t:(u.tete||{}).s||'',on:!!u.nfx,str:str16On()&&u.nfx?(u.nfx.s===1?1:0):null};}):null;},partage:function(uid,on){return nf22Pour(uid,on);},duo:function(q){if(q)return nf22DQui().length>0;NF22.dq=Date.now();},
   ouvrirA:function(uid,oui){var N=window.CineNfx,u=N.autres().filter(function(x){return x.uid===uid;})[0]||{},v=nf22DU({n:nf22Nom()||'Max',h:str16On()?nf22Hash(STR16.auth.e):''});if(nf22Clem(u))v.s=1;return N.ouvre(uid,oui?v:false).then(nf22Prete);},
@@ -33067,6 +33074,11 @@ function nf22DlAdd(c,z,muet,ch){var ex=nf22DlBy(c.vid),b=z?nf22Size(z.s):0,se=nf
     nf22DlPut(nf22Dls().concat(g));try{if(navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(_){}
     nf22DlImg();nf22DlPre();if(!muet&&!(dq&&NF22.dke!=='ok'))nf22Toast(nf22Is()&&!NF22.loc?'⬇ '+nom+' : ça se télécharge dès que tu fermes le film':'⬇ '+nom+(g.q?' en '+g.q:'')+(g.vf?' VF':'')+' se télécharge '+(dq?'sur ton disque dur':'dans ton site')+(b?' ('+nf22Oct(b)+')':'')+'. Laisse le site ouvert.');nf22DlUi();nf22DlRun();return 1;});}
 /* avant de garder tout seul une version « en français », on ouvre le fichier pour en être sûr (9 s au plus par essai, 4 essais) */
+/* 📨 les conseils reçus : gardés pour la rangée « Conseillé par … », et la grosse carte a un bouton pour regarder tout de suite */
+function nf22RecoOk(r){return /^(movie|tv)_\d+$/.test(r.k||'')&&!/^(troll|duel:|force:|ytshare:|annonce:|trshare:)/.test(r.msg||'');}
+function nf22Recos(){if(nf22P().id!=='moi')return [];var V={},W={};items.forEach(function(i){if(i.status==='termine')W[friendKey(i)]=1;});return (NF22.rc||[]).filter(function(r){return nf22RecoOk(r)&&r.answer!=='no'&&r.answer!=='seen'&&Date.now()-(+r.ts||0)<60*864e5&&!W[r.k];}).sort(function(a,b){return (+b.ts||0)-(+a.ts||0);}).filter(function(r){return !V[r.k]&&(V[r.k]=1);}).slice(0,20).map(function(r){return {k:r.k,de:r.fromName||'ton pote',m:String(r.msg||'').slice(0,120)};});}
+(function(){var h=handleRecos,s=showNextReco;handleRecos=function(L){NF22.rc=L||[];return h.apply(this,arguments);};
+  showNextReco=function(){var r=_recoQueue[0],n=_recoQueue.length,x=s.apply(this,arguments);if(r&&_recoQueue.length<n&&nf22RecoOk(r)&&window.CineNetflix){var l=document.querySelector('#soc-ov.soc-reco .soc-row');if(l){var b=document.createElement('button');b.className='soc-btn';b.dataset.rv='1';b.textContent='▶ Voir le titre';b.onclick=function(){var p=r.k.split('_'),q=document.querySelector('#soc-ov [data-ra="later"]');if(q)q.click();window.CineNetflix.fiche({type:p[0]==='tv'?'series':'movie',tmdb:+p[1],name:r.t,poster:r.p?(r.p.indexOf('http')===0?r.p:'https://image.tmdb.org/t/p/w500'+r.p):''});};l.insertBefore(b,l.firstChild);}}return x;};})();
 function nf22DlSur(L,n){var z=L[0];if(!z||n>3||nf22Pref()!=='fr'||!nf22VfZ(z)||nf22LvG()[nf22LvK(z)]===1)return Promise.resolve(z);
   return Promise.race([nf22Eng().then(function(M){return M.ouvrir(z.s.url).then(function(f){var A=f.audio.map(function(a){return {l:a.langue,n:a.nom,fr:M.estFr(a)};}),v=nf22VraiVf(z,A,M.choisirPiste(f,null,'fr'));M.fermer(f);if(v!==null)nf22LvMet(z,v);return v;});}),nf22Wait(9000)]).then(function(v){return v===0||v===2?nf22DlSur(nf22DlTri(L),n+1):z;},function(){return z;});}
 /* « Télécharger » sans rien demander : la version conseillée (4K en français quand elle existe) */

@@ -116,6 +116,7 @@ self.addEventListener('fetch',function(e){
   if(u.origin===location.origin){e.respondWith(swr(req,SHELL));return;}
   if(req.destination==='video')return;   /* ▶ Mon Netflix : une vidéo ne passe jamais par le cache */
   if(u.host==='image.tmdb.org'){if(req.mode==='cors'){e.respondWith(corsImg(req));return;}if(self.navigator.onLine===false)e.respondWith(dans(HORS,req).then(function(r){return r||fetch(req);}).catch(function(){return new Response('',{status:504,statusText:'offline'});}));return;}
+  if(u.host==='api.themoviedb.org'&&/[?&]x=1\b/.test(u.search))return;   /* titres similaires : beaucoup de petites demandes, déjà résumées sur l'appareil */
   if(u.host==='api.themoviedb.org'||u.host==='api.tvmaze.com'){e.respondWith(networkFirst(req,API,6000,400));return;}
   if(/gstatic\.com|googleapis\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com/.test(u.host)){e.respondWith(swr(req,LIB));return;}
 });
