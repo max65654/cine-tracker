@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="f1288780a165">
+<meta charset="UTF-8"><meta name="ct-version" content="a49be2946766">
 <script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -32364,7 +32364,7 @@ var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Mon Netflix ouv
 var NF22_VK='nf22Vus|'+STR16_K;    /* films et épisodes finis, pas encore cochés dans ta collection */
 /* les titres rangés avant le 23/12/2026 portent l'ancien nom */
 function nf22Etiq(){try{items.forEach(function(i){var k=i.tags?i.tags.indexOf('▶ NOCTA'):-1;if(k>=0)i.tags[k]='▶ Streamly';});}catch(_){}}
-var NF22_V='26';                    /* à monter quand un fichier de nocta/ change */
+var NF22_V='27';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
 function nf22Is(){return !!(NF22.o&&NF22.o.style.display!=='none');}                                      /* le lecteur est-il à l'écran ? */

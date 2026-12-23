@@ -150,6 +150,8 @@ select.sel{appearance:none;background:#000 url("data:image/svg+xml,%3Csvg xmlns=
 .card.top svg.num text{font:900 190px/1 "Figtree";fill:var(--bg);stroke:#595959;stroke-width:4px;paint-order:stroke}
 .card.top .pw{position:relative;width:54%;border-radius:4px;overflow:hidden;background:var(--card)}
 .card.top .bdg{font-size:9px}
+.tpb{position:absolute;right:5px;bottom:5px;display:flex;align-items:center;gap:5px;padding:3px 7px 3px 3px;border-radius:7px;background:#000c;color:#fff;font:800 12px/1 "Figtree"}.tpb img{width:22px;height:22px;border-radius:5px}.tpb.mt,.tpb.ds{padding:5px 7px;color:#5fe08a}.tpb.ds{color:#ff8a8a}
+.tpf{display:flex;flex-wrap:wrap;gap:10px;margin:0 var(--gut) 26px}.tpf button{position:relative;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 1px #ffffff6b,inset 0 -1px 1px #ffffff33;display:flex;align-items:center;gap:9px;height:46px;padding:0 18px 0 8px;border-radius:23px;color:#fff;font:700 15px "Figtree";cursor:pointer;transition:background .2s,color .2s}.tpf img{width:30px;height:30px;border-radius:8px}.tpf svg{width:24px;height:24px;margin-left:6px}.tpf button.on{background:#fff;color:#111}@media (max-width:760px){.tpf{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 0 18px;padding:0 var(--gut) 4px}.tpf button{flex:none}}
 .card.wide{--n:3.3}
 
 .gh{font-size:20px;font-weight:700;margin:40px var(--gut) 0}
