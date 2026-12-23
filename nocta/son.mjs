@@ -40,7 +40,7 @@ class Coffre {
 export class Avance {
   /* demande(adresse, options) → la réponse du site */
   constructor(url, demande) {
-    Object.assign(this, { url, demande, blocs: new Map(), sondes: [], petits: new Set(), taille: 0, pos: 0, lu: 0, max: 8 * MO, mem: 0, tour: 0, saut: 0, fini: false, panne: null, mes: [], vitesse: 0, fen: 0, chauffe: 0, saute: false, luA: 0, dernier: Date.now(), recu: 0, disque: !MOBILE, besoin: 0, depart: false, rates: 0, relance: 0, regA: 0, renforts: 0, actifs: 0, trous: false, pris: new Set(), aides: new Set(), doigt: null, rec: null, sur: 0, seul: /^https?:\/\/(127\.|localhost|\[::1\]|192\.168\.|10\.)/i.test(url) ? Infinity : 0, juger: 14000, file: Promise.resolve(), bouge: signal(), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
+    Object.assign(this, { url, demande, blocs: new Map(), sondes: [], petits: new Set(), taille: 0, pos: 0, lu: 0, max: 8 * MO, mem: 0, tour: 0, saut: 0, fini: false, panne: null, mes: [], vitesse: 0, fen: 0, chauffe: 0, saute: false, luA: 0, dernier: Date.now(), recu: 0, disque: !MOBILE, besoin: 0, depart: false, rates: 0, relance: 0, regA: 0, renforts: 0, actifs: 0, trous: false, pris: new Set(), aides: new Set(), doigt: null, rec: null, sur: 0, seul: /^https?:\/\/(127\.|localhost|\[::1\]|192\.168\.|10\.)/i.test(url) ? Infinity : 0, juger: 14000, file: Promise.resolve(), bride: 0, doux: 0, jeton: 0, jetA: 0, bouge: signal(), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
   }
   init(plage, sg) { return { headers: { Range: plage }, signal: sg, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }; }
   annonce() { const b = this.bouge; this.bouge = signal(); b.ok(); }
@@ -70,6 +70,17 @@ export class Avance {
   /* frein : une autre version se prépare, elle a besoin de la connexion */
   plein() { const d = this.pos - this.lu; return d > this.max || (this.frein && d > this.frein) || (this.marge && this.doigt && !this.doigt.fait && d > this.marge) || (d > 16 * MO && this.mem > (MOBILE ? 48 : 230) * MO); }
 
+  /* 🤝 plusieurs films sur la même connexion (23/12/2026, demandé par Max : « au moins 3 4K en même temps »).
+     Avant, chaque lecteur prenait tout ce qui passait jusqu'à 3 Go d'avance, même quand un autre n'avait presque rien. Maintenant : à fond tant qu'il a moins de 25 s de réserve, puis de plus en plus doucement, toujours plus vite que le film.
+     2,5 fois d'abord, 1,6 fois passé 1 min, 1,3 fois passé 2 min 30. Ce qui n'est pas pris reste aux autres */
+  secondes() { return this.marge ? this.devant() * 8 / this.marge : 0; }
+  allure() { const s = this.secondes(); return !this.marge || this.frein || s < 25 ? Infinity : this.marge / 8 * (s < 60 ? 2.5 : s < 150 ? 1.6 : 1.3); }
+  /* combien de temps attendre avant le prochain morceau (0 : tout de suite) */
+  patience(n) {
+    const v = this.allure(), t = Date.now(); if (v === Infinity) { this.jetA = 0; return 0; }
+    if (!this.jetA) { this.jetA = t; this.jeton = v * .5; } this.jeton = Math.min(v * .5, this.jeton + (t - this.jetA) / 1000 * v) - n; this.jetA = t; return this.jeton >= 0 ? 0 : Math.min(1000, -this.jeton / v * 1000);
+  }
+
   /* le gros téléchargement : un seul à la fois, toujours vers l'avant. Une demande coincée est relancée au bout de 10 s */
   async tire(r, c) {
     const n = ++this.tour, ok = () => !this.fini && n === this.tour; let essais = 0;
@@ -88,9 +99,10 @@ export class Avance {
           if (this.plein()) { const t = Date.now(); this.mes = []; while (ok() && this.plein()) { if (Date.now() - t > 25000) throw { calme: 1 }; await Promise.race([this.bouge.p, attendre(1000)]); } }
           const x = await avecDelai(rd.read(), 10000); if (!ok()) break; if (x.done) { if (this.pos < this.taille && !this.renforts) await attendre(150); break; }
           essais = 0; if (this.recoit(x.value)) { c.abort(); break; }
+          for (let w = this.patience(x.value.length); w > 4 && ok(); w = this.patience(0)) { this.bride = Date.now(); await attendre(Math.min(w, 250)); }   /* poli : les autres passent */
         }
       } catch (e) {
-        r = null; if (c) c.abort(); if (!ok()) break; this.mes = []; if (e && e.http && this.renforts) { this.renforts = 0; this.seul = Infinity; this.aides.forEach(x => x.abort()); essais = 0; } if (e && e.calme) continue;   /* assez d'avance : on raccroche, on rappellera */
+        r = null; if (c) c.abort(); if (!ok()) break; this.mes = []; if (e && e.http && this.renforts) { this.renforts = 0; this.doux = 0; this.seul = Infinity; this.aides.forEach(x => x.abort()); essais = 0; } if (e && e.calme) continue;   /* assez d'avance : on raccroche, on rappellera */
         if (++essais > (e && e.http ? (e.http === 429 || e.http >= 500 ? 6 : 2) : 1e9)) { this.panne = e; this.annonce(); return; }
         await this.reseau(Math.min(6000, 300 * 2 ** essais));
       }
@@ -108,7 +120,8 @@ export class Avance {
   }
   /* tout ce qui arrive compte dans la vitesse, d'où que ça vienne */
   compte(n) {
-    const t = Date.now(), M = this.mes; this.dernier = t; this.recu += n;
+    const t = Date.now(), M = this.mes; this.dernier = t; this.recu += n; if (this.renforts && this.secondes() > 90) { this.relance = this.renforts; this.renforts = 0; this.remesure(); return; }   /* bonne avance : une seule demande, les autres films ont besoin de place */
+    if (t - this.bride < 1500) { M.length = 0; return; }   /* on se retient : ce n'est pas la vraie vitesse */
     if (!M.length) this.chauffe = t + 500; if (t < this.chauffe) M.length = 0;   /* le tout début (démarrage, morceaux déjà reçus) fausserait la mesure */
     M.push([t, n]); while (M.length > 2 && t - M[0][0] > 12000) M.shift();
     if (this.besoin && t > this.regA) { this.regA = t + 700; this.regle(t); }
@@ -118,17 +131,18 @@ export class Avance {
      Chacune remplit un morceau de 4 Mo, toujours le premier qui manque devant la lecture. Bonne connexion : il n'y en a aucun.
      Un site qui n'en veut pas, ou des renforts qui n'apportent rien : on revient à une seule demande. besoin = ce que le film consomme (octets par seconde) */
   regle(t) {
-    if (this.fini || this.frein || t < this.seul) return; const v = this.vite(), R = MOBILE ? 2 : 3, juste = v < 1.15 * this.besoin; if (!v) return;
+    if (this.fini || this.frein || (t < this.seul && !(this.doux && t > this.doux && this.secondes() < 22)) || this.secondes() > 50) return;   /* les renforts n'apportaient rien, mais un autre film nous prend la place et la réserve fond : on y retourne */
+    const v = this.vite(), R = MOBILE ? 2 : 3, juste = v < 1.15 * this.besoin; if (!v) return;
     if (this.relance) { this.renforts = this.relance; this.relance = 0; this.renT = t; if (this.renA) this.renA = t; this.remesure(); }   /* tu viens de sauter dans le film : on sait déjà qu'ils servent */
     if (!this.renforts) { if (this.fen < (this.depart && juste ? 1300 : 2200) || v > 1.8 * this.besoin || this.plein()) return; this.renforts = juste ? (this.depart ? R : 2) : 1; this.v0 = v; this.renA = this.renT = t; this.remesure(); }
-    else if (this.renA && t - this.renA > this.juger && this.fen > 2200) { this.renA = 0; if (v < 1.12 * this.v0) { this.renforts = 0; this.seul = t + 180000; this.remesure(); return; } }
+    else if (this.renA && t - this.renA > this.juger && this.fen > 2200) { this.renA = 0; if (v < 1.12 * this.v0 && !(this.marge && this.secondes() < 22 && juste)) { this.renforts = 0; this.seul = t + 180000; this.doux = t + 15000; this.remesure(); return; } }
     else if (this.renforts < R && t - this.renT > (juste ? 1000 : 2500) && v < 2.5 * this.besoin) { this.renforts++; this.renT = t; this.remesure(); }   /* un de plus à la fois : la suite immédiate du film ne doit pas ralentir */
     while (this.actifs < this.renforts) this.renfort(this.tour);
   }
   /* le nombre de demandes vient de changer : la vitesse se mesure à neuf */
   remesure() { this.mes = []; this.fen = 0; }
   /* la vitesse connue n'est pas encore la vraie : des renforts vont partir, ou viennent de partir. On ne juge pas le film là-dessus */
-  essaie() { return !!this.besoin && !this.frein && (this.renforts || this.relance ? this.fen < 1300 : Date.now() >= this.seul && this.vitesse > 0 && this.vitesse <= 1.8 * this.besoin && !this.plein()); }
+  essaie() { return !!this.besoin && !this.frein && (this.renforts || this.relance ? this.fen < 1300 : Date.now() >= this.seul && this.vitesse > 0 && this.vitesse <= 1.8 * this.besoin && this.secondes() <= 50 && !this.plein()); }
   /* le premier octet qui manque devant la lecture et que personne ne va chercher */
   trou(sauf = -1) {
     const k = Math.floor(this.lu / BLOC);
@@ -150,7 +164,7 @@ export class Avance {
           if (x.done) throw new Error('coupé'); if (this.blocs.get(i) !== b || !b.d || !ok()) break; const v = x.value.length > l - b.a ? x.value.subarray(0, l - b.a) : x.value; b.d.set(v, b.a); b.a += v.length; this.compte(v.length); this.annonce(); }
         if (b.a === l) { ko = 0; this.range(i, b); } else c.abort();
       } catch (e) {
-        c.abort(); if (ok() && ((e && e.http) || ++ko > 3)) { this.renforts = 0; this.seul = e && e.http && e.http < 500 ? Infinity : Date.now() + 60000 * 5 ** Math.min(2, this.rates++); }
+        c.abort(); if (ok() && ((e && e.http) || ++ko > 3)) { this.renforts = 0; this.doux = 0; this.seul = e && e.http && e.http < 500 ? Infinity : Date.now() + 60000 * 5 ** Math.min(2, this.rates++); }
       }
       P.delete(i); D.delete(c); this.annonce(); if (ko && ok()) await attendre(250 * 2 ** ko);
     }
@@ -299,7 +313,7 @@ const CONNUS = new Set([0x1F43B675, 0xE7, 0xA3, 0xA0, 0xAB, 0xA7, 0xEC, 0xBF, 0x
 /* ---------- 💬 les sous-titres (demandé le 22/12/2026) ----------
    La bibliothèque ne connaît pas ceux qui sont rangés dans un MKV : on lit nous-mêmes la liste des pistes, puis leurs textes passent dans le fil, mêlés à l'image et au son. Ils ne coûtent rien de plus à charger.
    Un texte = { a : début, z : fin, h : ce qui s'affiche (seulement i, b, u et des retours à la ligne), haut : à mettre en haut de l'image }. */
-const TEXTES = { 'S_TEXT/UTF8': 'srt', 'S_TEXT/ASCII': 'srt', 'S_TEXT/ASS': 'ass', 'S_TEXT/SSA': 'ass', S_ASS: 'ass', S_SSA: 'ass', 'S_TEXT/WEBVTT': 'srt', 'D_WEBVTT/SUBTITLES': 'webm', 'D_WEBVTT/CAPTIONS': 'webm' };
+const TEXTES = { 'S_TEXT/UTF8': 'srt', 'S_TEXT/ASCII': 'srt', 'S_TEXT/ASS': 'ass', 'S_TEXT/SSA': 'ass', S_ASS: 'ass', S_SSA: 'ass', 'S_TEXT/WEBVTT': 'srt', 'D_WEBVTT/SUBTITLES': 'webm', 'D_WEBVTT/CAPTIONS': 'webm', 'S_HDMV/PGS': 'pgs' };
 const dedans = (d, f) => { for (let p = 0, x; p < d.length && (x = element(d, p)) && x.t >= 0; p += x.n + x.t) f(x.id, d.subarray(p + x.n, p + x.n + x.t)); };
 const mot = d => new TextDecoder().decode(d).replace(/\0+$/, '');
 const degonfle = async (d, f = 'deflate') => new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream(f))).arrayBuffer());
@@ -324,7 +338,7 @@ const texteSrt = s => { const haut = /\{\\an[7-9]\}/.test(s), h = propre(s.repla
 const stylesHaut = s => { const F = /^Format:\s*(Name.*)$/im.exec(s), k = F ? F[1].split(',').map(x => x.trim().toLowerCase()).indexOf('alignment') : -1, H = new Set(); if (k > 0) for (const m of s.matchAll(/^Style:\s*(.*)$/gim)) { const T = m[1].split(','); if (/v4\+/i.test(s) ? +T[k] > 6 : +T[k] > 4 && +T[k] < 8) H.add(T[0].trim()); } return H; };
 function range(L, c) { let a = 0, b = L.length; while (a < b) { const m = (a + b) >> 1; if (L[m].a < c.a) a = m + 1; else b = m; } for (let i = a; i < L.length && L[i].a - c.a < .01; i++) if (L[i].h === c.h) return; L.splice(a, 0, c); }
 
-/* les pistes de sous-titres d'un MKV (les images des Blu-ray n'en font pas partie : ce ne sont pas des textes) */
+/* les pistes de sous-titres d'un MKV. Celles des Blu-ray sont des images : on ne garde que les françaises, et une image n'est dessinée qu'au moment de la montrer */
 async function pistesTexte(video, acces) {
   const G = video._backing.internalTrack.segment; if (!acces || !G || !(G.timestampFactor > 0) || !(G.dataStartPos >= 0)) return [];
   const s = (G.seekEntries || []).find(e => e.id === 0x1654AE6B), L = []; let p = G.dataStartPos + (s ? s.segmentPosition : 0);
@@ -338,8 +352,8 @@ async function pistesTexte(video, acces) {
         else if (i === 0x55AA) t.force = nombre(x, 0, x.length) === 1; else if (i === 0x55AB) t.sourd = nombre(x, 0, x.length) === 1; else if (i === 0x63A2) priv = x;
         else if (i === 0x6D80) dedans(x, (_, y) => dedans(y, (j, w) => { if (j === 0x5034) { t.zip = { a: 0, s: null }; dedans(w, (n, v) => { if (n === 0x4254) t.zip.a = nombre(v, 0, v.length); else if (n === 0x4255) t.zip.s = v.slice(); }); } else if (j === 0x5035) t.zip = { a: 99 }; }));
       });
-      if (t.type !== 17 || !TEXTES[t.codec]) return; t.codec = TEXTES[t.codec]; if (bcp) t.langue = bcp;
-      if (/forc/i.test(t.nom)) t.force = true; if (/\bsdh\b|\bcc\b|malentendant|sourds/i.test(t.nom)) t.sourd = true; if (t.codec === 'ass' && priv) t.hauts = stylesHaut(mot(priv)); L.push(t);
+      if (t.type !== 17 || !TEXTES[t.codec]) return; t.codec = TEXTES[t.codec]; if (bcp) t.langue = bcp; if (t.codec === 'pgs' && !/^fr|^vf/i.test(t.langue) && !/fran[cç]|french|\bvf/i.test(t.nom)) return;
+      if (/forc|foreign|partiel|partial|[ée]trang|passages/i.test(t.nom)) t.force = true; if (/\bsdh\b|\bcc\b|malentendant|sourds/i.test(t.nom)) t.sourd = true; if (t.codec === 'ass' && priv) t.hauts = stylesHaut(mot(priv)); L.push(t);
     });
     break;
   }
@@ -347,10 +361,42 @@ async function pistesTexte(video, acces) {
 }
 /* un texte arrive du film */
 export async function recoitTexte(p, a, dur, d) {
-  if (p.zip) { if (p.zip.a === 3) { const x = new Uint8Array(p.zip.s.length + d.length); x.set(p.zip.s); x.set(d, p.zip.s.length); d = x; } else if (p.zip.a === 0) d = await degonfle(d.slice()); else return; }
+  if (p.zip) { if (p.zip.a === 3) { const x = new Uint8Array(p.zip.s.length + d.length); x.set(p.zip.s); x.set(d, p.zip.s.length); d = x; } else if (p.zip.a === 0) { const x = degonfle(d.slice()); if (p.codec === 'pgs') p.suite = (p.suite || Promise.resolve()).catch(() => { }).then(() => x).then(y => recoitImage(p, a, y)); d = await x; } else return; }
+  if (p.codec === 'pgs') { if (!(p.zip && p.zip.a === 0)) recoitImage(p, a, d.slice()); return p.suite; }
   let s = mot(d).replace(/\r\n?/g, '\n'), x; if (p.codec === 'webm') s = s.split('\n').slice(2).join('\n');
   if (p.codec === 'ass') { const T = s.split(','); x = texteAss(T.slice(8).join(','), p.hauts && p.hauts.has((T[2] || '').trim())); } else x = texteSrt(s);
   if (x) range(p.L, { a, z: a + (dur > 0 ? dur : 4), ...x });
+}
+/* 🖼️ un sous-titre en image (PGS) : une palette, des dessins compressés, et où les poser. « f » : le disque dit lui-même que c'est un passage en langue étrangère */
+export function recoitImage(p, a, d) {
+  const n = (i, k) => nombre(d, i, k), L = p.L; p.pal ||= new Map(); p.obs ||= new Map(); let c = null;
+  for (let i = 0; i + 3 <= d.length;) {
+    const t = d[i], l = n(i + 1, 2), q = i + 3; i = q + l; if (i > d.length) break;
+    if (t === 0x16) { if (d[q + 7] & 0x80) { p.pal = new Map(); p.obs = new Map(); } c = { W: n(q, 2), H: n(q + 2, 2), pal: d[q + 9], O: [] }; for (let k = 0, o = q + 11; k < d[q + 10] && o + 8 <= i; k++) { const F = d[o + 3]; c.O.push({ id: n(o, 2), f: !!(F & 0x40), x: n(o + 4, 2), y: n(o + 6, 2) }); o += F & 0x80 ? 16 : 8; } }
+    else if (t === 0x14) { const P = new Map(p.pal.get(d[q])); for (let k = q + 2; k + 5 <= i; k += 5) P.set(d[k], [d[k + 1], d[k + 2], d[k + 3], d[k + 4]]); p.pal.set(d[q], P); }
+    else if (t === 0x15) { const id = n(q, 2), s = d[q + 3]; if (s & 0x80) p.obs.set(id, { w: n(q + 7, 2), h: n(q + 9, 2), D: [d.slice(q + 11, i)] }); else if (p.obs.get(id)) p.obs.get(id).D.push(d.slice(q + 4, i)); }
+  }
+  if (!c) return; let k = L.length; while (k && L[k - 1].a > a + .01) k--; const v = L[k - 1];   /* chaque image dure jusqu'à la suivante, ou jusqu'à « plus rien » */
+  if (v && v.a < a - .01 && v.z > a) v.z = a; if (!c.O.length || (v && Math.abs(v.a - a) <= .01)) return;
+  c.O = c.O.map(o => ({ ...o, o: p.obs.get(o.id) })).filter(o => o.o && o.o.w && o.o.h); c.pal = p.pal.get(c.pal); if (!c.O.length || !c.pal) return;
+  L.splice(k, 0, { a, z: Math.min(a + 12, L[k] ? L[k].a : 1e9), h: '', f: c.O.some(o => o.f), im: c, haut: Math.max(...c.O.map(o => o.y + o.o.h)) < c.H * .45 });
+  if (L.length > 260) { const e = k > 130 ? L.shift() : L.pop(); if (e.u) URL.revokeObjectURL(e.u); }
+}
+/* le dessin, en couleurs. seuls : seulement ce qui est marqué « langue étrangère » */
+export function dessinImage(c, seuls) {
+  const O = c.O.filter(o => !seuls || o.f); if (!O.length) return null; const x0 = Math.min(...O.map(o => o.x)), y0 = Math.min(...O.map(o => o.y)), w = Math.max(...O.map(o => o.x + o.o.w)) - x0, h = Math.max(...O.map(o => o.y + o.o.h)) - y0; if (!(w > 0 && h > 0 && w * h < 9e6)) return null;
+  const px = new Uint8ClampedArray(w * h * 4), T = new Uint32Array(256), t8 = new Uint8Array(T.buffer), b = v => Math.max(0, Math.min(255, Math.round(v)));
+  c.pal.forEach(([Y, r, u, A], k) => { const y = 1.164 * (Y - 16); t8[k * 4] = b(y + 1.793 * (r - 128)); t8[k * 4 + 1] = b(y - .213 * (u - 128) - .533 * (r - 128)); t8[k * 4 + 2] = b(y + 2.112 * (u - 128)); t8[k * 4 + 3] = A; });
+  const X = new Uint32Array(px.buffer);
+  for (const o of O) {
+    let n = 0; for (const s of o.o.D) n += s.length; const d = new Uint8Array(n); n = 0; for (const s of o.o.D) { d.set(s, n); n += s.length; } let x = 0, y = 0; const W = o.o.w, dx = o.x - x0, dy = o.y - y0;
+    for (let i = 0; i < d.length && y < o.o.h;) { let k = d[i++], l = 1; if (!k) { const f = d[i++]; if (!f) { x = 0; y++; continue; } l = f & 63; if (f & 64) l = l << 8 | d[i++]; k = f & 128 ? d[i++] : 0; } if (k && T[k]) { const de = (y + dy) * w + dx + x; X.fill(T[k], de, de + Math.min(l, W - x)); } x += l; }
+  }
+  return { px, w, h, p: w / c.W };
+}
+export async function htmlImage(c, seuls) {
+  const r = dessinImage(c.im, seuls); if (!r) return ''; const k = document.createElement('canvas'); k.width = r.w; k.height = r.h; k.getContext('2d').putImageData(new ImageData(r.px, r.w, r.h), 0, 0);
+  const b = await new Promise(ok => k.toBlob(ok)); if (c.u) URL.revokeObjectURL(c.u); c.u = URL.createObjectURL(b); return `<img class="im" alt="" src="${c.u}" style="width:calc(var(--rw,100vw)*${r.p.toFixed(4)})">`;
 }
 /* un fichier de sous-titres : les accents (vieux fichiers compris), puis SRT, VTT, ASS ou MicroDVD */
 const VIEUX = { ru: 'windows-1251', uk: 'windows-1251', bg: 'windows-1251', sr: 'windows-1251', el: 'windows-1253', tr: 'windows-1254', he: 'windows-1255', ar: 'windows-1256', fa: 'windows-1256', pl: 'windows-1250', cs: 'windows-1250', sk: 'windows-1250', hu: 'windows-1250', ro: 'windows-1250', hr: 'windows-1250', sl: 'windows-1250', ja: 'shift_jis', ko: 'euc-kr', zh: 'gb18030', th: 'windows-874', vi: 'windows-1258' };
@@ -627,6 +673,33 @@ export function choisirPiste(f, voulue, pref = 'fr') {
   const meme = /^(fr|vo)$/.test(pref) ? [] : L.filter(a => a.langue === pref), mieux = meme.length ? meme : L.filter(a => estFr(a) === (pref === 'fr')).sort((a, b) => qc(a) - qc(b));
   return Math.max(0, f.audio.indexOf(mieux[0] || L[0] || f.audio[0]));
 }
+/* 🍎 des étiquettes vraies (23/12/2026). Pour partir vite, le film est coupé en petits morceaux d'une demi-seconde, et l'outil qui les fabrique ne sait couper que sur une image « complète » : on lui en déclarait des fausses.
+   Chrome regarde l'image et corrige tout seul ; Safari (Mac, iPhone, iPad) croit l'étiquette, démarre dessus sans l'image d'avant, et tout devient pâle et pixelisé, ou le film ne se lance pas.
+   Ici, une fois le morceau fabriqué, on remet la vérité : note() dans l'ordre des images données, corrige() sur ce qui sort. La piste image est toujours la première (id) */
+export class Etiquettes {
+  constructor(id = 1) { this.id = id; this.L = []; this.saut = 0; this.mal = 0; }
+  note(faux) { this.L.push(faux ? 1 : 0); }
+  corrige(d) {
+    const u = new DataView(d.buffer, d.byteOffset, d.byteLength), NON = 0x01010000, boites = (a, z, f) => { let p = a; while (p + 8 <= z) { let n = u.getUint32(p), h = 8; if (n === 1 && p + 16 <= z) { n = Number(u.getBigUint64(p + 8)); h = 16; } if (n < h) return p; f(u.getUint32(p + 4), p + h, Math.min(z, p + n), p); p += n; } return p; };
+    if (this.saut >= d.byteLength) { this.saut -= d.byteLength; return d; }
+    const fin = boites(this.saut, d.byteLength, (T, a, z) => {
+      if (T !== 0x6D6F6F66) return;   /* moof */
+      boites(a, z, (T2, a2, z2) => {
+        if (T2 !== 0x74726166) return; let tf = -1;   /* traf */
+        boites(a2, z2, (T3, p) => {
+          if (T3 === 0x74666864) { if (u.getUint32(p + 4) === this.id) tf = p; return; }   /* tfhd */
+          if (T3 !== 0x7472756E || tf < 0) return;   /* trun */
+          const g = u.getUint32(p) & 0xFFFFFF, n = u.getUint32(p + 4), F = this.L.splice(0, n); if (F.length < n) this.mal++; if (!F.some(x => x)) return;
+          let q = p + 8 + (g & 1 ? 4 : 0); if (g & 4) { if (F[0]) u.setUint32(q, NON); q += 4; }
+          if (g & 1024) { const avant = (g & 256 ? 4 : 0) + (g & 512 ? 4 : 0), pas = avant + 4 + (g & 2048 ? 4 : 0); F.forEach((x, i) => { if (x) u.setUint32(q + i * pas + avant, NON); }); }
+          else if (!(g & 4)) { const h = u.getUint32(tf) & 0xFFFFFF; if (h & 32) u.setUint32(tf + 8 + (h & 1 ? 8 : 0) + (h & 2 ? 4 : 0) + (h & 8 ? 4 : 0) + (h & 16 ? 4 : 0), NON); }
+        });
+      });
+    });
+    this.saut = Math.max(0, fin - d.byteLength); return d;
+  }
+}
+
 /* branche le film sur le <video>. L'image est recopiée ; le son aussi si le navigateur le connaît, sinon il est converti.
    Renvoie { fin(), etat() } */
 /* vite : la vitesse de la connexion déjà connue, en attendant de la mesurer sur ce film */
@@ -661,7 +734,7 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
   if (av) { av.marge = 8 * debit; if (f.fil) { av.besoin = debit; av.depart = true; } av.large(); if (!MOBILE) av.base = () => suite && suite.C ? suite.C[suite.repere(el.currentTime)].clusterPosition : Infinity; }
   const pret = () => sb.updating ? new Promise(ok => sb.addEventListener('updateend', ok, { once: true })) : Promise.resolve();
   const avance = () => { const b = el.buffered, t = el.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= t + .3 && b.end(i) > t) return b.end(i) - t; return 0; };
-  const libere = async garde => { await pret(); const b = sb.buffered, z = el.currentTime - garde; if (b.length && b.start(0) < z - 1) { sb.remove(0, z); await pret(); } };
+  const libere = async garde => { await pret(); const b = sb.buffered; let z = el.currentTime - garde; if (garde > 4) { const k = cles.filter(x => x <= z).pop(); if (k === undefined || !b.length || b.start(0) > k - Math.max(1, Math.min(8, 10e6 / debit))) return; z = k; } if (b.length && b.start(0) < z - 1) { sb.remove(0, z); await pret(); } };
   async function ajoute(data, n) {
     for (; ;) {
       if (!vivant || n !== tour) return;
@@ -698,17 +771,17 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
     const t0 = Math.max(0, cle.timestamp);
     /* pas encore reçu : on repart de l'image complète juste avant (quelques secondes plus tôt) au lieu d'attendre tout ce qui la sépare de l'endroit demandé */
     if ((loin || t < vuT || t0 > vuT + 2) && !doux && av && f.fil && t - t0 > .15) { const v = av.vite() || vite, manqueO = (t - t0) * local(t0) - av.suite(depuis); if (manqueO > (v ? .25 * v : MO)) { cible = t0 + .03; el.currentTime = cible; } }
-    const coupes = []; let ouvrir = false; if (!doux || porte) sorti = 0; else sorti = Infinity;
+    const coupes = [], etiq = new Etiquettes(); let ouvrir = false; if (!doux || porte) sorti = 0; else sorti = Infinity;
     const sv = new MB.EncodedVideoPacketSource(codecV);
     const sa = copie ? new MB.EncodedAudioPacketSource(a.codec) : new MB.AudioSampleSource({ codec: sortie, bitrate: 192000 });
     const out = new MB.Output({
       format: new MB.Mp4OutputFormat({ fastStart: 'fragmented', minimumFragmentDuration: .5, onMoof: (_, __, h) => { if (n !== tour) return; const k = coupes.find(x => x > h + .02); sorti = k === undefined ? h : k; while (coupes.length && coupes[0] < h) coupes.shift(); ouvrir = true; } }),
-      target: new MB.StreamTarget(new WritableStream({ write(c) { const x = envoie(c.data, n); if (ouvrir && porte && n === tour && devant() >= seuil()) ouvre(n); ouvrir = false; return x; } }))
+      target: new MB.StreamTarget(new WritableStream({ write(c) { const x = envoie(etiq.corrige(c.data), n); if (ouvrir && porte && n === tour && devant() >= seuil()) ouvre(n); ouvrir = false; return x; } }))
     });
     out.addVideoTrack(sv); out.addAudioTrack(sa);
     await out.start(); if (!ok()) { out.cancel().catch(() => { }); return; } courant = out;
     const metaV = { decoderConfig: await f.video.getDecoderConfig() }, metaS = copie ? { decoderConfig: await a.t.getDecoderConfig() } : undefined;
-    let fait = 0, premier = true, premierS = true, haut = -1, coupeA = t0, finS = null, echec = null;
+    let fait = 0, tete = coupe, premier = true, premierS = true, haut = -1, coupeA = t0, finS = null, echec = null;
     /* du son en trop dans le fichier (il avance plus vite que ses propres heures) : on saute le morceau, sinon il prendrait du retard sur l'image */
     const garder = s => { if (s.timestamp < 0 || (finS !== null && s.timestamp < finS - .02)) return false; finS = Math.max(s.timestamp, finS === null || s.timestamp > finS + .0013 ? 0 : finS) + s.duration; return true; };
 
@@ -755,10 +828,12 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
         if (echec) throw echec;
         if (x.v) {
           let v = x.v;
+          /* juste après l'image de départ, des images d'avant elle peuvent suivre : elles s'appuient sur la scène précédente, qu'on n'a pas donnée. Chrome les jette, le décodeur d'Apple non (23/12/2026) */
+          if (tete && !premier) { if (v.timestamp < t0) continue; tete = false; }
           /* un petit morceau toutes les demi-secondes. Sans ça le film partait par blocs entre deux images complètes (jusqu'à 10 s de film) : à chaque saut ou coupure, on attendait le bloc entier */
           if (v.type === 'key') { if (recul && av && !porte && f.fil && !av.frein && !av.rec && av.devant() > (recul > 1 ? 6 : 20) * debit) { const x = L.C[L.repere(Math.max(0, t0 - (recul > 1 ? 11 : Math.min(35, 50e6 / debit))))].clusterPosition; recul--; av.recule(x, depuis); } coupeA = v.timestamp; cles.push(coupeA); if (cles.length > 400) cles.shift(); }
           else if (coupe && v.timestamp > haut && v.timestamp - coupeA >= .5) { coupeA = v.timestamp; v = new MB.EncodedPacket(v.data, 'key', v.timestamp, v.duration, v.sequenceNumber, v.byteLength, v.sideData); }
-          haut = Math.max(haut, v.timestamp); if (v.type === 'key') coupes.push(v.timestamp); await sv.add(v, premier ? metaV : undefined); if (!ok()) return; premier = false; vuV = coupeA;
+          haut = Math.max(haut, v.timestamp); if (v.type === 'key') coupes.push(v.timestamp); etiq.note(v !== x.v); await sv.add(v, premier ? metaV : undefined); if (!ok()) return; premier = false; vuV = coupeA;
           /* plus de son depuis un moment dans le fichier : du silence, sinon l'image attendrait la suite */
           if (v.timestamp - vuS > 2.5) {
             if (copie) { if (!telQuel && await bascule()) return; }
