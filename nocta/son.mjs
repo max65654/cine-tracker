@@ -165,12 +165,100 @@ const element = (d, p) => { const n = Math.clz32(d[p]) - 23, t = n < 5 ? vint(d,
 /* tout ce qu'on peut croiser au milieu d'un film : bloc, heure, images et sons, bourrage, index, étiquettes… Autre chose = morceau abîmé */
 const CONNUS = new Set([0x1F43B675, 0xE7, 0xA3, 0xA0, 0xAB, 0xA7, 0xEC, 0xBF, 0x5854, 0xAF, 0x1C53BB6B, 0x1254C367, 0x114D9B74, 0x1549A966, 0x1654AE6B, 0x1941A469, 0x1043A770, 0x18538067, 0x1A45DFA3]);
 
+/* ---------- 💬 les sous-titres (demandé le 22/12/2026) ----------
+   La bibliothèque ne connaît pas ceux qui sont rangés dans un MKV : on lit nous-mêmes la liste des pistes, puis leurs textes passent dans le fil, mêlés à l'image et au son. Ils ne coûtent rien de plus à charger.
+   Un texte = { a : début, z : fin, h : ce qui s'affiche (seulement i, b, u et des retours à la ligne), haut : à mettre en haut de l'image }. */
+const TEXTES = { 'S_TEXT/UTF8': 'srt', 'S_TEXT/ASCII': 'srt', 'S_TEXT/ASS': 'ass', 'S_TEXT/SSA': 'ass', S_ASS: 'ass', S_SSA: 'ass', 'S_TEXT/WEBVTT': 'srt', 'D_WEBVTT/SUBTITLES': 'webm', 'D_WEBVTT/CAPTIONS': 'webm' };
+const dedans = (d, f) => { for (let p = 0, x; p < d.length && (x = element(d, p)) && x.t >= 0; p += x.n + x.t) f(x.id, d.subarray(p + x.n, p + x.n + x.t)); };
+const mot = d => new TextDecoder().decode(d).replace(/\0+$/, '');
+const degonfle = async (d, f = 'deflate') => new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream(f))).arrayBuffer());
+const PUB = /opensubtitles|addic7ed|osdb\.link|subscene|sous-titres\.eu|yts\.|yify|vip member|subtitles? by|(?:sous-titres?|traduction|synchro\w*) (?:par|:)|support us|www\.\S+\.\w{2,}/i;
+/* du texte des autres : tout est neutralisé, puis on remet seulement l'italique, le gras et le souligné */
+function propre(s) {
+  let r = '', O = [], p = 0; const X = /<(\/?)([a-z]*)[^<>]*>/gi, dit = t => t.replace(/&nbsp;/gi, ' ').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&(?:quot|#34);/gi, '"').replace(/&(?:apos|#39);/gi, "'").replace(/&amp;/gi, '&').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  s = s.replace(/^\s+|\s+$/g, '').replace(/[ \t]*\n\s*/g, '\n');
+  for (let m; (m = X.exec(s)); p = X.lastIndex) {
+    r += dit(s.slice(p, m.index)); const b = m[2].toLowerCase(); if (!/^[ibu]$/.test(b)) continue;
+    if (!m[1]) { O.push(b); r += `<${b}>`; } else if (O.includes(b)) for (let x; (x = O.pop());) { r += `</${x}>`; if (x === b) break; }
+  }
+  r += dit(s.slice(p)); while (O.length) r += `</${O.pop()}>`; return r.replace(/<([ibu])><\/\1>/g, '').replace(/\n/g, '<br>').trim();
+}
+/* un texte ASS : ses réglages entre accolades. an 7 à 9 = en haut ; un dessin n'est pas un texte */
+function texteAss(s, haut) {
+  if (/\{[^}]*\\p[1-9]/.test(s)) return null; const m = /\{[^}]*\\an?(\d+)/.exec(s); if (m) haut = /\\an\d/.test(m[0]) ? +m[1] > 6 : +m[1] > 4 && +m[1] < 8;
+  const h = propre(s.replace(/[<>]/g, c => c === '<' ? '&lt;' : '&gt;').replace(/\{([^}]*)\}/g, (_, x) => (x.match(/\\[ibu][01](?!\d)/g) || []).map(y => `<${y[2] === '0' ? '/' : ''}${y[1]}>`).join('')).replace(/\\[Nn]/g, '\n').replace(/\\h/g, ' '));
+  return h && { h, haut: !!haut };
+}
+const texteSrt = s => { const haut = /\{\\an[7-9]\}/.test(s), h = propre(s.replace(/\{\\[^}]*\}/g, '')); return h && { h, haut }; };
+const stylesHaut = s => { const F = /^Format:\s*(Name.*)$/im.exec(s), k = F ? F[1].split(',').map(x => x.trim().toLowerCase()).indexOf('alignment') : -1, H = new Set(); if (k > 0) for (const m of s.matchAll(/^Style:\s*(.*)$/gim)) { const T = m[1].split(','); if (/v4\+/i.test(s) ? +T[k] > 6 : +T[k] > 4 && +T[k] < 8) H.add(T[0].trim()); } return H; };
+function range(L, c) { let a = 0, b = L.length; while (a < b) { const m = (a + b) >> 1; if (L[m].a < c.a) a = m + 1; else b = m; } for (let i = a; i < L.length && L[i].a - c.a < .01; i++) if (L[i].h === c.h) return; L.splice(a, 0, c); }
+
+/* les pistes de sous-titres d'un MKV (les images des Blu-ray n'en font pas partie : ce ne sont pas des textes) */
+async function pistesTexte(video, acces) {
+  const G = video._backing.internalTrack.segment; if (!acces || !G || !(G.timestampFactor > 0) || !(G.dataStartPos >= 0)) return [];
+  const s = (G.seekEntries || []).find(e => e.id === 0x1654AE6B), L = []; let p = G.dataStartPos + (s ? s.segmentPosition : 0);
+  for (let k = 0; k < 40 && p < acces.taille; k++) {
+    const e = element(await acces.lire(p, Math.min(acces.taille, p + 12)), 0); if (!e || e.t < 0 || e.id === 0x1F43B675) break;
+    if (e.id !== 0x1654AE6B) { p += e.n + e.t; continue; }
+    dedans(await acces.lire(p + e.n, p + e.n + Math.min(e.t, 4 * MO)), (id, d) => {
+      if (id !== 0xAE) return; const t = { id: 0, type: 0, codec: '', langue: 'eng', nom: '', force: false, sourd: false, zip: null, L: [] }; let priv = '', bcp = '';
+      dedans(d, (i, x) => {
+        if (i === 0xD7) t.id = nombre(x, 0, x.length); else if (i === 0x83) t.type = nombre(x, 0, x.length); else if (i === 0x86) t.codec = mot(x); else if (i === 0x22B59C) t.langue = mot(x); else if (i === 0x22B59D) bcp = mot(x); else if (i === 0x536E) t.nom = mot(x);
+        else if (i === 0x55AA) t.force = nombre(x, 0, x.length) === 1; else if (i === 0x55AB) t.sourd = nombre(x, 0, x.length) === 1; else if (i === 0x63A2) priv = x;
+        else if (i === 0x6D80) dedans(x, (_, y) => dedans(y, (j, w) => { if (j === 0x5034) { t.zip = { a: 0, s: null }; dedans(w, (n, v) => { if (n === 0x4254) t.zip.a = nombre(v, 0, v.length); else if (n === 0x4255) t.zip.s = v.slice(); }); } else if (j === 0x5035) t.zip = { a: 99 }; }));
+      });
+      if (t.type !== 17 || !TEXTES[t.codec]) return; t.codec = TEXTES[t.codec]; if (bcp) t.langue = bcp;
+      if (/forc/i.test(t.nom)) t.force = true; if (/\bsdh\b|\bcc\b|malentendant|sourds/i.test(t.nom)) t.sourd = true; if (t.codec === 'ass' && priv) t.hauts = stylesHaut(mot(priv)); L.push(t);
+    });
+    break;
+  }
+  return L;
+}
+/* un texte arrive du film */
+export async function recoitTexte(p, a, dur, d) {
+  if (p.zip) { if (p.zip.a === 3) { const x = new Uint8Array(p.zip.s.length + d.length); x.set(p.zip.s); x.set(d, p.zip.s.length); d = x; } else if (p.zip.a === 0) d = await degonfle(d.slice()); else return; }
+  let s = mot(d).replace(/\r\n?/g, '\n'), x; if (p.codec === 'webm') s = s.split('\n').slice(2).join('\n');
+  if (p.codec === 'ass') { const T = s.split(','); x = texteAss(T.slice(8).join(','), p.hauts && p.hauts.has((T[2] || '').trim())); } else x = texteSrt(s);
+  if (x) range(p.L, { a, z: a + (dur > 0 ? dur : 4), ...x });
+}
+/* un fichier de sous-titres : les accents (vieux fichiers compris), puis SRT, VTT, ASS ou MicroDVD */
+const VIEUX = { ru: 'windows-1251', uk: 'windows-1251', bg: 'windows-1251', sr: 'windows-1251', el: 'windows-1253', tr: 'windows-1254', he: 'windows-1255', ar: 'windows-1256', fa: 'windows-1256', pl: 'windows-1250', cs: 'windows-1250', sk: 'windows-1250', hu: 'windows-1250', ro: 'windows-1250', hr: 'windows-1250', sl: 'windows-1250', ja: 'shift_jis', ko: 'euc-kr', zh: 'gb18030', th: 'windows-874', vi: 'windows-1258' };
+export async function lisTexte(d, langue = 'fr') {
+  d = new Uint8Array(d); if (d[0] === 0x1F && d[1] === 0x8B) d = await degonfle(d, 'gzip'); let s;
+  if ((d[0] === 0xFF && d[1] === 0xFE) || (d[0] === 0xFE && d[1] === 0xFF)) s = new TextDecoder(d[0] === 0xFF ? 'utf-16le' : 'utf-16be').decode(d);
+  else try { s = new TextDecoder('utf-8', { fatal: true }).decode(d); } catch { s = new TextDecoder(VIEUX[String(langue).slice(0, 2)] || 'windows-1252').decode(d); }
+  s = s.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'); const L = [], met = (a, z, x) => { if (x && z > a && !PUB.test(x.h)) range(L, { a, z, ...x }); }, heure = (h, m, x) => (+h || 0) * 3600 + +m * 60 + parseFloat(x.replace(',', '.'));
+  if (/^Dialogue:/m.test(s)) {
+    const E = s.slice(Math.max(0, s.search(/^\[Events\]/im))), F = (/^Format:\s*(.*)$/im.exec(E) || [0, 'Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text'])[1].split(',').map(x => x.trim().toLowerCase()), H = stylesHaut(s), q = x => { const m = /(\d+):(\d+):(\d+(?:[.,]\d+)?)/.exec(x || ''); return m ? heure(m[1], m[2], m[3]) : NaN; };
+    for (const m of E.matchAll(/^Dialogue:\s*(.*)$/gm)) { const T = m[1].split(','), g = n => T[F.indexOf(n)]; met(q(g('start')), q(g('end')), texteAss(T.slice(F.length - 1).join(','), H.has((g('style') || '').trim()))); }
+  } else if (/^\{\d+\}\{\d+\}/m.test(s)) {
+    let ips = 23.976; for (const m of s.matchAll(/^\{(\d+)\}\{(\d+)\}(.*)$/gm)) { if (+m[1] < 2 && /^\d+([.,]\d+)?$/.test(m[3].trim())) { ips = parseFloat(m[3].replace(',', '.')); continue; } met(m[1] / ips, m[2] / ips, texteSrt(m[3].replace(/\{[^}]*\}/g, '').replace(/\|/g, '\n'))); }
+  } else {
+    const V = /^\s*WEBVTT/.test(s), T = s.split('\n'), I = []; T.forEach((x, i) => { const m = /(?:(\d+):)?(\d{1,2}):(\d{1,2}[.,]\d{1,3})\s*-->\s*(?:(\d+):)?(\d{1,2}):(\d{1,2}[.,]\d{1,3})(.*)/.exec(x); if (m) I.push([i, m]); });
+    I.forEach(([i, m], k) => {
+      let j = k + 1 < I.length ? I[k + 1][0] : T.length, B; if (k + 1 < I.length && T[j - 1].trim() && (!V || !T[j - 2].trim())) j--;   /* le numéro (ou le nom) du texte suivant */
+      B = T.slice(i + 1, j); if (V) { const v = B.findIndex(x => !x.trim()); if (v >= 0) B = B.slice(0, v); }
+      const x = texteSrt(B.join('\n')), l = /line:(\d+)(%?)/.exec(m[7]); if (x && l && (l[2] ? +l[1] < 40 : +l[1] < 6)) x.haut = true; met(heure(m[1], m[2], m[3]), heure(m[4], m[5], m[6]), x);
+    });
+  }
+  return L;
+}
+/* l'empreinte d'un film (celle qu'utilisent les sites de sous-titres) : elle retrouve des sous-titres faits pour CE fichier, donc bien calés */
+export async function empreinte(f) {
+  const A = f && f.acces, n = 65536; if (!A || !(A.taille > 4 * n)) return ''; let h = BigInt(A.taille);
+  for (const a of [0, A.taille - n]) {
+    let d; if (!f.av) d = await A.lire(a, a + n); else { const v = () => f.av.sondes.find(s => a >= s.a && a + n <= s.a + s.d.length); if (!v()) await f.av.sonde(a, a + n); const s = v(); d = s.d.subarray(a - s.a, a - s.a + n); }
+    const V = new DataView(d.buffer, d.byteOffset, n); for (let i = 0; i < n; i += 8) h += V.getBigUint64(i, true);
+  }
+  return (h & 0xFFFFFFFFFFFFFFFFn).toString(16).padStart(16, '0');
+}
+
 export class Fil {
   static peut(video) { try { const T = video._backing.internalTrack, C = T.cuePoints; return C.length > 0 && T.segment.timestampFactor > 0 && C.every(c => c.clusterPosition > 0 && c.time >= 0) && typeof T.demuxer.decodeBlockData === 'function'; } catch { return false; } }
   /* lire(a, b) → les octets ; dispo(a) → combien sont déjà là ; aller(p) : prévient qu'on va lire à partir de p */
-  constructor({ lire, dispo, taille, video, son, aller }) {
+  constructor({ lire, dispo, taille, video, son, textes, aller }) {
     const T = video._backing.internalTrack;
-    Object.assign(this, { lire, dispo, video, aller, T, S: son._backing.internalTrack, F: T.segment.timestampFactor, C: T.cuePoints, fin: Math.min(taille, T.segment.elementEndPos || taille), de: 0, buf: null, p: 0, tc: 0, n: 0, file: [], garde: null, fini: false });
+    Object.assign(this, { lire, dispo, video, aller, T, S: son._backing.internalTrack, F: T.segment.timestampFactor, C: T.cuePoints, fin: Math.min(taille, T.segment.elementEndPos || taille), de: 0, buf: null, p: 0, tc: 0, n: 0, file: [], garde: null, fini: false, X: new Map((textes || []).map(p => [p.id, p])) });
   }
   async lis(a, n) {
     const b = this.buf; if (b && a >= this.de && a + n <= this.de + b.length) return b.subarray(a - this.de, a - this.de + n);
@@ -198,17 +286,18 @@ export class Fil {
       if (e.id === 0x1F43B675 || e.id === 0x18538067) { this.p = z; continue; }   /* on entre dedans */
       this.p = z + e.t;
       if (e.id === 0xE7) this.tc = nombre(await this.lis(z, e.t), 0, e.t);
-      else if (e.id === 0xA3) { const k = vint(h, e.n); if (k && this.mienne(k.v)) { const d = await this.lis(z, e.t); if (d.length === e.t) this.bloc(d, null, 0); } }
+      else if (e.id === 0xA3) { const k = vint(h, e.n); if (k && this.mienne(k.v)) { const d = await this.lis(z, e.t); if (d.length === e.t) this.bloc(d, null, 0); } else if (k && this.X.has(k.v)) { const d = await this.lis(z, e.t); if (d.length === e.t) this.texte(d, 0); } }
       else if (e.id === 0xA0) {
-        const g = await this.lis(z, Math.min(32, e.t)), a = element(g, 0), k = a && a.id === 0xA1 ? vint(g, a.n) : null; if (k && !this.mienne(k.v)) continue;
+        const g = await this.lis(z, Math.min(32, e.t)), a = element(g, 0), k = a && a.id === 0xA1 ? vint(g, a.n) : null; if (k && !this.mienne(k.v) && !this.X.has(k.v)) continue;
         const d = await this.lis(z, e.t); let B = null, cle = true, dur = 0; if (d.length < e.t) continue;
         for (let p = 0, x; p < d.length && (x = element(d, p)) && x.t >= 0; p += x.n + x.t) { const q = p + x.n; if (x.id === 0xA1) B = d.subarray(q, q + x.t); else if (x.id === 0xFB) cle = false; else if (x.id === 0x9B) dur = nombre(d, q, x.t); }
-        const m = B && vint(B, 0); if (m && this.mienne(m.v)) this.bloc(B, cle, dur);
+        const m = B && vint(B, 0); if (m && this.mienne(m.v)) this.bloc(B, cle, dur); else if (m && this.X.has(m.v)) this.texte(B, dur);
       }
     }
     return this.file.shift();
   }
   mienne(id) { return id === this.T.id || id === this.S.id; }
+  texte(d, dur) { const k = vint(d, 0), q = k.n; recoitTexte(this.X.get(k.v), (this.tc + (((d[q] << 8 | d[q + 1]) << 16) >> 16)) / this.F, dur / this.F, d.subarray(q + 3)).catch(() => { }); }
   paquet(x, cle, ts, dur, X) { return new MB.EncodedPacket(x, cle ? 'key' : 'delta', (ts - X.codecDelay) / this.F, dur / this.F, this.n++, x.length); }
   bloc(d, cle, dur) {
     const k = vint(d, 0), q = k.n, X = k.v === this.T.id ? this.T : this.S, ts = this.tc + (((d[q] << 8 | d[q + 1]) << 16) >> 16), fl = d[q + 2]; let L = [d.subarray(q + 3)];
@@ -336,7 +425,8 @@ export async function ouvrir(src, delai = 12000) {
       const duree = (await input.getDurationFromMetadata()) || (await input.computeDuration([video]));
       lu = true;
       const acces = av ? { lire: (a, b, utile) => av.lis(a, b, utile), dispo: a => av.suite(a, 512 * KO), taille: av.taille } : typeof src !== 'string' ? { lire: async (a, b) => new Uint8Array(await src.slice(a, b).arrayBuffer()), dispo: () => MO, taille: src.size } : null;
-      return { input, av, acces, fil: !!acces && Fil.peut(video), video, audio, duree, codecVideo: await video.getCodecParameterString(), largeur: await video.displayWidth, hauteur: await video.displayHeight };
+      const fil = !!acces && Fil.peut(video), textes = fil ? await avecDelai(pistesTexte(video, acces), 4000).catch(() => []) : [];
+      return { input, av, acces, fil, textes, video, audio, duree, codecVideo: await video.getCodecParameterString(), largeur: await video.displayWidth, hauteur: await video.displayHeight };
     })());
   } catch (e) { try { input.dispose(); } catch { } if (av) av.ferme(); throw e; }
 }
@@ -412,7 +502,7 @@ export async function brancher(el, f, { piste = 0, depart = 0, erreur = () => { 
     if (doux) { const c = el.currentTime, k = cles.filter(x => x > c + .5 && x < c + avance() - .05).pop(); if (k === undefined) { doux = false; t = c; ferme(); } else t = k; }
     cles = cles.filter(x => doux && x < t); if (!doux && sb.buffered.length) { sb.remove(0, Infinity); await pret(); if (!ok()) return; }
     if (change) { change = false; if (sb.changeType) sb.changeType(`video/mp4; codecs="${f.codecVideo}, ${cSon}"`); }
-    let depuis = 0; const L = suite = f.fil ? new Fil({ ...f.acces, video: f.video, son: a.t, aller: p => { depuis = p; if (av && !av.la(p, p + 1) && (p < av.pos || p - av.pos > 4 * MO)) av.va(p); } }) : new Paires(f.video, a.t, av);
+    let depuis = 0; const L = suite = f.fil ? new Fil({ ...f.acces, video: f.video, son: a.t, textes: f.textes, aller: p => { depuis = p; if (av && !av.la(p, p + 1) && (p < av.pos || p - av.pos > 4 * MO)) av.va(p); } }) : new Paires(f.video, a.t, av);
     const cle = await L.va(t); if (!ok()) return;
     if (!cle) throw new Error('film vide');
     const t0 = Math.max(0, cle.timestamp);
