@@ -21,7 +21,7 @@ const http = n => Object.assign(new Error('http ' + n), { http: n });
 export class Avance {
   /* demande(adresse, options) → la réponse du site */
   constructor(url, demande) {
-    Object.assign(this, { url, demande, blocs: new Map(), sondes: [], petits: new Set(), taille: 0, pos: 0, lu: 0, max: 8 * MO, mem: 0, tour: 0, saut: 0, fini: false, panne: null, mes: [], vitesse: 0, fen: 0, chauffe: 0, saute: false, luA: 0, dernier: Date.now(), recu: 0, disque: !MOBILE, file: Promise.resolve(), bouge: signal(), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
+    Object.assign(this, { url, demande, blocs: new Map(), sondes: [], petits: new Set(), taille: 0, pos: 0, lu: 0, max: 8 * MO, mem: 0, tour: 0, saut: 0, fini: false, panne: null, mes: [], vitesse: 0, fen: 0, chauffe: 0, saute: false, luA: 0, dernier: Date.now(), recu: 0, disque: !MOBILE, besoin: 0, depart: false, rates: 0, relance: 0, regA: 0, renforts: 0, actifs: 0, trous: false, pris: new Set(), aides: new Set(), seul: /^https?:\/\/(127\.|localhost|\[::1\]|192\.168\.|10\.)/i.test(url) ? Infinity : 0, juger: 14000, file: Promise.resolve(), bouge: signal(), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
   }
   init(plage, sg) { return { headers: { Range: plage }, signal: sg, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }; }
   annonce() { const b = this.bouge; this.bouge = signal(); b.ok(); }
@@ -56,19 +56,21 @@ export class Avance {
     while (ok()) {
       try {
         if (!r) {
-          while (this.pos < this.taille && this.la(this.pos, this.pos + 1)) { const i = Math.floor(this.pos / BLOC); this.pos = i * BLOC + this.blocs.get(i).a; }
-          if (this.pos >= this.taille || this.plein()) { await Promise.race([this.bouge.p, attendre(1000)]); continue; }
-          c = this.ctl = new AbortController(); r = await avecDelai(this.demande(this.url, this.init(`bytes=${this.pos}-`, c.signal)), 12000);
+          const a2 = this.renforts || this.pris.size; let p = this.pos;
+          if (a2 || this.trous) { p = this.trou(); this.trous = !!a2; } else while (p < this.taille && this.la(p, p + 1)) { const i = Math.floor(p / BLOC); p = i * BLOC + this.blocs.get(i).a; }
+          if (p < this.taille || !a2) this.pos = p;
+          if (p >= this.taille || this.plein()) { this.mes = []; await Promise.race([this.bouge.p, attendre(1000)]); continue; }
+          c = this.ctl = new AbortController(); r = await avecDelai(this.demande(this.url, this.init(`bytes=${p}-${a2 ? Math.min(this.taille, (Math.floor(p / BLOC) + 1) * BLOC) - 1 : ''}`, c.signal)), 12000);
           if (!ok()) break; if (r.status !== 206) throw http(r.status);
         }
         const rd = r.body.getReader(); r = null;
         for (; ;) {
           if (this.plein()) { const t = Date.now(); this.mes = []; while (ok() && this.plein()) { if (Date.now() - t > 25000) throw { calme: 1 }; await Promise.race([this.bouge.p, attendre(1000)]); } }
-          const x = await avecDelai(rd.read(), 10000); if (!ok()) break; if (x.done) { if (this.pos < this.taille) await attendre(150); break; }
-          this.recoit(x.value); essais = 0; if (this.pos < this.taille && this.la(this.pos, this.pos + 1)) { c.abort(); break; }
+          const x = await avecDelai(rd.read(), 10000); if (!ok()) break; if (x.done) { if (this.pos < this.taille && !this.renforts) await attendre(150); break; }
+          essais = 0; if (this.recoit(x.value)) { c.abort(); break; }
         }
       } catch (e) {
-        r = null; if (c) c.abort(); if (!ok()) break; this.mes = []; if (e && e.calme) continue;   /* assez d'avance : on raccroche, on rappellera */
+        r = null; if (c) c.abort(); if (!ok()) break; this.mes = []; if (e && e.http && this.renforts) { this.renforts = 0; this.seul = Infinity; this.aides.forEach(x => x.abort()); essais = 0; } if (e && e.calme) continue;   /* assez d'avance : on raccroche, on rappellera */
         if (++essais > (e && e.http ? (e.http === 429 || e.http >= 500 ? 6 : 2) : 1e9)) { this.panne = e; this.annonce(); return; }
         await this.reseau(Math.min(6000, 300 * 2 ** essais));
       }
@@ -76,16 +78,66 @@ export class Avance {
     if (c) c.abort();
   }
   recoit(v) {
-    const t = Date.now(), M = this.mes; this.dernier = t; this.recu += v.length;
-    if (!M.length) this.chauffe = t + 500; if (t < this.chauffe) M.length = 0;   /* le tout début (démarrage, morceaux déjà reçus) fausserait la mesure */
-    M.push([t, v.length]); while (M.length > 2 && t - M[0][0] > 12000) M.shift();
+    this.compte(v.length); let bord = false;
     for (let o = 0; o < v.length && this.pos < this.taille;) {
-      const i = Math.floor(this.pos / BLOC), d = this.pos - i * BLOC; let b = this.blocs.get(i);
+      const i = Math.floor(this.pos / BLOC), d = this.pos - i * BLOC; let b = this.blocs.get(i); if (this.pris.has(i) || (!d && b && !b.de && b.a)) { bord = true; break; }
       if (!b || !b.d || b.a !== d) { if (b) this.jette(i); b = { de: d, a: d, d: new Uint8Array(Math.min(BLOC, this.taille - i * BLOC)), f: null }; this.blocs.set(i, b); this.mem += b.d.length; }
       const k = Math.min(v.length - o, b.d.length - d); b.d.set(v.subarray(o, o + k), d); b.a = d + k; this.pos += k; o += k; if (b.a === b.d.length) this.range(i, b);
     }
-    this.annonce();
+    this.annonce(); return bord || (this.pos < this.taille && (this.pris.has(Math.floor(this.pos / BLOC)) || this.la(this.pos, this.pos + 1)));
   }
+  /* tout ce qui arrive compte dans la vitesse, d'où que ça vienne */
+  compte(n) {
+    const t = Date.now(), M = this.mes; this.dernier = t; this.recu += n;
+    if (!M.length) this.chauffe = t + 500; if (t < this.chauffe) M.length = 0;   /* le tout début (démarrage, morceaux déjà reçus) fausserait la mesure */
+    M.push([t, n]); while (M.length > 2 && t - M[0][0] > 12000) M.shift();
+    if (this.besoin && t > this.regA) { this.regA = t + 700; this.regle(t); }
+  }
+
+  /* 🧵 les renforts (23/12/2026) : sur une Wi-Fi faible, quatre demandes à la fois ramènent bien plus qu'une seule (mesuré : 1,8 Mo/s au lieu de 1,1).
+     Chacune remplit un morceau de 4 Mo, toujours le premier qui manque devant la lecture. Bonne connexion : il n'y en a aucun.
+     Un site qui n'en veut pas, ou des renforts qui n'apportent rien : on revient à une seule demande. besoin = ce que le film consomme (octets par seconde) */
+  regle(t) {
+    if (this.fini || this.frein || t < this.seul) return; const v = this.vite(), R = MOBILE ? 2 : 3, juste = v < 1.15 * this.besoin; if (!v) return;
+    if (this.relance) { this.renforts = this.relance; this.relance = 0; this.renT = t; if (this.renA) this.renA = t; this.remesure(); }   /* tu viens de sauter dans le film : on sait déjà qu'ils servent */
+    if (!this.renforts) { if (this.fen < (this.depart && juste ? 1300 : 2200) || v > 1.8 * this.besoin || this.plein()) return; this.renforts = juste ? (this.depart ? R : 2) : 1; this.v0 = v; this.renA = this.renT = t; this.remesure(); }
+    else if (this.renA && t - this.renA > this.juger && this.fen > 2200) { this.renA = 0; if (v < 1.12 * this.v0) { this.renforts = 0; this.seul = t + 180000; this.remesure(); return; } }
+    else if (this.renforts < R && t - this.renT > (juste ? 1000 : 2500) && v < 2.5 * this.besoin) { this.renforts++; this.renT = t; this.remesure(); }   /* un de plus à la fois : la suite immédiate du film ne doit pas ralentir */
+    while (this.actifs < this.renforts) this.renfort(this.tour);
+  }
+  /* le nombre de demandes vient de changer : la vitesse se mesure à neuf */
+  remesure() { this.mes = []; this.fen = 0; }
+  /* la vitesse connue n'est pas encore la vraie : des renforts vont partir, ou viennent de partir. On ne juge pas le film là-dessus */
+  essaie() { return !!this.besoin && !this.frein && (this.renforts || this.relance ? this.fen < 1300 : Date.now() >= this.seul && this.vitesse > 0 && this.vitesse <= 1.8 * this.besoin && !this.plein()); }
+  /* le premier octet qui manque devant la lecture et que personne ne va chercher */
+  trou(sauf = -1) {
+    const k = Math.floor(this.lu / BLOC);
+    for (let i = k; i * BLOC < this.taille; i++) { if (i === sauf || this.pris.has(i)) continue; const b = this.blocs.get(i), l = Math.min(BLOC, this.taille - i * BLOC); if (!b) return i === k ? Math.max(i * BLOC, this.lu) : i * BLOC; if (b.a < l) return i * BLOC + b.a; }
+    return this.taille;
+  }
+  /* cet octet est déjà en route : pas la peine de le redemander */
+  vient(p) { return this.pris.has(Math.floor(p / BLOC)); }
+  async renfort(n) {
+    this.actifs++; const P = this.pris, D = this.aides, ok = () => !this.fini && n === this.tour && this.renforts > 0 && !this.frein; let ko = 0;
+    while (ok()) {
+      const q = this.plein() ? this.taille : this.trou(Math.floor(this.pos / BLOC)); if (q >= this.taille) { await Promise.race([this.bouge.p, attendre(1000)]); continue; }
+      const i = Math.floor(q / BLOC), z = i * BLOC, l = Math.min(BLOC, this.taille - z), c = new AbortController(); let b = this.blocs.get(i); if (!b) { b = { de: q - z, a: q - z, d: new Uint8Array(l), f: null }; this.blocs.set(i, b); this.mem += l; }
+      P.add(i); D.add(c);
+      try {
+        const r = await avecDelai(this.demande(this.url, this.init(`bytes=${z + b.a}-${z + l - 1}`, c.signal)), 9000); if (r.status !== 206) throw http(r.status); const rd = r.body.getReader();
+        while (b.a < l) {
+          let x = null; const lit = rd.read(); lit.catch(() => { }); for (let k = 0; !x; k++) try { x = await avecDelai(lit, 3000); } catch (e) { if (k > 2 || !e || e.message !== 'delai' || Date.now() - this.dernier < 2000) throw e; }   /* muet alors que les autres avancent : on en rouvre un. Muet partout : c'est la Wi-Fi, on patiente */
+          if (x.done) throw new Error('coupé'); if (this.blocs.get(i) !== b || !b.d || !ok()) break; const v = x.value.length > l - b.a ? x.value.subarray(0, l - b.a) : x.value; b.d.set(v, b.a); b.a += v.length; this.compte(v.length); this.annonce(); }
+        if (b.a === l) { ko = 0; this.range(i, b); } else c.abort();
+      } catch (e) {
+        c.abort(); if (ok() && ((e && e.http) || ++ko > 3)) { this.renforts = 0; this.seul = e && e.http && e.http < 500 ? Infinity : Date.now() + 60000 * 5 ** Math.min(2, this.rates++); }
+      }
+      P.delete(i); D.delete(c); this.annonce(); if (ko && ok()) await attendre(250 * 2 ** ko);
+    }
+    if (n === this.tour) this.actifs--;
+  }
+  /* ce qui est là d'affilée devant la lecture */
+  devant() { return this.renforts || this.pris.size || this.trous ? this.suite(this.lu) : Math.max(0, this.pos - this.lu); }
   /* la vraie vitesse de la connexion, en octets par seconde (0 = pas encore connue) */
   vite() { const M = this.mes, n = M.length; if (n > 5 && M[n - 1][0] - M[0][0] > 1300) { let o = 0; for (let k = 1; k < n; k++) o += M[k][1]; this.fen = M[n - 1][0] - M[0][0]; this.vitesse = o / this.fen * 1000; } return this.vitesse; }
 
@@ -121,6 +173,8 @@ export class Avance {
       if (this.la(a, b)) { let d = null; try { d = await this.prends(a, b); } catch { for (let i = Math.floor(a / BLOC); i * BLOC < b; i++) this.jette(i); } if (d) { this.luA = Date.now(); this.avancee(a); return d; } continue; }
       if (this.panne) throw this.panne;
       let m = a; while (m < b && this.la(m, m + 1)) { const i = Math.floor(m / BLOC); m = i * BLOC + this.blocs.get(i).a; }
+      if (this.vient(m)) this.saute = false;
+      if (this.vient(m) || (this.renforts && !this.saute && m >= this.lu && m - this.lu < 24 * MO)) { this.avancee(a); await this.bouge.p; continue; }
       if (m < this.pos || m - this.pos > 6 * MO) {
         if (this.saute) { this.saute = false; this.va(m); continue; }   /* tu viens de sauter dans le film : on y va tout de suite */
         /* ailleurs dans le fichier : une petite lecture (l'index du film, un son rangé loin) se fait à part ; une grosse, ou qui continue alors que plus rien ne se lit ici, c'est un saut dans le film */
@@ -131,7 +185,7 @@ export class Avance {
       this.avancee(a); await this.bouge.p;
     }
   }
-  va(m) { if (this.ctl) this.ctl.abort(); for (const [i, b] of this.blocs) { const z = i * BLOC; if (z + BLOC < m - 28 * MO || z > m + (b.d ? 60 * MO : this.max)) this.jette(i); } this.pos = m; this.saut = Date.now(); this.mes = []; this.annonce(); this.tire(); }
+  va(m) { if (this.ctl) this.ctl.abort(); this.aides.forEach(c => c.abort()); this.aides = new Set(); this.pris = new Set(); this.relance = this.renforts || this.relance; this.regA = Date.now() + 1200; this.fen = 0; this.actifs = this.renforts = 0; this.lu = m; for (const [i, b] of this.blocs) { const z = i * BLOC; if (z + BLOC < m - 28 * MO || z > m + (b.d ? 60 * MO : this.max)) this.jette(i); } this.pos = m; this.saut = Date.now(); this.mes = []; this.annonce(); this.tire(); }
   /* base() : où en est la lecture dans le fichier. Tout ce qui est après reste là : changer de langue ne redemande rien au réseau */
   avancee(a) { this.lu = a; const g = Math.min(a, this.base ? this.base() : a); for (const i of this.blocs.keys()) if ((i + 1) * BLOC < g - 28 * MO) this.jette(i); }
   async sonde(a, b, suite) {
@@ -144,7 +198,7 @@ export class Avance {
     }
   }
   ferme() {
-    if (this.fini) return; this.fini = true; this.tour++; if (this.ctl) this.ctl.abort(); this.petits.forEach(c => c.abort()); this.annonce(); this.blocs.clear(); this.sondes = []; this.mem = 0;
+    if (this.fini) return; this.fini = true; this.tour++; if (this.ctl) this.ctl.abort(); this.petits.forEach(c => c.abort()); this.aides.forEach(c => c.abort()); this.annonce(); this.blocs.clear(); this.sondes = []; this.mem = 0;
     this.file.then(() => { if (this.dos) return navigator.storage.getDirectory().then(d => d.getDirectoryHandle('avance')).then(d => d.removeEntry(this.id, { recursive: true })); }).catch(() => { }).then(() => { if (this.lache) this.lache(); });
   }
 }
@@ -477,7 +531,7 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
   await avecDelai(new Promise(ok => ms.addEventListener('sourceopen', ok, { once: true })), 8000);
   ms.duration = f.duree;
   sb = ms.addSourceBuffer(`video/mp4; codecs="${f.codecVideo}, ${cSon}"`);
-  if (av) { av.large(); if (!MOBILE) av.base = () => suite && suite.C ? suite.C[suite.repere(el.currentTime)].clusterPosition : Infinity; }
+  if (av) { if (f.fil) { av.besoin = debit; av.depart = true; } av.large(); if (!MOBILE) av.base = () => suite && suite.C ? suite.C[suite.repere(el.currentTime)].clusterPosition : Infinity; }
   const pret = () => sb.updating ? new Promise(ok => sb.addEventListener('updateend', ok, { once: true })) : Promise.resolve();
   const avance = () => { const b = el.buffered, t = el.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= t + .3 && b.end(i) > t) return b.end(i) - t; return 0; };
   const libere = async garde => { await pret(); const b = sb.buffered, z = el.currentTime - garde; if (b.length && b.start(0) < z - 1) { sb.remove(0, z); await pret(); } };
@@ -495,7 +549,7 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
   const local = t => (suite && suite.octets(t, 60)) || debit;
   const seuil = () => { const v = av ? av.vite() || vite : 0, d = local(Math.max(el.currentTime, cible)), r = v ? v / (d * 1.05 * (el.playbackRate || 1)) : 1.5; return !av ? .4 : hate ? 1 : Math.min(Math.max(r >= 4 ? .7 : r >= 2 ? 1.2 : r >= 1.3 ? 2.2 : r >= 1.05 ? 4.5 : 14, palier), 70e6 / d); };
   const devant = () => vuV - Math.max(el.currentTime, cible);
-  const ouvre = n => { if (!porte) return; porte = hate = false; const L = retenu; retenu = []; poids = 0; for (const d of L) chaine = chaine.then(() => ajoute(d, n)); chaine.catch(() => { }); };
+  const ouvre = n => { if (!porte) return; porte = hate = false; if (av) av.depart = false; const L = retenu; retenu = []; poids = 0; for (const d of L) chaine = chaine.then(() => ajoute(d, n)); chaine.catch(() => { }); };
   const envoie = (d, n) => { if (porte) { retenu.push(d); poids += d.byteLength; return; } return chaine = chaine.then(() => ajoute(d, n)); };
 
   /* lit le film à partir de t et l'envoie au lecteur, avec assez d'avance pour encaisser une Wi-Fi faible. loin : le film n'était pas par là */
@@ -511,7 +565,7 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
     if (doux) { const c = el.currentTime, k = cles.filter(doux === 2 ? x => x <= c + .02 && x > c - 30 : x => x > c + .5 && x < c + avance() - .05).pop(); if (k === undefined || porte || avance() < .1) { doux = false; t = c; ferme(); } else vuV = t = k; }
     cles = cles.filter(x => doux && x < t); if (!doux && sb.buffered.length) { sb.remove(0, Infinity); await pret(); if (!ok()) return; }
     if (change) { change = false; if (sb.changeType) sb.changeType(`video/mp4; codecs="${f.codecVideo}, ${cSon}"`); }
-    let depuis = 0; const L = suite = f.fil ? new Fil({ ...f.acces, video: f.video, son: a.t, textes: f.textes, aller: p => { depuis = p; if (av && !av.la(p, p + 1) && (p < av.pos || p - av.pos > 4 * MO)) av.va(p); } }) : new Paires(f.video, a.t, av);
+    let depuis = 0; const L = suite = f.fil ? new Fil({ ...f.acces, video: f.video, son: a.t, textes: f.textes, aller: p => { depuis = p; if (av && !av.la(p, p + 1) && !av.vient(p) && (p < av.pos || p - av.pos > 4 * MO)) av.va(p); } }) : new Paires(f.video, a.t, av);
     const cle = await L.va(t); if (!ok()) return;
     if (!cle) throw new Error('film vide');
     const t0 = Math.max(0, cle.timestamp);
@@ -616,9 +670,11 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
   lance(depart, !exact);
   return {
     langue, film: f, cle: (x, y) => cles.find(k => k >= x && k <= y), frein(n) { if (av) { av.frein = n === 2 ? 1 : n ? Math.max(8 * MO, 20 * debit) : 0; av.annonce(); } },
+    /* une plus belle version existe, elle consomme n octets par seconde : les renforts servent aussi à savoir si elle passerait */
+    vise(n) { if (av && f.fil && !porte) av.besoin = Math.max(debit, n || 0); },
     /* le film d'avant arrive au bout de son avance : celui-ci part avec ce qu'il a, dès une seconde */
     presse() { hate = true; if (devant() >= 1) ouvre(tour); },
-    etat() { const v = av ? av.vite() : 0; return { sur: v > 0 && (av.fen > 2200 || debit > 1.5 * v || debit < .5 * v), attend: porte, part: porte ? Math.max(0, Math.min(.99, devant() / seuil())) : 1, vite: v, debit, avance: avance(), reserve: av ? Math.max(0, av.pos - av.lu) / debit : 0, dernier: av ? av.dernier : Date.now(), arrets: arrets.length, avec: !!av, faim: av && av.pos < av.taille && !av.plein() ? Date.now() - av.dernier : 0 }; },
+    etat() { const v = av ? av.vite() : 0; return { sur: v > 0 && !av.essaie() && (av.fen > 2200 || debit > 1.5 * v || debit < .5 * v), attend: porte, part: porte ? Math.max(0, Math.min(.99, devant() / seuil())) : 1, vite: v, debit, avance: avance(), reserve: av ? av.devant() / debit : 0, dernier: av ? av.dernier : Date.now(), arrets: arrets.length, avec: !!av, faim: av && av.pos < av.taille && !av.plein() ? Date.now() - av.dernier : 0 }; },
     fin() { if (!vivant) return; vivant = false; tour++; clearTimeout(sk); if (suite) suite.ferme(); if (reveil) reveil(); el.removeEventListener('timeupdate', vu); el.removeEventListener('seeking', cherche); el.removeEventListener('waiting', manque); if (courant) courant.cancel().catch(() => { }); URL.revokeObjectURL(url); fermer(f); }
   };
 }
