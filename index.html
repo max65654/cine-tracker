@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="b9ecbe8cde0d">
+<meta charset="UTF-8"><meta name="ct-version" content="893488c66725">
 <script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -1601,7 +1601,7 @@ button:active,.nav-btn:active,.filter-chip:active,.bfilter-chip:active,.sub-acti
 /* header qui réagit au scroll */
 header{transition:padding .25s ease,background .25s ease,box-shadow .25s ease;position:sticky;top:0;z-index:40;background:var(--cream);}
 header{position:relative;top:auto;z-index:60;transition:none!important;}
-header.scrolled{position:fixed!important;top:0;left:0;right:0;}
+header.scrolled{position:fixed!important;top:0;left:0;right:0;animation:hdrIn .22s ease-out;}
 @keyframes hdrIn{from{transform:translateY(-100%);}to{transform:none;}}
 /* Barre compacte quand on descend : 1 seule ligne qui défile sur le côté */
 header.scrolled{flex-wrap:nowrap;gap:10px;}
@@ -14704,7 +14704,7 @@ document.head.appendChild(st);})();
   document.addEventListener('focusin',function(e){if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&!/checkbox|radio|range|file|button/.test(e.target.type||''))body.classList.add('m-kb');});
   document.addEventListener('focusout',function(){setTimeout(function(){var a=document.activeElement;if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))body.classList.remove('m-kb');},120);});
   /* ----- Barre du haut qui se cache en descendant, revient en remontant ----- */
-  /* 23/12/2026 : c'est BAR31 (verre liquide) qui s'en occupe, sur ordinateur et téléphone */
+  var lastY=0;window.addEventListener('scroll',function(){if(!mq.matches)return;var y=window.scrollY;var h=document.querySelector('header');if(!h)return;if(y>lastY+6&&y>90)h.classList.add('m-hide');else if(y<lastY-6||y<60)h.classList.remove('m-hide');lastY=y;},{passive:true});
   /* ----- Tirer pour rafraîchir (appli installée : Pour toi, Actus, Collection) ----- */
   (function(){var y0=null,pull=0,ind=document.createElement('div');ind.id='m-ptr';ind.innerHTML='<span>↓</span>';body.appendChild(ind);
     document.addEventListener('touchstart',function(e){if(!standalone()||window.scrollY>0||e.touches.length!==1||document.querySelector('.soc-ov,.fd-ov,.defi-ov,.cc-match,.modal-overlay.show,#m-sheet.open'))return;if(['foryou','feed','library'].indexOf(curView())<0)return;y0=e.touches[0].clientY;pull=0;},{passive:true});
@@ -28654,7 +28654,8 @@ if(LOOK38)(function(){
   /* ================= 1) DÉFILEMENT FLUIDE ================= */
   var C=''
   /* les flous d'arrière-plan sont recalculés à chaque image quand on fait défiler : on les remplace par des fonds pleins */
-  +'html.look43 header:not(.scrolled){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'
+  +'html.look43 header.scrolled,html.look43 header{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'
+  +'html.look43 body.dark header.scrolled{background:rgba(12,10,19,.97)!important}'
   +'html.look43 .trg-play,html.look43 .v29-mc u,html.look43 .cur-sticky,html.look43 .ss-p,html.look43 .sp-badge,html.look43 .m33-hero button,html.look43 .dt39,html.look43 .ntf,html.look43 .sc-sound-btn,html.look43 .sc-fiche,html.look43 .modal-sound-btn,html.look43 .v29-sbn.v31-sbn button{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'
   +'html.look43 .trg-play,html.look43 .m33-hero button,html.look43 .dt39{background:rgba(0,0,0,.6)!important}'
   /* ombre des emotes : seulement en grand (sinon 342 ombres redessinées en défilant) */
@@ -34312,61 +34313,6 @@ window.CineSaisons={passe:s29Passe,cherche:s29Cherche,wiki:s29Wiki,etat:s29Etat,
   +'@media(max-width:700px){.a28-h{padding:16px 14px;border-radius:24px;min-height:0}.a28-un{min-height:260px}.a28-sr{flex:1 0 100%}.a28-cr{gap:7px;width:100%}.a28-cr span{min-width:0;flex:1;padding:10px 3px 8px}.a28-cr b{font-size:calc(clamp(2rem,10.4vw,3rem)*var(--nz,1));height:calc(clamp(2rem,10.4vw,3rem)*1.16)}.a28-cr small{font-size:.68rem;letter-spacing:0}.a28-m.vd{flex:1 1 40%;min-height:92px}.a28-m.vd img{height:34px}.a28-to s{font-size:4.6rem;-webkit-text-stroke-width:2px;margin-right:-11px}.a28-to img,.a28-to em{width:66px;height:99px}.a28-m{padding:12px;flex:1 0 100%}.a28-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:14px 10px}.a28-c,.a28-p{width:100%}.a28-p{height:auto;aspect-ratio:2/3}.se .a28-l{grid-template-columns:minmax(0,1fr)}.a28-c.gd{min-height:232px;padding:14px 14px 14px 138px}.gd .a28-p{left:12px;width:114px;height:171px;aspect-ratio:auto;margin-top:-85px}.a28-c.gd>b{font-size:1.35rem}.a28-c.gd>b.lo img{max-width:150px;max-height:56px}.a28-jo{right:10px;top:10px;min-width:62px;border-radius:12px}.a28-jo b{font-size:1.7rem}.a28-jo small{font-size:.6rem}.a28-cr.pt{width:100%;gap:5px;margin-top:8px}.a28-cr.pt span{min-width:0;flex:1;padding:4px 2px}.a28-cr.pt b{font-size:calc(1.2rem*var(--nz,1));height:1.5rem}.a28-ac{display:none}.a28-j{left:6px;top:6px;font-size:.86rem;padding:4px 8px}.a28-c>b{font-size:.88rem}.a28-f i{font-size:.72rem}}');
 })();
 /* ATT28 fin */
-/* BAR31 début */
-/* ====== 💧 LA BARRE EN VERRE LIQUIDE (23/12/2026) ====== demandé par Max : elle part quand on descend, revient dès qu'on remonte un peu, repart si on redescend ou si on ne bouge plus. Tout en haut de la page, la grande barre ne change pas de place. Le flou ne coûte rien quand on descend : la barre n'est plus là. */
-(function(){
-  var h=document.querySelector('header');if(!h)return;
-  var mq=matchMedia('(max-width:760px)'),y0=window.scrollY||0,cumul=0,T=0,raf=0,la=null,ATT=2400,sens=0,sT=0,suite=0,dT=0,dS=0,dy=null;
-  var lu=document.createElement('i');lu.className='b31-lu';lu.setAttribute('aria-hidden','true');h.appendChild(lu);
-  function Y(){return window.scrollY||document.documentElement.scrollTop||0;}
-  /* « en haut » : la grande barre est encore à sa place */
-  function haut(){return mq.matches?Y()<24:!h.classList.contains('scrolled');}
-  function prise(){try{return h.matches(':hover')&&!mq.matches||h.classList.contains('show-icons')||!!h.querySelector(':focus-visible');}catch(_){return false;}}
-  function etat(v){if(la===v)return;la=v;h.classList.toggle('b31-la',v===1);h.classList.toggle('b31-ou',v===0);if(v===1){lu.style.animation='none';void lu.offsetWidth;lu.style.animation='';}}
-  function arme(){clearTimeout(T);T=setTimeout(function(){if(haut())return;if(prise())return arme();etat(0);},ATT);}
-  function montre(){etat(1);arme();}
-  function cache(){clearTimeout(T);if(haut()||prise())return;etat(0);}
-  function suit(){raf=0;var y=Y(),d=y-y0,n=performance.now();y0=y;
-    if(haut()){cumul=0;clearTimeout(T);return etat(null);}
-    if(la===null)etat(0);
-    if(!d)return;
-    /* la page glisse aussi toute seule (une image se charge plus haut) : on suit le geste, pas la page. Sans geste connu (barre de défilement), il faut trois pas de suite dans le même sens */
-    var s=d>0?1:-1;suite=n-dT<220&&s===dS?suite+1:1;if(n-sT<260||(sens&&n-dT<220&&n-sT<4000)){if(s!==sens){dT=n;return;}}else{sens=0;if(suite<3){dT=n;dS=s;return;}}dT=n;dS=s;
-    if(cumul>0!==d>0)cumul=0;cumul+=d;
-    /* un tout petit geste vers le haut suffit ; vers le bas, elle s'en va aussitôt */
-    if(cumul<-12)montre();else if(cumul>6)cache();}
-  window.addEventListener('scroll',function(){if(!raf)raf=requestAnimationFrame(suit);},{passive:true});
-  window.addEventListener('wheel',function(e){if(e.deltaY){sens=e.deltaY>0?1:-1;sT=performance.now();}},{passive:true,capture:true});
-  window.addEventListener('touchstart',function(e){dy=e.touches[0].clientY;},{passive:true,capture:true});
-  window.addEventListener('touchmove',function(e){var q=e.touches[0].clientY;if(dy!=null&&Math.abs(q-dy)>2){sens=q<dy?1:-1;sT=performance.now();dy=q;}},{passive:true,capture:true});
-  window.addEventListener('keydown',function(e){var k=e.key,s=/^(ArrowDown|PageDown|End)$/.test(k)||k===' '&&!e.shiftKey?1:/^(ArrowUp|PageUp|Home)$/.test(k)||k===' '?-1:0;if(s){sens=s;sT=performance.now();}},{passive:true,capture:true});
-  /* à la souris, on la rappelle en touchant le bord du haut ; au clavier, dès qu'un de ses boutons est choisi */
-  document.addEventListener('pointermove',function(e){if(e.clientY<10&&e.pointerType==='mouse'&&la!==1&&!haut())montre();},{passive:true});
-  h.addEventListener('focusin',function(){if(!haut())montre();});h.addEventListener('pointerleave',function(){if(la===1)arme();});
-  /* une autre page s'ouvre : on repart du bon état */
-  new MutationObserver(function(){y0=Y();if(haut())etat(null);}).observe(h,{attributes:true,attributeFilter:['class']});
-  window.CineBarre31={etat:function(){return la;},montre:montre,cache:cache};
-  var V='background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.05) 50%,rgba(255,255,255,.13)),rgba(34,24,54,.38)!important;-webkit-backdrop-filter:blur(16px) saturate(1.8)!important;backdrop-filter:blur(16px) saturate(1.8)!important;box-shadow:0 14px 38px rgba(0,0,0,.42),inset 0 1px 1px rgba(255,255,255,.46),inset 0 -1px 1px rgba(255,255,255,.2),inset 0 0 18px rgba(255,255,255,.09)!important;border:0!important;',
-    C='background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.3) 50%,rgba(255,255,255,.5)),rgba(255,248,240,.42)!important;box-shadow:0 14px 34px rgba(60,30,60,.2),inset 0 1px 1px #fff,inset 0 -1px 1px rgba(255,255,255,.7),inset 0 0 18px rgba(255,255,255,.4)!important;',
-    /* arrivée : elle tombe comme une goutte et se pose ; départ : elle remonte en se resserrant */
-    AR='transform .62s cubic-bezier(.22,1.42,.36,1),opacity .22s ease-out,visibility 0s',DE='transform .34s cubic-bezier(.5,0,.75,.3),opacity .28s ease-in .04s,visibility 0s .36s',CA='opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-135%) scale(.86,.7);';
-  v29css('b31css',''
-  +'.b31-lu{display:none}'
-  /* le bord qui prend la lumière */
-  +'html header.scrolled::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;background:linear-gradient(155deg,rgba(255,255,255,.8),rgba(255,255,255,.12) 26%,rgba(255,255,255,.07) 62%,rgba(255,255,255,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}'
-  /* le reflet qui traverse la barre quand elle arrive */
-  +'html header.b31-la .b31-lu{display:block;position:absolute!important;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0);background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.42) 50%,transparent 58%) -60% 0/260% 100% no-repeat;animation:b31l .95s .16s cubic-bezier(.3,0,.3,1) both}@keyframes b31l{from{background-position:130% 0;opacity:1}85%{opacity:1}to{background-position:-60% 0;opacity:0}}'
-  +'@media(min-width:761px){'
-  +'html.look43 body header.scrolled{'+V+'top:calc(10px + env(safe-area-inset-top,0px));left:max(14px,calc((100vw - 1560px)/2));right:max(14px,calc((100vw - 1560px)/2));width:auto;border-radius:30px;padding:8px 18px!important;animation:none;transform-origin:50% 0;transition:none!important;'+CA+'}'
-  +'html.look43 body:not(.dark) header.scrolled{'+C+'}'
-  +'html.look43 body header.scrolled.b31-ou{transition:'+DE+'!important}html.look43 body header.scrolled.b31-la{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:'+AR+'!important;will-change:transform}'
-  +'body>header.scrolled::before{display:none}header.scrolled #v31-hbn{display:none}header.scrolled nav{gap:0!important;padding:4px 0!important}header.scrolled nav .nav-btn{padding:7px clamp(4px,.44vw,13px)!important;font-size:clamp(.74rem,.8vw,.92rem)!important;text-shadow:0 1px 4px rgba(0,0,0,.6);opacity:1!important}body:not(.dark) header.scrolled nav .nav-btn{text-shadow:none}}'
-  /* téléphone : une bande de verre collée en haut */
-  +'@media(max-width:760px){html.look43 body header,html.look43 body header.scrolled{'+V+'transition:'+AR+'!important}html.look43 body:not(.dark) header,html.look43 body:not(.dark) header.scrolled{'+C+'}html.look43 body header.b31-ou{'+CA+'transition:'+DE+'!important}html.look43 body header.b31-la{margin:0 8px;top:calc(6px + var(--sat,0px))!important;border-radius:26px;padding:8px 14px!important}}'
-  +'@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html.look43 body.dark header.scrolled{background:rgba(24,17,36,.96)!important}html.look43 body:not(.dark) header.scrolled{background:rgba(255,248,240,.96)!important}}'
-  +'@media(prefers-reduced-motion:reduce){html.look43 body header.scrolled,html.look43 body header.scrolled.b31-ou,html.look43 body header.scrolled.b31-la{transform:none;transition:opacity .15s,visibility 0s!important}.b31-lu{display:none!important}}');
-})();
-/* BAR31 fin */
 /* TOPS23 début */
 /* ---------- 🏆 MES TOPS (demandé le 23/12/2026) ----------
    · l'onglet revient : une seule page, la ligne du haut EST le Top 10 (customTop.film / .serie), puis S A B C D F (customTop.tiers). Films, puis séries
