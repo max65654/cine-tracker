@@ -121,8 +121,8 @@ self.addEventListener('fetch',function(e){
 });
 
 /* ---------- 🔔 notifications : un toucher ouvre l'appli ---------- */
-self.addEventListener('notificationclick',function(e){e.notification.close();var url=(e.notification.data&&e.notification.data.url)||'./';
-  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function(l){for(var i=0;i<l.length;i++){if('focus' in l[i])return l[i].focus();}return self.clients.openWindow(url);}));});
+self.addEventListener('notificationclick',function(e){e.notification.close();var d=e.notification.data||{},url=d.url||'./',x=d.nt||null;
+  e.waitUntil((x?caches.open('cine-notif').then(function(ca){return ca.put('clic.json',new Response(JSON.stringify({at:Date.now(),nt:x}),{headers:{'content-type':'application/json'}}));}).catch(function(){}):Promise.resolve()).then(function(){return self.clients.matchAll({type:'window',includeUncontrolled:true});}).then(function(l){for(var i=0;i<l.length;i++){if('focus' in l[i]){if(x)l[i].postMessage({ct:'nt'});return l[i].focus();}}return self.clients.openWindow(url);}));});
 /* ---------- 🔔 vérification en arrière-plan (Android, appli installée) : actus de ta liste + tops ---------- */
 function nnorm(s){return ' '+String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim()+' ';}
 /* NA19 début */
@@ -163,9 +163,9 @@ var NIMP=/renouvel|renew|annul|cancel|date de sortie|release date|bande[- ]annon
 var NPN={netflix:'Netflix',prime:'Prime Video',disney:'Disney+',canal:'Canal+',max:'Max',apple:'Apple TV+',paramount:'Paramount+',tf1:'TF1+',m6:'M6+'};
 function bgNotify(){
   return caches.open('cine-notif').then(function(ca){return ca.match('notif-cfg.json').then(function(r){if(!r)return;return r.json().then(function(C){
-    if(!C.native&&!C.topic)return;var S=C.sent||{},now=Date.now(),day=new Date().toISOString().slice(0,10),out=[];
-    function send(title,body,tag,natOk,ntOk,tags){out.push(Promise.resolve().then(function(){
-      var a=(C.native&&natOk)?self.registration.showNotification(title,{body:body,icon:'icon-192.png',badge:'icon-192.png',tag:tag,data:{url:C.site||'./'}}):null;
+    if(!C.native&&!C.topic)return;var S=C.sent||{},now=Date.now(),day=new Date().toISOString().slice(0,10),out=[],recu=[];
+    function send(title,body,tag,natOk,ntOk,tags,nt){if(nt){nt.id=tag;nt.at=now;recu.push(nt);}out.push(Promise.resolve().then(function(){
+      var a=(C.native&&natOk)?self.registration.showNotification(title,{body:body,icon:(nt&&nt.p)||'icon-192.png',badge:'icon-192.png',image:(nt&&nt.im)||undefined,tag:tag,data:{url:C.site||'./',nt:nt||undefined},actions:nt?[{action:'voir',title:nt.yt?'▶ Regarder':'Voir'}]:[]}):null;
       var b=(ntOk&&C.topic)?fetch('https://ntfy.sh/'+encodeURIComponent(C.topic)+'?title='+encodeURIComponent(title)+'&tags='+(tags||'clapper')+'&click='+encodeURIComponent(C.site||''),{method:'POST',body:body}).catch(function(){}):null;
       return Promise.all([a,b]);}));}
     var base=(C.site||'./').replace(/[^/]*$/,'');
@@ -174,10 +174,15 @@ function bgNotify(){
       (C.tops||C.ntTops)?fetch(base+'tops.json?bg='+now).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}):null
     ]).then(function(a){var N=a[0],J=a[1],n=0;
       if(N)(N.items||[]).filter(function(x){return x.ts>now-20*36e5;}).forEach(function(x){if(zs21Bad(x,now))return;var hit='';if(C.na&&C.na.length)hit=swNaMine(x,C.na);else{var t=nnorm(x.t+' '+(x.d||''));for(var k in C.titles){if(t.indexOf(' '+k+' ')>=0){hit=C.titles[k];break;}}}
-        if(!hit||!(NIMP.test(x.t)||(x.k||[]).indexOf('officiel')>=0||(x.k||[]).indexOf('ba')>=0))return;var key='nw_'+(x.u||x.t).slice(-120);if(S[key]||n>=4)return;S[key]=now;n++;send('📰 '+hit,x.t,key,C.news,C.ntNews,'newspaper');});
+        if(!hit||!(NIMP.test(x.t)||(x.k||[]).indexOf('officiel')>=0||(x.k||[]).indexOf('ba')>=0))return;var key='nw_'+(x.u||x.t).slice(-120);if(S[key]||n>=4)return;S[key]=now;n++;send('📰 '+hit,x.t,key,C.news,C.ntNews,'newspaper',{k:'actu',t:hit,m:x.t,u:x.u,im:x.i||''});});
       if(J)Object.keys(J.prov||{}).forEach(function(pl){var P=J.prov[pl];if(pl==='netflix'||!P||P.src!=='jw')return;['tv','films'].forEach(function(cat){(P[cat]||[]).forEach(function(x,i){var key=x.mt+'_'+x.id,title=C.keys[key];if(!title)return;var r=x.r||i+1;
         var kk='tp_'+day+'_'+pl+'_'+key+'_'+(r===1?'1':'in');if(S[kk]||(r!==1&&S['tp_'+day+'_'+pl+'_'+key+'_1'])||n>=6)return;S[kk]=now;n++;
-        send(r===1?'👑 '+title+' est n°1':'🏆 '+title+' est dans le top',(r===1?'Numéro 1 aujourd\'hui sur ':'N°'+r+' aujourd\'hui sur ')+(NPN[pl]||pl)+' en France',kk,C.tops,C.ntTops,'trophy');});});});
-      C.sent=S;return Promise.all(out).then(function(){return ca.put('notif-cfg.json',new Response(JSON.stringify(C),{headers:{'content-type':'application/json'}}));});
+        send(r===1?'👑 '+title+' est n°1':'🏆 '+title+' est dans le top',(r===1?'Numéro 1 aujourd\'hui sur ':'N°'+r+' aujourd\'hui sur ')+(NPN[pl]||pl)+' en France',kk,C.tops,C.ntTops,'trophy',{k:'top',t:title,m:'N° '+r+' sur '+(NPN[pl]||pl)+' aujourd’hui en France',mt:x.mt,tid:x.id,im:x.b?'https://image.tmdb.org/t/p/w780'+x.b:''});});});});
+      /* 🎬 les nouvelles bandes-annonces de tes titres : demandées à TMDB, une par une */
+      var B=C.ba&&C.tk?(C.suivis||[]).slice(0,40):[],vues={},i=0;(C.vues||[]).forEach(function(k){vues[k]=1;});
+      function suite(){var q=B[i++];if(!q)return Promise.resolve();return fetch('https://api.themoviedb.org/3/'+q[0]+'/'+q[1]+(q[3]?'/season/'+q[3]:'')+'/videos?api_key='+C.tk+'&include_video_language=fr,en,null').then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}).then(function(j){
+        ((j&&j.results)||[]).filter(function(v){return v.site==='YouTube'&&v.key&&/Trailer|Teaser/.test(v.type||'')&&now-Date.parse(v.published_at||0)<2*864e5&&!vues[v.key];}).map(function(v){vues[v.key]=1;(C.vues=C.vues||[]).push(v.key);return v;}).sort(function(a,b){return (b.iso_639_1==='fr')-(a.iso_639_1==='fr');}).slice(0,1).forEach(function(v){if(n>=8)return;n++;
+          var m=(/teaser/i.test(v.type)?'Teaser':'Bande-annonce')+(q[3]?' saison '+q[3]:'')+(v.iso_639_1==='fr'?' (VF)':'')+' en ligne';send('🎬 '+q[2],m,'sn_ba14_'+v.key,true,true,'movie_camera',{k:'ba',t:q[2],m:m,mt:q[0],tid:+q[1],yt:v.key,p:q[4]||'',im:'https://i.ytimg.com/vi/'+v.key+'/hqdefault.jpg'});});}).then(suite);}
+      return suite().then(function(){C.sent=S;return Promise.all(out);}).then(function(){return ca.match('recu.json').then(function(r){return r?r.json():[];}).catch(function(){return [];}).then(function(A){return recu.length?ca.put('recu.json',new Response(JSON.stringify(recu.concat(A).slice(0,40)),{headers:{'content-type':'application/json'}})):null;});}).then(function(){return ca.put('notif-cfg.json',new Response(JSON.stringify(C),{headers:{'content-type':'application/json'}}));});
     });});});}).catch(function(){});}
 self.addEventListener('periodicsync',function(e){if(e.tag==='cine-notif')e.waitUntil(bgNotify());});

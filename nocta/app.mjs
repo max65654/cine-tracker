@@ -20,6 +20,7 @@ const I = {
   globe: svg('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.900 6H16a15.700 15.700 0 0 0-1.400-3.600A8 8 0 0 1 18.900 8zM12 4c.8 1.200 1.500 2.500 1.900 4h-3.800c.4-1.500 1.100-2.800 1.900-4zM4.300 14a8 8 0 0 1 0-4h3.400a17 17 0 0 0 0 4zm.8 2H8c.3 1.300.8 2.500 1.400 3.600A8 8 0 0 1 5.100 16zM8 8H5.100a8 8 0 0 1 4.300-3.600C8.800 5.500 8.300 6.700 8 8zm4 12c-.8-1.200-1.500-2.500-1.900-4h3.800c-.4 1.500-1.100 2.800-1.900 4zm2.300-6H9.700a15 15 0 0 1 0-4h4.600a15 15 0 0 1 0 4zm.3 5.600c.6-1.100 1.100-2.300 1.400-3.600h2.900a8 8 0 0 1-4.300 3.600zM16.300 14a17 17 0 0 0 0-4h3.400a8 8 0 0 1 0 4z'),
   manette: svg('M7.500 6h9a5.500 5.500 0 0 1 5.400 4.600l.9 5.600a2.700 2.700 0 0 1-4.700 2.200L15.700 16H8.300l-2.400 2.400a2.700 2.700 0 0 1-4.700-2.200l.9-5.600A5.500 5.500 0 0 1 7.500 6zM7 8.500V10H5.500v1.500H7V13h1.500v-1.500H10V10H8.500V8.500zm8.500 3.500a1.200 1.200 0 1 0 0-2.400 1.200 1.200 0 0 0 0 2.400zm2.500 1.800a1.200 1.200 0 1 0 0-2.400 1.200 1.200 0 0 0 0 2.400z'), pile: svg('M12 3l10 5-10 5L2 8zm-7.700 8.200L12 15l7.700-3.800L22 12.300l-10 5-10-5zm0 4L12 19l7.700-3.800L22 16.300l-10 5-10-5z'),
   loupe: svg('M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z'),
+  reglage: svg('M19.140 12.940c.040-.300.060-.610.060-.940 0-.320-.020-.640-.070-.940l2.030-1.580a.490.490 0 0 0 .120-.610l-1.920-3.320a.490.490 0 0 0-.590-.220l-2.390.960c-.500-.380-1.030-.700-1.620-.940l-.360-2.540a.480.480 0 0 0-.480-.410h-3.840a.470.470 0 0 0-.470.410l-.360 2.540c-.590.240-1.130.570-1.620.940l-2.390-.960a.480.480 0 0 0-.590.220L2.740 8.870a.470.470 0 0 0 .120.610l2.030 1.580c-.050.300-.090.630-.090.940s.020.640.070.940l-2.030 1.580a.490.490 0 0 0-.120.610l1.920 3.320c.120.220.370.290.590.220l2.390-.960c.500.380 1.030.700 1.620.940l.360 2.540c.050.240.240.410.480.410h3.840c.240 0 .440-.170.470-.410l.360-2.540c.590-.240 1.130-.560 1.620-.940l2.390.960c.220.080.470 0 .590-.220l1.920-3.320a.470.470 0 0 0-.120-.610l-2.010-1.580zM12 15.600a3.600 3.600 0 1 1 0-7.200 3.600 3.600 0 0 1 0 7.200z'),
   crayon: svg('M3 17.2V21h3.8L17.8 10 14 6.2 3 17.2zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8L19 8.8 20.7 7z'),
   gens: svg('M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0h-1c1.2.8 2 2 2 3.5V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z'),
   tri: svg('M7 10l5 5 5-5z'), son: svg('M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.8-1-3.3-2.5-4v8c1.5-.7 2.5-2.2 2.5-4zM14 3.2v2.1c2.9.9 5 3.5 5 6.7s-2.1 5.8-5 6.7v2.1c4-.9 7-4.5 7-8.8s-3-7.9-7-8.8z'), muet: svg('M16.5 12c0-1.8-1-3.3-2.5-4v2.2l2.5 2.5V12zm2.5 0c0 .9-.2 1.8-.5 2.6l1.5 1.5c.6-1.2 1-2.6 1-4.1 0-4.3-3-7.9-7-8.8v2.1c2.9.9 5 3.5 5 6.7zM4.3 3L3 4.3 7.7 9H3v6h4l5 5v-6.7l4.3 4.3c-.7.5-1.4.9-2.3 1.1v2.1c1.4-.3 2.6-1 3.7-1.8l2 2L21 19.7l-9-9L4.3 3zM12 4L9.9 6.1 12 8.2V4z'), dl: svg('M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM4 18h16v2H4z'), src: svg('M4 5h16v3H4zm0 5.5h16v3H4zM4 16h10v3H4zm13-1l5 3-5 3z')
@@ -169,7 +170,7 @@ export async function monter(hote, B) {
     <nav class="barre verre" id="tabs" aria-label="Menu"><i class="goutte" aria-hidden="true"></i>${BARRE.map(([k, n]) => `<a data-go="${k}" role="button" tabindex="0"${SERRE.some(x => x[0] === k) ? ' class="lrg"' : ''}>${n}</a>`).join('')}<button id="plus" aria-haspopup="true" aria-expanded="false">Plus ${I.tri}</button><button class="sbtn" id="sbtn" aria-label="Rechercher" title="Rechercher un film, une série…">${I.loupe}</button>
       <div class="search" id="search" role="search">${I.loupe}<input id="q" type="search" placeholder="Rechercher un film, une série…" autocomplete="off" aria-label="Rechercher un film ou une série"><button id="qx" aria-label="Fermer la recherche" title="Fermer">${I.close}</button></div></nav>
     <div class="tools"><button class="ic" id="dlb" data-go="hors-ligne" aria-label="Mes téléchargements" title="Mes téléchargements">${I.dl}<span class="bd" id="dlbd" hidden></span></button>
-      <button class="ic" id="bell" aria-label="Nouveautés du jour">${I.bell}<span class="bd" id="bd" hidden></span></button>
+      <button class="ic" id="bell" aria-label="Notifications" title="Notifications">${I.bell}<span class="bd" id="bd" hidden></span></button>
       <button class="me" id="me" aria-label="Menu">${ava(quel())}${I.tri}</button>
       <button class="ic" id="quit" aria-label="Retour à ma collection" title="Retour à ma collection">${I.close}</button></div>
     <div class="menu plus verre" id="nav2" hidden>${SERRE.map(([k, n, i]) => `<a data-go="${k}" role="button" tabindex="0" class="ser">${I[i]}${n}</a>`).join('')}${PLUS.map(([k, n, i]) => `<a data-go="${k}" role="button" tabindex="0">${I[i]}${n}</a>`).join('')}</div><div class="menu bell" id="bellmenu" hidden></div><div class="menu" id="memenu" hidden></div></header>
@@ -221,6 +222,7 @@ export async function monter(hote, B) {
   if (!LS.get('vfNet', 0)) { Object.keys(VF).forEach(k => { if (VF[k][0] === 1 && /^movie/.test(k)) VF[k][1] = 0; }); LS.set('vf', VF); LS.set('vfNet', 1); }   /* des bandes-annonces avaient compté comme « version française » : tout est redemandé une fois */
   function vfNote(t, r) {
     if (!r || !(r.n + r.x + (r.b || 0))) return -1; const v = r.cam || !(r.n + r.x) ? 2 : r.vf || t.vo === 'fr' ? 1 : 0, a = VF[t.id]; VF[t.id] = [v, Date.now(), v === 1 && a ? a[2] || (a[0] !== 1 ? Date.now() : 0) : 0, r.st ? 1 : 0];
+    if (v === 1 && a && a[0] !== 1 && t.vo !== 'fr') B.notif({ id: 'vf_' + t.id, k: 'vf', t: t.n, m: (t.mt === 'tv' ? 'La série' : 'Le film') + ' est disponible en version française', mt: t.mt, tid: t.tid, im: t.dos ? IMG + 'w780' + t.dos : '', p: t.aff ? IMG + 'w342' + t.aff : '' }, { bas: !B.suivi(t.id) });
     const k = Object.keys(VF); if (k.length > 500) k.sort((x, y) => VF[x][1] - VF[y][1]).slice(0, 100).forEach(x => delete VF[x]); LS.set('vf', VF); return v;
   }
   const vfDe = t => vfC(t) >= 0 || !B.compte() ? Promise.resolve(vfC(t)) : Promise.resolve(B.sources(carteDe(t))).then(r => vfNote(t, r)).catch(() => -1);
@@ -345,8 +347,8 @@ export async function monter(hote, B) {
     const p = $('#mkn'); if (p) p.textContent = mkV.length + (mkV.length > 1 ? ' vidéos : ' : ' vidéo : ') + C.map(c => c[1].toLowerCase()).join(', ');
   }
   /* une vidéo en grand, avec la suivante de la liste */
-  function joueV(k) {
-    const y = $('.yt'); if (y) y.remove(); const i = mkV.findIndex(v => v.k === k), v = mkV[i] || { n: '', fr: 1 }, L = mkF ? mkV.filter(x => x.c === mkF) : mkV, s = L[L.indexOf(v) + 1], o = k.slice(0, 2), id = k.slice(3), f = document.createElement('div'); f.className = 'yt';
+  function joueV(k, v0) {
+    const y = $('.yt'); if (y) y.remove(); const i = mkV.findIndex(v => v.k === k), v = mkV[i] || v0 || { n: '', fr: 1 }, L = mkF ? mkV.filter(x => x.c === mkF) : mkV, s = L[L.indexOf(v) + 1], o = k.slice(0, 2), id = k.slice(3), f = document.createElement('div'); f.className = 'yt';
     f.innerHTML = `<button class="x" aria-label="Fermer">${I.close}</button>` + (o === 'bo' ? `<video controls autoplay playsinline src="${esc(id)}"></video>` : `<iframe allow="autoplay; fullscreen; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="${esc(v.n)}" src="${o === 'dm' ? 'https://geo.dailymotion.com/player.html?video=' + encodeURIComponent(id) : 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&hl=fr&rel=0' + (v.fr ? '' : '&cc_load_policy=1&cc_lang_pref=fr')}"></iframe>`) + `<div class="ytn"><b>${esc(v.n)}</b>${s ? `<button class="btn w sq" data-lect="${esc(s.k)}">Suivante ${I.right}</button>` : ''}</div>`;
     f.onclick = e => { if (e.target === f || e.target.closest('.x')) f.remove(); }; S.appendChild(f);
   }
@@ -1096,8 +1098,22 @@ export async function monter(hote, B) {
   const menu = (m, f) => { const e = $(m), o = e.hidden; fermeMenus(); if (o) { f(e); e.hidden = false; } };
   $('#plus').onclick = () => menu('#nav2', e => { const b = $('#plus').getBoundingClientRect(), n = $('#nav').getBoundingClientRect(), l = 250; e.style.left = Math.max(8, Math.min(n.width - l - 8, b.left - n.left + b.width / 2 - l / 2)) + 'px'; $('#plus').setAttribute('aria-expanded', true); });
   const neufs = () => lesTops().then(j => ((j.fr || {}).items || []).filter(x => x.d <= jour()).slice(0, 8));
-  $('#bell').onclick = () => menu('#bellmenu', async e => { e.innerHTML = '<p style="padding:16px">…</p>'; const L = await neufs(); LS.set('vu', jour()); $('#bd').hidden = true; e.innerHTML = L.map(x => { const t = titre(x); return t ? `<button class="nt" data-info="${t.id}">${im(visu(t, 'w300'))}<div><b>${esc(x.w || 'Nouveau')}</b>${esc(t.n)}<br><small>Sorti le ${esc(dateFr(x.d))}</small></div></button>` : ''; }).join('') || '<p style="padding:16px">Rien de neuf aujourd’hui.</p>'; });
-  neufs().then(L => { const n = L.filter(x => x.d === jour()).length; if (n && LS.get('vu', '') !== jour()) { $('#bd').textContent = n; $('#bd').hidden = false; } });
+  /* 🔔 la cloche (demandé le 23/12/2026) : tout ce qui arrive sur tes titres, et la vraie notification de l'appareil à activer d'un clic */
+  const NTC = { ba: '#ff6b84', sortie: '#ffb04a', ep: '#5ec8ff', vf: '#9db8ff', saison: '#6fe3a1', date: '#ffd166', annul: '#ff8a8a', actu: '#c9b6ff', top: '#ffd23f', pote: '#ff9ad5', info: '#cfd6da' };
+  const depuisQ = at => { const m = Math.round((Date.now() - at) / 6e4), h = Math.round(m / 60), j = Math.round(h / 24); return m < 2 ? 'À l’instant' : m < 60 ? `Il y a ${m} min` : h < 24 ? `Il y a ${h} h` : j < 2 ? 'Hier' : `Il y a ${j} jours`; };
+  const majCl = () => { const N = B.notifs(), n = N ? N.neuves() : 0, b = $('#bd'); b.hidden = !n; b.textContent = n > 9 ? '9+' : n; };
+  let ntR = 0;
+  async function dessCl(e) {
+    const N = B.notifs(), L = N ? N.liste().slice(0, 40) : [], et = N ? N.etat() : '';
+    e.innerHTML = (N ? `<div class="nth"><b>Notifications</b><button data-ntr aria-pressed="${!!ntR}" aria-label="Choisir mes notifications" title="Choisir mes notifications">${I.reglage}</button></div>` : '')
+      + (N && ntR ? `<div class="ntc">${N.regles().map(r => `<button data-ntk="${r.k}" aria-pressed="${r.on}"><span>${r.n}</span><i></i></button>`).join('')}</div>` : '')
+      + (et === 'non' ? `<button class="nta" data-nton>${I.bell}<span><b>Recevoir de vraies notifs</b><small>Sur cet appareil, même quand Streamly est derrière</small></span></button>` : et === 'bloque' ? '<p class="ntp">Les notifs sont bloquées pour ce site. Clique sur le cadenas à côté de l’adresse pour les autoriser.</p>' : '')
+      + L.map(x => { const g = N.genre(x.k), p = N.phrase(x); return `<button class="nt${x.v ? '' : ' nv'}" data-nt="${esc(x.id)}"><div class="nti">${im(x.im ? x.im.replace('/w780/', '/w300/') : x.yt ? 'https://i.ytimg.com/vi/' + x.yt + '/mqdefault.jpg' : x.p)}${x.yt ? `<u>${I.play}</u>` : ''}</div><div><small style="color:${NTC[x.k] || NTC.info}">${g[0]} ${esc(g[1])}</small><b>${esc(x.t)}</b>${p !== g[1] ? `<span>${esc(p)}</span>` : ''}<small>${depuisQ(x.at)}</small></div></button>`; }).join('') + '<div class="ntd">Sorties du moment</div><p class="ntp">…</p>';
+    L.filter(x => !x.im && x.mt && x.tid).slice(0, 14).forEach(async x => { const t = (await idsL([x.mt + '_' + x.tid]))[0], b = t && t.dos && $(`[data-nt="${CSS.escape(x.id)}"] .nti`, e); if (b) { const u = $('u', b); b.innerHTML = im(IMG + 'w300' + t.dos) + (u ? u.outerHTML : ''); } });
+    const F = await neufs(), h = F.map(x => { const t = titre(x); return t ? `<button class="nt" data-info="${t.id}"><div class="nti">${im(visu(t, 'w300'))}</div><div><small>${esc(x.w || 'Nouveau')}</small><b>${esc(t.n)}</b><small>Sorti le ${esc(dateFr(x.d))}</small></div></button>` : ''; }).join(''), z = $('.ntd', e); if (z) { while (z.nextSibling) z.nextSibling.remove(); if (h) z.insertAdjacentHTML('afterend', h); else z.remove(); }
+  }
+  $('#bell').onclick = () => menu('#bellmenu', e => { ntR = 0; e.scrollTop = 0; dessCl(e); const N = B.notifs(); if (N) setTimeout(() => N.vues(), 900); });
+  if (B.notifs()) B.notifs().ecoute(majCl); majCl();
   $('#me').onclick = () => menu('#memenu', e => { const P = B.profs(); e.innerHTML = P.filter(p => !p.on).map(p => `<button class="it" data-prof="${p.id}">${ava(p)} ${esc(p.n)}</button>`).join('') + `<button class="it" data-gerer>${I.crayon} Gérer les profils</button><hr>` + `<button class="it" data-go="hors-ligne">${I.dl} Mes téléchargements</button><button class="it" data-go="ma-liste">${I.check} Ma liste</button><button class="it" data-avis="link">🟣 ${esc(B.compte() || 'Relier mon compte Stremio')}</button><hr><button class="it" data-quit>${I.close} Retour à ma collection</button>`; });
   $('#quit').onclick = () => B.quitter();
   /* ---------- recherche ---------- */
@@ -1215,6 +1231,10 @@ export async function monter(hote, B) {
     if ((x = c('[data-yt]'))) { const f = document.createElement('div'); f.className = 'yt'; f.innerHTML = `<button class="x" aria-label="Fermer">${I.close}</button><iframe allow="autoplay; fullscreen" allowfullscreen src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(x.dataset.yt)}?autoplay=1&hl=fr"></iframe>`; f.onclick = () => f.remove(); S.appendChild(f); return; }
     if ((x = c('#simmore'))) { x.classList.toggle('open', $('#sim').classList.toggle('open')); return; }
     if ((x = c('[data-tout]'))) { tout = { nom: x.dataset.nom, source: R.get(x.dataset.tout).source }; return va('tout'); }
+    if ((x = c('[data-nt]'))) { fermeMenus(); return B.notifs().ouvre(x.dataset.nt); }
+    if (c('[data-nton]')) return B.notifs().active().then(() => dessCl($('#bellmenu')));
+    if (c('[data-ntr]')) { ntR ^= 1; return dessCl($('#bellmenu')); }
+    if ((x = c('[data-ntk]'))) { const on = x.getAttribute('aria-pressed') !== 'true'; x.setAttribute('aria-pressed', on); return B.notifs().regle(x.dataset.ntk, on); }
     if ((x = c('[data-tpf]'))) { $$('[data-tpf]').forEach(b => { b.classList.toggle('on', b === x); b.setAttribute('aria-pressed', b === x); }); const v = $('#tpv'); v.innerHTML = vueTop(x.dataset.tpf); anime(v); return; }
     if ((x = c('[data-plat]'))) return va('plat:' + x.dataset.plat);
     if ((x = c('[data-dot]'))) return diapo(+x.dataset.dot);
@@ -1235,6 +1255,7 @@ export async function monter(hote, B) {
   /* de temps en temps (2 fois par jour) : la VF des films récents est-elle arrivée dans tes add-ons ? un par un, jamais pendant un film */
   async function surveille() {
     if (!B.compte() || navigator.onLine === false || Date.now() - LS.get('vfAt', 0) < 12 * 36e5) return; LS.set('vfAt', Date.now()); await sorties();
+    for (const t of await idsL(B.guette())) { if (vfC(t) === 1 || auCine(t)) continue; while (!B.visible() || document.hidden) await attends(5000); await vfDe(t); await attends(1500); }
     for (const r of [...[...NUM.values()].slice(0, 14), ...[...CINE.values()].slice(0, 10)]) { const t = titre({ ...r, release_date: '' }, 'movie'); if (!t || vfC(t) === 1) continue; while (!B.visible() || document.hidden) await attends(5000); if (await vfDe(t) === 0) $$(`.rail .card[data-id="${t.id}"]`).forEach(k => { if (!k.closest('[data-row="list"]')) k.remove(); }); await attends(1500); }
   }
   setTimeout(() => surveille().catch(() => { }), 20000);
@@ -1260,6 +1281,7 @@ export async function monter(hote, B) {
     },
     jeux() { if (ou === 'jeux') { qGarde = 1; montre({ garde: 1 }); } },
     retour() { const y = $('.yt'); if (y) { y.remove(); return true; } if (!qz.hidden) { fermeQ(); return true; } if (fermeDd()) return true; if (!chx.hidden) { fermeChoix(); return true; } if (!gate.hidden) { if (gR) { gR(); return true; } if (!B.choisi()) return false; gate.hidden = true; return true; } if (!modal.hidden) { ferme(); return true; } if (ou !== 'accueil') { revient(); return true; } return false; },
+    cloche() { gate.hidden = true; if ($('#bellmenu').hidden) $('#bell').click(); }, video(k, n) { joueV('yt:' + k, { n, fr: 1 }); },
     toast, va, choix, racine: S
   };
   function anime2(s) { $$('.rail', s).forEach(x => { const t = $('.track', x); t.addEventListener('scroll', () => flèches(x), { passive: true }); flèches(x); $('.nv.l', x).onclick = () => t.scrollBy({ left: -t.clientWidth * .9, behavior: 'smooth' }); $('.nv.r', x).onclick = () => t.scrollBy({ left: t.clientWidth * .9, behavior: 'smooth' }); }); }
