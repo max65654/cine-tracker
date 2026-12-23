@@ -400,7 +400,7 @@ export async function monter(hote, B) {
   /* 🏆 tes tops, présentés comme le Top 10 */
   const carteEp = (x, i) => carteT(x, i).replace('class="card top"', 'class="card top tep"').replace(/ data-id="[^"]*"/, ` data-id="${x.ep.k}"`).replace(/<div class="pw">[\s\S]*$/, `<div class="pw">${im(x.ep.im || visu(x))}<span class="lb">${esc(x.n)}<small>S${x.ep.s} ép. ${x.ep.e}${x.ep.n ? ' · ' + esc(x.ep.n) : ''}</small></span></div></div>`);
   const mesTops = () => { const t = B.tops(); if (!t) return ''; return rangee('Ton top 10 des films', fixe(() => idsL(t.film)), { t: 'T', min: 1, k: 'topf' }) + rangee('Ton top 10 des séries', fixe(() => idsL(t.serie)), { t: 'T', min: 1, k: 'tops' }) + rangee('Tes meilleurs épisodes', fixe(() => idsL([...new Set(t.ep.map(x => x.k))]).then(L => t.ep.map(x => { const y = L.find(l => l.id === x.k); if (!y) return null; const c = Object.create(y); c.ep = x; c.id = x.k + '#' + x.s + '.' + x.e; return c; }).filter(Boolean))), { t: 'T', min: 1, k: 'tope', f: carteEp }); };
-  const btnNote = t => { const n = notes[t.id] || 0; return `<span class="rate n${n}"><button class="circ${n ? ' on' : ''}" data-rate="${t.id}" aria-label="Évaluer">${icN(n)}</button><span class="rp" hidden>${[[1, 'Pas pour moi'], [2, 'J’aime'], [3, 'J’adore !']].map(([v, l]) => `<button data-rv="${t.id}|${v}" data-l="${l}" aria-label="${l}" class="v${v}${n === v ? ' on' : ''}">${icN(v)}</button>`).join('')}</span></span>`; };
+  const btnNote = t => { const n = notes[t.id] || 0; return `<span class="rate n${n}"><button class="circ${n ? ' on' : ''}" data-rate="${t.id}" aria-label="${n ? 'Enlever ma note' : 'Évaluer'}">${icN(n)}</button><span class="rp" hidden>${[[1, 'Pas pour moi'], [2, 'J’aime'], [3, 'J’adore !']].map(([v, l]) => `<button data-rv="${t.id}|${v}" data-l="${n === v ? 'Enlever' : l}" aria-label="${n === v ? 'Enlever ma note' : l}" class="v${v}${n === v ? ' on' : ''}">${icN(v)}</button>`).join('')}</span></span>`; };
   /* l'état d'un téléchargement (film ou épisode), le même partout */
   const pcG = g => g.total ? Math.min(100, Math.floor(g.got / g.total * 100)) : 0;
   const gDe = (t, s, e, L = B.gardes()) => L.find(g => +g.card.tmdb === +t.tid && (g.card.type === 'series') === (t.mt === 'tv') && (!s || String(g.card.vid).endsWith(`:${s}:${e}`)));
@@ -992,10 +992,16 @@ export async function monter(hote, B) {
     const moi_ = hT = setTimeout(async () => { const k = cartes[c.dataset.c], t = k ? await titreK(k) : T.get(c.dataset.id); if (!t || hT !== moi_) return; prepare(t); hT = setTimeout(() => montreHover(c, t, k), 350); }, 150);
   });
   hov.addEventListener('mouseleave', cacheHover);
-  hote.addEventListener('scroll', () => { if (hC) cacheHover(); $('#nav').classList.toggle('solid', hote.scrollTop > 10); }, { passive: true });
+  /* 23/12/2026 : la barre s'en va quand on descend, revient dès qu'on remonte un peu, repart si on redescend ou si on ne bouge plus (pas à la télé : la télécommande passe par elle) */
+  const navB = $('#nav'); let navY = 0, navC = 0, navT = 0, navR = 0;
+  const navPris = () => navB.matches(':hover') && fin.matches || !!navB.querySelector(':focus-visible,input:focus') || ['#nav2', '#bellmenu', '#memenu'].some(m => !$(m).hidden);
+  const navVa = v => { clearTimeout(navT); navB.classList.toggle('bulle', hote.dataset.tele === undefined && hote.scrollTop >= 60); if (v || hote.dataset.tele !== undefined || hote.scrollTop < 60 || navPris()) { navB.classList.remove('partie'); if (hote.scrollTop >= 60) navT = setTimeout(navVa, 2400, 0); } else navB.classList.add('partie'); };
+  const navSuit = () => { navR = 0; const y = hote.scrollTop, d = y - navY; navY = y; navB.classList.toggle('solid', y > 10); if (y < 60) { navC = 0; navB.classList.remove('bulle'); if (navB.classList.contains('partie')) navVa(1); clearTimeout(navT); return; } if (!d) return; if (navC > 0 !== d > 0) navC = 0; navC += d; if (navC < -12) navVa(1); else if (navC > 6 && !navB.classList.contains('partie')) navVa(0); };
+  hote.addEventListener('scroll', () => { if (hC) cacheHover(); if (!navR) navR = requestAnimationFrame(navSuit); }, { passive: true });
+  S.addEventListener('pointermove', e => { if (e.clientY < 10 && e.pointerType === 'mouse' && navB.classList.contains('partie')) navVa(1); }, { passive: true }); navB.addEventListener('focusin', () => navVa(1));
 
   /* les pouces s'ouvrent au survol, comme sur Netflix */
-  S.addEventListener('mouseover', e => { if (!fin.matches) return; const r = e.target.closest('.rate'); $$('.rp:not([hidden])').forEach(p => { if (!r || !r.contains(p)) p.hidden = true; }); if (r) $('.rp', r).hidden = false; });
+  S.addEventListener('mouseover', e => { if (!fin.matches) return; const r = e.target.closest('.rate'); $$('.rp:not([hidden])').forEach(p => { if (!r || !r.contains(p)) p.hidden = true; }); if (r) { $('.rp', r).hidden = false; [1, 2, 3].forEach(prepG); } });
 
   /* ---------- 23/12/2026 : des fiches complètes ---------- */
   const O3 = n => new URL('3d/' + n + '.webp', new URL('.', import.meta.url)).href;   /* fabriqués avec Blender (blender/fabrique.py) */
@@ -1100,6 +1106,14 @@ export async function monter(hote, B) {
   function jaillit(b, n, coul = '#fff', oui = 1) {
     if (!b || !oui || calme()) return; const r = b.getBoundingClientRect(); prep3(n); Promise.race([tient[n], attends(700)]).then(() => { const d = document.createElement('div'); d.className = 'jai'; d.style.cssText = `left:${Math.round(Math.max(70, Math.min(innerWidth - 70, r.left + r.width / 2)))}px;top:${Math.round(Math.max(140, r.top))}px;--c:${coul}`;
       d.innerHTML = `<b style="background-image:url(${O3(n + '-anim')})"></b>` + Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 6.28 + Math.random() * .4, l = 52 + Math.random() * 34; return `<i style="--x:${Math.round(Math.cos(a) * l)}px;--y:${Math.round(Math.sin(a) * l)}px;animation-delay:${180 + (i % 3) * 40}ms"></i>`; }).join(''); S.append(d); setTimeout(() => d.remove(), 1600); });
+  }
+  /* 23/12/2026 : ta note en grand : le pouce saute au milieu de l'écran, claque, et repart se ranger dans son bouton. Note enlevée : il tombe */
+  const gros = {}, prepG = v => gros[v] ||= (() => { const i = new Image(); i.src = O3('pouce' + v + '-gros'); return i.decode().catch(() => { }).then(() => i); })();
+  function grandPouce(b, v, oui) {
+    if (calme()) return; $$('.gpo').forEach(x => x.remove()); const r = b && b.getBoundingClientRect(), c = v === 1 ? '#ff3b46' : v === 3 ? '#ffd23f' : '#46d369', u = O3('pouce' + v + '-gros');
+    Promise.race([prepG(v), attends(600)]).then(() => { const d = document.createElement('div'), cx = innerWidth / 2, cy = innerHeight / 2; d.className = 'gpo' + (oui ? ' v' + v : ' non'); d.style.cssText = `--c:${c};--dx:${Math.round(r && r.width ? r.left + r.width / 2 - cx : 0)}px;--dy:${Math.round(r && r.width ? r.top + r.height / 2 - cy : innerHeight * .4)}px`;
+      d.innerHTML = (oui ? '<s></s><s></s>' + Array.from({ length: 22 }, (_, i) => { const a = i / 22 * 6.283 + Math.random() * .3, l = 190 + Math.random() * 170; return `<i style="--x:${Math.round(Math.cos(a) * l)}px;--y:${Math.round(Math.sin(a) * l)}px;--r:${Math.round(Math.random() * 540)}deg;--k:${(.6 + Math.random()).toFixed(2)}"></i>`; }).join('') : '') + `<img src="${u}" alt="" width="620" height="620">`;
+      S.append(d); setTimeout(() => d.remove(), oui ? 1750 : 900); });
   }
   /* les images suivent la souris, comme les affiches de la Collection : une seule à la fois, que du déplacement */
   let inc = null, incR = null, incF = 0; const PENCHE = '.gj .im,.sc .im,.eps li[data-ep] .th,.trl .im,.ut,.tile,.act .pho,.dis .tet'; const droit = () => { if (inc) { inc.style.transform = ''; inc = incR = null; } };
@@ -1321,7 +1335,8 @@ export async function monter(hote, B) {
     if ((x = c('[data-cpote]'))) { cQ.a = x.dataset.cpote; return majCons(); } if ((x = c('[data-cphr]'))) { const z = $('textarea', chx); z.value = x.textContent; z.focus({ preventScroll: true }); return; } if (c('[data-cenv]')) return envoieCons();
     if ((x = c('[data-pris]'))) { const o = cO, i = +x.dataset.pris; fermeChoix(); return o && o.prend(i); }
     if (e.target === modal || c('[data-ferme]')) return ferme();
-    if ((x = c('[data-rv]'))) { const [id, v] = x.dataset.rv.split('|'); notes[id] = notes[id] === +v ? 0 : +v; LS.set(cleN(), notes); const t = T.get(id); jaillit(x.closest('.rate'), 'pouce' + v, v === '1' ? '#ff3b46' : v === '3' ? '#ffd23f' : '#46d369', notes[id]); $$(`[data-rate="${id}"]`).forEach(b => { b.closest('.rate').outerHTML = btnNote(t); }); if (notes[id] === 1) { $$(`.card[data-id="${id}"]`).forEach(k => k.remove()); cacheHover(); } return toast(notes[id] === 1 ? 'Compris, je ne te le montre plus' : notes[id] ? 'C’est noté' : 'Avis retiré'); }
+    if ((x = c('[data-rv]'))) { const [id, v] = x.dataset.rv.split('|'); notes[id] = notes[id] === +v ? 0 : +v; LS.set(cleN(), notes); const t = T.get(id); grandPouce(x.closest('.rate'), +v, notes[id]); $$(`[data-rate="${id}"]`).forEach(b => { b.closest('.rate').outerHTML = btnNote(t); }); if (notes[id] === 1) { $$(`.card[data-id="${id}"]`).forEach(k => k.remove()); cacheHover(); } return toast(notes[id] === 1 ? 'Compris, je ne te le montre plus' : notes[id] ? 'C’est noté' : 'Avis retiré'); }
+    if ((x = c('[data-rate]')) && notes[x.dataset.rate]) { const id = x.dataset.rate, v = notes[id], t = T.get(id); notes[id] = 0; LS.set(cleN(), notes); grandPouce(x, v, 0); $$(`[data-rate="${id}"]`).forEach(b => { b.closest('.rate').outerHTML = btnNote(t); }); return toast('Note enlevée'); }
     if ((x = c('[data-rate]'))) { const p = x.parentElement.querySelector('.rp'), o = p.hidden; $$('.rp').forEach(r => { r.hidden = true; }); p.hidden = !o; return; }
     if ((x = c('[data-liste]'))) { const t = T.get(x.dataset.liste); toast(B.basculeListe(t, t.g)); jaillit(x, 'coche', '#46d369', aListe(t)); $$(`[data-liste="${t.id}"]`).forEach(b => { b.outerHTML = btnListe(t); }); return; }
     if ((x = c('[data-prof]'))) return prends(x.dataset.prof);
