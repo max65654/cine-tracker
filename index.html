@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="71e2f0683ef9">
+<meta charset="UTF-8"><meta name="ct-version" content="ed0535bbd595">
 <script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -33355,7 +33355,7 @@ function nf22Videos(c){return str16Videos(c.tt).catch(function(){return null;}).
    · ça charge chez l'un : l'autre attend. Petit écart : la vitesse change de 5 % quelques secondes, sans coupure
    · jamais d'adresse de source dans la fiche, seulement une empreinte et la taille de la version, pour prendre la même
    · hors séance : aucune minuterie, juste l'écoute des invitations */
-var NF22_DUO=0;function nf22DOui(){try{return !!NF22_DUO||localStorage.getItem('nf22Duo')==='1';}catch(_){return !!NF22_DUO;}}
+var NF22_DUO=1;function nf22DOui(){try{return !!NF22_DUO||localStorage.getItem('nf22Duo')==='1';}catch(_){return !!NF22_DUO;}}
 function nf22DN(){return Date.now()+(NF22.dh?NF22.dh.d:0);}
 /* n = nombre de mesures au plus (1 suffit pour savoir si une invitation est fraîche ; 3 pour se caler à la même image) */
 function nf22DCale(n){var N=window.CineNfx,b=NF22.dh&&Date.now()-NF22.dhA<6e5&&Date.now()>=NF22.dhA?NF22.dh:null,i=0;n=n||3;if(!N||!N.heure||(b&&(n===1||b.p<80)))return Promise.resolve();if(NF22.dhp)return NF22.dhp.then(function(){return nf22DCale(n);});
@@ -33398,7 +33398,7 @@ function nf22DInv(r){var b=document.getElementById('nf22-inv'),me=NF22.dm,n,se,o
   ou.appendChild(b);if(window.CineNotifs)CineNotifs.appel('cine_'+r.n,(n||'Ton pote')+' t’attend','« '+(r.f.name||'Un film')+' » à deux, chacun chez soi');}
 /* rejoindre : l'écran du lecteur s'ouvre, l'autre donne sa seconde exacte, puis le film se lance là */
 function nf22DRejoint(r){var me=NF22.dm,s=r.a===me?'a':'b',D,c;if(!nf22Check()||nf22Block(r.f.name))return;if(NF22.d2)nf22DFin();if(!str16On()&&!nf22DlBy(r.f.vid,1)){nf22Relier();return;}
-  D=nf22DNeuf(r.id,r.n,s,s==='a'?r.b:r.a,(s==='a'?r.bn:r.an)||'Ton pote');D.on=1;D.vid=r.f.vid;D.v=r.v;D.j=r.n+'|'+Math.random().toString(36).slice(2,8);nf22DMieux(r,function(p,g){D.rg=g;D.K=p.k;D.p0=p;});D.r0=r;nf22DTete();
+  D=nf22DNeuf(r.id,r.n,s,s==='a'?r.b:r.a,(s==='a'?r.bn:r.an)||'Ton pote');D.on=1;D.vid=r.f.vid;D.v=r.v;D.jv=r.j||'';D.j=r.n+'|'+Math.random().toString(36).slice(2,8);nf22DMieux(r,function(p,g){D.rg=g;D.K=p.k;D.p0=p;});D.r0=r;nf22DTete();
   c=nf22DCarte(r.f);nf22Begin(c);nf22Say('🍿 Je te connecte à '+D.l+'…');nf22DCale().then(function(){if(NF22.d2!==D)return;var o={j:D.j},t=nf22DN(),p=D.p0||{at:0,x:0,u:t};D.lv=t;o['l'+s]=t;o['r'+s]='';nf22DMaj(o);D.ot=setTimeout(function(){nf22DOuvre(p.at+(p.x&&p.u?Math.max(0,(nf22DN()-p.u)/1000):0));},3500);});}
 function nf22DOuvre(at){var D=NF22.d2,r=D&&D.r0,c;if(!r)return;D.r0=null;clearTimeout(D.ot);if(!nf22Is()){nf22DFin();return;}c=nf22DCarte(r.f);c.zero=1;c.start=Math.max(0,at);nf22Go(c);if(!nf22Is())nf22DFin();}
 
@@ -33419,7 +33419,7 @@ function nf22DPart(){var D=NF22.d2,p=D&&D.p,v=NF22.v,w,q;if(!p||!p.u||!NF22.ok)r
 /* ce que la fiche raconte pendant la séance */
 function nf22DSuit(x){var D=NF22.d2,z=NF22.list[NF22.idx],da,db;D.x=x;
   if(x['x'+D.o]===D.n){nf22DSeul(D.on?'🍿 '+D.l+' a quitté : ton film continue':'🍿 '+D.l+' ne peut pas maintenant : ton film continue');return;}
-  if(x.j&&x.j!==D.j){D.j=x.j;D.on=1;D.x=x;nf22DTete();nf22Hint('🍿 '+D.l+' est là ! Petite pause, et vous repartez ensemble');nf22DCmd(1,nf22At(),'a',{v:nf22DSig(z)});return;}
+  if(x.j&&x.j!==D.j&&x.j!==D.jv){D.j=x.j;D.on=1;D.x=x;nf22DTete();nf22Hint('🍿 '+D.l+' est là ! Petite pause, et vous repartez ensemble');nf22DCmd(1,nf22At(),'a',{v:nf22DSig(z)});return;}
   if(!D.on)return;
   nf22DMieux(x,function(p,g){var se,c;if(g<=D.rg)return;
     if(D.r0){nf22DFait(p,g);nf22DOuvre(p.at);return;}
