@@ -4,7 +4,7 @@ set -uo pipefail
 APK="$1"; D="$2"; mkdir -p "$D"; N=app.streamly.tele
 photo() { adb exec-out screencap -p > "$D/$1.png"; echo "photo $1 : $(stat -c %s "$D/$1.png") octets"; }
 devant() { adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | tr -d '\r'; }
-adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
+timeout 150 adb wait-for-device || { echo "le téléviseur ne démarre pas"; exit 1; }; for i in $(seq 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
 adb shell getprop ro.build.version.release; adb shell wm size; adb shell wm density; adb shell dumpsys package com.google.android.webview com.android.webview | grep -m2 versionName
 adb install -r "$APK"; echo "rangée des applis télé : $(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER $N | tail -1)"
 adb logcat -c; adb shell am start -W -n $N/.Ecran | grep -E 'Status|TotalTime'; sleep 4; photo 1-depart; sleep 45; photo 2-ouverte; echo "devant : $(devant)"
