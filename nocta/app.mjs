@@ -969,10 +969,11 @@ export async function monter(hote, B) {
   const lien = (k, n) => `<button class="ln" data-va="${esc(k)}">${esc(n)}</button>`;
   const dVF = t => { const v = t.bientot ? -1 : vfC(t); return v === 1 ? `<span class="vf">${t.vo === 'fr' ? 'Français' : 'VF'}</span>` : v === 0 ? (VF[t.id] || [])[3] ? '<span class="vf st" title="Pas de version française, mais des sous-titres français">Sous-titré (pas de VF)</span>' : '<span class="vf non">Pas de version française</span>' : v === 2 || auCine(t) ? '<span class="vf non">Encore au cinéma</span>' : ''; };
   /* ---------- aperçu au survol ---------- */
-  let hT = 0, hC = null;
+  let hT = 0, hC = null, sX = null, sY = 0;
   function montreHover(c, t, k) {
     if (!t || !c.isConnected || !modal.hidden || !B.visible()) return;
-    const r = c.getBoundingClientRect(), w = Math.max(310, Math.min(r.width * 1.5, 420)), L = hote.clientWidth, x = Math.max(8, Math.min(L - w - 10, r.left + r.width / 2 - w / 2)), hi = w * 9 / 16, y = Math.max(72, Math.min(innerHeight - hi - (k ? 235 : 205), r.top + r.height / 2 - hi / 2));
+    const r = c.getBoundingClientRect(); if (sX != null && (sX < r.left || sX > r.right || sY < r.top || sY > r.bottom)) return;   /* la page a bougé pendant l'attente : la souris n'est plus dessus */
+    const w = Math.max(310, Math.min(r.width * 1.5, 420)), L = hote.clientWidth, x = Math.max(8, Math.min(L - w - 10, r.left + r.width / 2 - w / 2)), hi = w * 9 / 16, y = Math.max(72, Math.min(innerHeight - hi - (k ? 235 : 205), r.top + r.height / 2 - hi / 2));
     const vuF = !k && !t.bientot && !!B.fini && B.fini(t), mot = k ? 'Reprendre' : vuF ? 'Revoir' : 'Lecture', n = c.dataset.c, rep = k && !k.fiche, lire = rep ? `data-rep="${n}"` : `data-play="${t.id}"`;
     const corps = () => `<div class="im" ${rep ? lire : `data-info="${t.id}"`}>${im(t.dos || !k ? visu(t) : k.dos || k.poster)}<span class="lb">${esc(t.n)}</span>${k && k.pc || vuF ? `<span class="pg"><i style="width:${vuF ? 100 : k.pc}%"></i></span>` : ''}</div><div class="bx">${k && k.sub || vuF ? `<div class="rst">${vuF ? '✓ Vu en entier' : esc(k.sub)}</div>` : ''}<div class="btns"><button class="circ pl" ${lire} title="${mot}" aria-label="${mot}">${I.play}</button>${k ? croix(k, n, 'circ') : btnListe(t)}${btnNote(t)}${t.bientot || t.mt === 'tv' ? '' : btnDl(t, 'circ')}<button class="circ dn" data-info="${t.id}" title="${t.mt === 'tv' ? 'Épisodes et infos' : 'Plus d’infos'}" aria-label="Plus d’infos">${I.chev}</button></div><div class="meta">${dVF(t)}${t.age ? `<span class="age">${esc(t.age)}</span>` : ''}<span>${typeL(t)}</span><span>${esc(t.y || '')}</span><span>${esc(longueur(t))}</span>${t.q ? `<span class="hd">${esc(t.q)}</span>` : ''}</div><div class="tags">${t.gi.filter(g => NG[g]).slice(0, 3).map(g => `<span>${lien('genre:' + g, NG[g])}</span>`).join('')}</div></div>`;
     hov.style.cssText = `left:${x}px;top:${y}px;width:${w}px;transform-origin:${r.left + r.width / 2 - x}px ${hi / 2}px`; hov.innerHTML = corps(); hC = c; requestAnimationFrame(() => hov.classList.add('on'));
@@ -991,13 +992,15 @@ export async function monter(hote, B) {
     if (!c) { stopH(); if (hC) cacheHover(); return; } if (c === hC) return; stopH(); if (hC) cacheHover(); if (e.target.closest('[data-ote],[data-cinf]')) return;   /* sur la croix ou le « i » : rien ne vient se mettre devant */
     const moi_ = hT = setTimeout(async () => { const k = cartes[c.dataset.c], t = k ? await titreK(k) : T.get(c.dataset.id); if (!t || hT !== moi_) return; prepare(t); hT = setTimeout(() => montreHover(c, t, k), 350); }, 150);
   });
-  hov.addEventListener('mouseleave', cacheHover);
+  hov.addEventListener('mouseleave', cacheHover); hote.addEventListener('mouseleave', cacheHover);
+  /* l'aperçu ne survit jamais à la souris : dès qu'elle n'est plus dessus (ni sur l'affiche), il se referme */
+  hote.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; sX = e.clientX; sY = e.clientY; if (hC && !e.composedPath().some(n => n === hov || n === hC)) cacheHover(); }, { passive: true });
   /* 23/12/2026 : la barre s'en va quand on descend, revient dès qu'on remonte un peu, repart si on redescend ou si on ne bouge plus (pas à la télé : la télécommande passe par elle) */
   const navB = $('#nav'); let navY = 0, navC = 0, navT = 0, navR = 0;
   const navPris = () => navB.matches(':hover') && fin.matches || !!navB.querySelector(':focus-visible,input:focus') || ['#nav2', '#bellmenu', '#memenu'].some(m => !$(m).hidden);
   const navVa = v => { clearTimeout(navT); navB.classList.toggle('bulle', hote.dataset.tele === undefined && hote.scrollTop >= 60); if (v || hote.dataset.tele !== undefined || hote.scrollTop < 60 || navPris()) { navB.classList.remove('partie'); if (hote.scrollTop >= 60) navT = setTimeout(navVa, 2400, 0); } else navB.classList.add('partie'); };
   const navSuit = () => { navR = 0; const y = hote.scrollTop, d = y - navY; navY = y; navB.classList.toggle('solid', y > 10); if (y < 60) { navC = 0; navB.classList.remove('bulle'); if (navB.classList.contains('partie')) navVa(1); clearTimeout(navT); return; } if (!d) return; if (navC > 0 !== d > 0) navC = 0; navC += d; if (navC < -12) navVa(1); else if (navC > 6 && !navB.classList.contains('partie')) navVa(0); };
-  hote.addEventListener('scroll', () => { if (hC) cacheHover(); if (!navR) navR = requestAnimationFrame(navSuit); }, { passive: true });
+  hote.addEventListener('scroll', () => { if (hC || hT) cacheHover(); if (!navR) navR = requestAnimationFrame(navSuit); }, { passive: true });
   S.addEventListener('pointermove', e => { if (e.clientY < 10 && e.pointerType === 'mouse' && navB.classList.contains('partie')) navVa(1); }, { passive: true }); navB.addEventListener('focusin', () => navVa(1));
 
   /* les pouces s'ouvrent au survol, comme sur Netflix */
