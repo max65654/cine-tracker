@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="b4c353419d52">
+<meta charset="UTF-8"><meta name="ct-version" content="de7a909855f4">
 <script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -32285,7 +32285,7 @@ var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Mon Netflix ouv
 var NF22_VK='nf22Vus|'+STR16_K;    /* films et épisodes finis, pas encore cochés dans ta collection */
 /* les titres rangés avant le 23/12/2026 portent l'ancien nom */
 function nf22Etiq(){try{items.forEach(function(i){var k=i.tags?i.tags.indexOf('▶ NOCTA'):-1;if(k>=0)i.tags[k]='▶ Streamly';});}catch(_){}}
-var NF22_V='45';                    /* à monter quand un fichier de nocta/ change */
+var NF22_V='46';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
 function nf22Occ(){return nf22Is()||!!NF22.jeu;}   /* un film ou un jeu : le travail « plus tard » attend */
@@ -32562,6 +32562,7 @@ function nf22Rank(z){var t=nf22Txt(z.s),q=nf22Q(z.s),r=(q===2160&&nf22Mini(z,q)?
   if(/\b(?:48|50|59[.]94|60) ?fps\b|\bhfr\b/i.test(t)&&!nf22Saute(z))r+=1;   /* plus d'images par seconde : les mouvements de caméra glissent */
   if(/\bupscal(?:e|ed|ing)\b|\bai[ ._-]?(?:enhanced|upscal\w*)\b/i.test(t))r-=7;   /* une image gonflée par une IA passe après une vraie 4K */
   if(/\bdownload\b|\buncached\b|⬇|⏳/i.test(z.s.name||''))r-=2.2e4;   /* pas encore prête chez ton service : elle ne peut pas se lancer tout de suite */
+  if(NF22.sonKo&&/\b(?:dd[p+]?[ .]?[1257]|e-?ac-?3|ac-?3|dts|truehd|atmos)/i.test(t))r-=2.3e4;   /* ce navigateur ne sait ni lire ni convertir ces sons : les autres versions d'abord (24/12/2026) */
   if(z.refus)r-=2.4e4;   /* son site ne laisse pas lire le fichier : ni langues, ni avance */
   if(nf22Pref()==='fr'&&nf22VfZ(z))r+=(r>7000&&q>=720?25004:4)+(nf22Cer(z)?3:0);return r;}
 /* ---------- 📶 pour ne jamais couper : la vraie vitesse de la connexion, et la version qu'elle suit (22/12/2026) ----------
@@ -33142,12 +33143,19 @@ function nf22Bad(code){NF22.start=nf22At();clearTimeout(NF22.ldT);clearTimeout(N
   if(code===2&&!NF22.loc&&nf22Double()&&NF22.tries<6){NF22.tries++;nf22Say('⏳ Je reprends…');nf22Passe(NF22.idx,{mort:1});return;}
   if(navigator.onLine===false&&!NF22.loc){nf22Off();NF22.ok=false;NF22.wait=true;nf22Say('📶 Connexion coupée : je reprends dès qu\'elle revient.');return;}
   if(code===2&&NF22.tries<3){NF22.tries++;NF22.ok=false;nf22Off();nf22Say('📶 La connexion est faible, je réessaie…');clearTimeout(NF22.rtT);NF22.rtT=setTimeout(nf22Load,1500*NF22.tries);return;}
-  var z=NF22.list[NF22.idx];if(z){z.bad=1;nf22SrcOte(NF22.key);}NF22.ko++;nf22Next();}
+  var z=NF22.list[NF22.idx],b=NF22.br;if(z&&!z.dd&&b&&b.dolby&&b.dolby()){z.dd=1;NF22.ok=false;nf22Load();return;}   /* 🍎 le Dolby donné tel quel n'est pas passé : la même version, convertie */
+  if(z){z.bad=1;nf22SrcOte(NF22.key);if(/convertir le son/.test(z.err||''))NF22.sonKo=1;}NF22.ko++;nf22Next();}
+/* 🔎 pourquoi rien ne se lance (24/12/2026) : sur un Mac, « aucune source ne répond » voulait dire « Safari ne sait pas convertir ce son ». La vraie raison, et une petite ligne à montrer en photo */
+function nf22Pourquoi(L){var N={},s=0,i=0,n=0,u=navigator.userAgent,v=/(?:Edg|OPR|Firefox|Chrome)\/(\d+)/.exec(u),w=/Version\/([\d.]+).*Safari/.exec(u),A=/apple/i.test(navigator.vendor||'')&&!!w;
+  L.forEach(function(z){if(!z.bad||z.ba)return;var e=z.err||'',k=/son|audio/i.test(e)?'son':/image non prise|codec/i.test(e)?'image':/^http/.test(e)?e:/^delai/.test(e)?'trop lent':/^Failed|Load failed|NetworkError/.test(e)?'pas joignable':'lecture refusée';if(k==='son')s++;else if(k==='image')i++;else n++;N[k]=(N[k]||0)+1;});
+  return {m:s+i&&s+i>=n?(s>=i?'🔇 Ton navigateur ne sait pas lire le son de ces versions.':'🖼️ Ton navigateur ne sait pas afficher ces versions.')+(A?' Mets Safari à jour, ou ouvre Streamly avec Chrome.':' Ouvre Streamly avec Chrome.'):'',
+    d:(A?'Safari '+w[1]:v?v[0].replace('/',' '):'')+Object.keys(N).sort(function(a,b){return N[b]-N[a];}).slice(0,3).map(function(k){return ' · '+k+' ×'+N[k];}).join('')};}
 function nf22Next(){NF22.tries=0;NF22.piste=null;clearTimeout(NF22.rtT);if(NF22.att){nf22Off();nf22Say('⏳ Je lance « '+NF22.cur.name+' »…');return;}   /* les autres sources arrivent */
   var L=NF22.list,c=L[NF22.idx],j=NF22.ko<12?nf22Suit(nf22Vite()):-1;
   if(j>=0){NF22.idx=j;nf22Load();if(NF22.choisi){NF22.choisi=0;if(c&&c.bad)nf22Hint(c.ba?'C\'était la bande-annonce, pas le film : je prends la source suivante':'Ta version ne répond plus, j\'en prends une autre');}else nf22Moins();return;}
-  nf22Stop();NF22.ko=0;var m=L.some(function(z){return z.mute;});if(!L.length&&NF22.alt.length)return nf22Stremio();
-  nf22Say(L.length&&L.every(function(z){return z.ba;})?'🎬 Pour l\'instant, tes sources n\'ont que la bande-annonce de ce titre : le film n\'y est pas encore.':m?'🔇 Les sites de tes sources interdisent de lire leur son dans une autre page.':NF22.loc?'😕 Ce téléchargement ne se lit pas sur cet appareil.':'😕 Aucune de tes sources ne répond pour l\'instant.',(NF22.loc?[]:[['src','Choisir une source'],['again','🔄 Réessayer']]).concat(NF22.alt.length?[['stx','Lecteur de Stremio']]:[['x','Retour']]));}
+  nf22Stop();NF22.ko=0;var m=L.some(function(z){return z.mute;}),Q=nf22Pourquoi(L),pt;if(!L.length&&NF22.alt.length)return nf22Stremio();
+  nf22Say(L.length&&L.every(function(z){return z.ba;})?'🎬 Pour l\'instant, tes sources n\'ont que la bande-annonce de ce titre : le film n\'y est pas encore.':m?'🔇 Les sites de tes sources interdisent de lire leur son dans une autre page.':NF22.loc?'😕 Ce téléchargement ne se lit pas sur cet appareil.':Q.m||'😕 Aucune de tes sources ne répond pour l\'instant.',(NF22.loc?[]:[['src','Choisir une source'],['again','🔄 Réessayer']]).concat(NF22.alt.length?[['stx','Lecteur de Stremio']]:[['x','Retour']]));
+  if(Q.d&&(pt=nf22El('.nf22-st').querySelector('p'))){m=document.createElement('small');m.style.cssText='display:block;margin-top:8px;opacity:.55;font-size:12px';m.textContent=Q.d;pt.appendChild(m);}}
 /* film muet sans pouvoir lire le fichier : on cherche une source avec du son, à la même seconde */
 function nf22Muet(){var z=NF22.list[NF22.idx];if(!z)return;z.mute=1;NF22.mn++;NF22.start=nf22At();
   if(NF22.mn<=4&&NF22.list.some(function(y){return !y.bad&&!y.mute;})){nf22Next();nf22Hint('🔇 Pas de son sur cette source, j\'en prends une autre');return;}

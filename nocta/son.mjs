@@ -5,7 +5,8 @@
 import * as MB from './mediabunny.min.mjs';
 
 const MS = window.ManagedMediaSource || window.MediaSource;
-const NATIFS = { aac: 'mp4a.40.2', opus: 'opus', mp3: 'mp3', vorbis: 'vorbis', flac: 'flac' };
+const NATIFS = { aac: 'mp4a.40.2', opus: 'Opus', mp3: 'mp3', vorbis: 'vorbis', flac: 'flac' };
+const APPLE = /apple/i.test(navigator.vendor || '');
 const attendre = ms => new Promise(ok => setTimeout(ok, ms));
 
 /* ---------- 📦 l'avance ----------
@@ -565,6 +566,54 @@ export class Heures {
     const moy = (t - this.a) / this.k * this.hz, n = TAILLES.reduce((a, b) => Math.abs(b - moy) < Math.abs(a - moy) ? b : a); return Math.abs(moy / n - 1) < .06 && Math.abs(t - this.a - this.k * n / this.hz) > .045;
   }
 }
+/* 🍎 du son sans l'outil du navigateur (24/12/2026). Pour convertir, il faut que le navigateur sache aussi REfabriquer du son : Safari ne sait le faire que depuis sa version 26. Avant, tous les films en Dolby ou DTS échouaient, donc presque toutes les versions françaises :
+   « aucune de tes sources ne répond », alors qu'elles répondaient très bien. Ici le son est rangé en FLAC, sans perte, par la page elle-même (moins d'un centième du temps) */
+const CRC8 = new Uint8Array(256), CRC16 = new Uint16Array(256);
+for (let i = 0; i < 256; i++) { let a = i, b = i << 8; for (let k = 0; k < 8; k++) { a = a & 128 ? a << 1 ^ 7 : a << 1; b = b & 32768 ? b << 1 ^ 0x8005 : b << 1; } CRC8[i] = a; CRC16[i] = b; }
+const LOT = 4096;
+export function flacEntete(hz, voies) {
+  const d = new Uint8Array(42), u = new DataView(d.buffer); d.set([0x66, 0x4C, 0x61, 0x43, 0x80, 0, 0, 34]); u.setUint16(8, LOT); u.setUint16(10, LOT);
+  u.setUint32(18, (hz << 12 | (voies - 1) << 9 | 15 << 4) >>> 0); return d;
+}
+/* un lot de sons (un Int32Array de n valeurs sur 16 bits par voie) → un morceau FLAC */
+export function flacLot(X, n, num) {
+  let B = new Uint8Array(X.length * n * 2 + 64), p = 0, acc = 0, nb = 0;
+  const met = (v, k) => { while (k > 0) { const q = Math.min(k, 8 - nb); acc = acc << q | v >>> k - q & (1 << q) - 1; nb += q; k -= q; if (nb === 8) { B[p++] = acc; acc = nb = 0; } } };
+  met(0xFFF8, 16); met(n === LOT ? 12 : 7, 4); met(0, 4); met(X.length - 1, 4); met(4, 3); met(0, 1);
+  if (num < 128) met(num, 8); else { let k = num < 2048 ? 2 : num < 65536 ? 3 : num < 2097152 ? 4 : 5; met((0xFF00 >> k & 0xFF) | num >>> 6 * (k - 1), 8); while (--k > 0) met(128 | num >>> 6 * (k - 1) & 63, 8); }
+  if (n !== LOT) met(n - 1, 16);
+  let c = 0; for (let i = 0; i < p; i++) c = CRC8[c ^ B[i]]; met(c, 8);
+  const R = new Int32Array(n);
+  for (const x of X) {
+    /* chaque valeur devinée d'après les deux d'avant : il ne reste que l'écart, bien plus petit */
+    const PA = n >= 256 && !(n & 7) ? 3 : 0, T = n >> PA, K = []; let bits = 6;
+    if (n > 2) for (let i = 2; i < n; i++) { const e = x[i] - 2 * x[i - 1] + x[i - 2]; R[i] = e < 0 ? -2 * e - 1 : 2 * e; }
+    for (let j = 0; j < 1 << PA; j++) { const a = j ? j * T : 2, z = (j + 1) * T; let s = 0; for (let i = a; i < z; i++) s += R[i]; let k = 0; while (k < 14 && s > (z - a) << k) k++; let b = 0; for (let i = a; i < z; i++) b += (R[i] >>> k) + 1 + k; K.push(k); bits += 4 + b; }
+    if (n <= 2 || bits >= n * 16) { met(2, 8); for (let i = 0; i < n; i++) met(x[i] & 0xFFFF, 16); continue; }
+    met(10 << 1, 8); met(x[0] & 0xFFFF, 16); met(x[1] & 0xFFFF, 16); met(0, 2); met(PA, 4);
+    for (let j = 0; j < 1 << PA; j++) { const k = K[j]; met(k, 4); for (let i = j ? j * T : 2, z = (j + 1) * T; i < z; i++) { let q = R[i] >>> k; while (q > 24) { met(0, 24); q -= 24; } met(1, q + 1); if (k) met(R[i] & (1 << k) - 1, k); } }
+  }
+  if (nb) met(0, 8 - nb); let g = 0; for (let i = 0; i < p; i++) g = (g << 8 ^ CRC16[g >> 8 ^ B[i]]) & 0xFFFF; met(g, 16); return B.slice(0, p);
+}
+let flacPose = false;
+function poseFlac() {
+  if (flacPose) return; flacPose = true;
+  MB.registerEncoder(class extends MB.CustomAudioEncoder {
+    static supports(codec, c) { return codec === 'flac' && c.numberOfChannels <= 2; }
+    init() { this.voies = this.config.numberOfChannels; this.hz = this.config.sampleRate; this.X = Array.from({ length: this.voies }, () => new Int32Array(LOT)); this.n = this.num = 0; this.t = null; this.f = null; }
+    encode(s) {
+      if (this.t === null) this.t = s.timestamp; const F = s.numberOfFrames, L = this.X.map((_, i) => { const a = new Float32Array(F); s.copyTo(a, { planeIndex: i, format: 'f32-planar' }); return a; });
+      for (let i = 0; i < F;) { const m = Math.min(F - i, LOT - this.n); for (let v = 0; v < this.voies; v++) { const a = L[v], x = this.X[v]; for (let j = 0; j < m; j++) { const y = a[i + j] * 32767; x[this.n + j] = y > 32767 ? 32767 : y < -32768 ? -32768 : Math.round(y); } } this.n += m; i += m; if (this.n === LOT) this.sort(); }
+    }
+    sort() {
+      if (!this.n) return; const n = this.n, d = flacLot(this.X.map(x => x.subarray(0, n)), n, this.num);
+      this.onPacket(new MB.EncodedPacket(d, 'key', this.t + this.num * LOT / this.hz, n / this.hz), this.num ? undefined : { decoderConfig: { codec: 'flac', numberOfChannels: this.voies, sampleRate: this.hz, description: flacEntete(this.hz, this.voies) } });
+      this.num++; this.n = 0;
+    }
+    flush() { this.sort(); }
+    close() { this.X = null; }
+  });
+}
 let decodeurs = {};
 function decodeur(codec) {
   if (codec === 'ac3' || codec === 'eac3') return decodeurs.ac3 ||= import('./mediabunny-ac3.min.mjs').then(m => m.registerAc3Decoder());
@@ -703,24 +752,26 @@ export class Etiquettes {
 /* branche le film sur le <video>. L'image est recopiée ; le son aussi si le navigateur le connaît, sinon il est converti.
    Renvoie { fin(), etat() } */
 /* vite : la vitesse de la connexion déjà connue, en attendant de la mesurer sur ce film */
+let sansDolby = false;   /* le Dolby donné tel quel a raté une fois sur cet appareil : ensuite il est converti */
 export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact = 0, erreur = () => { } } = {}) {
   if (!MS) throw new Error('navigateur trop ancien');
   const av = f.av, permis = son => MS.isTypeSupported(`video/mp4; codecs="${f.codecVideo}${son ? ', ' + son : ''}"`); let a = f.audio[piste], telQuel = false, change = false, dl = 0;
+  const dolby = async b => { if (!APPLE || sansDolby || !/^e?ac3$/.test(b.codec)) return null; const c = b.codec === 'ac3' ? 'ac-3' : 'ec-3'; return permis(c) ? { sortie: b.codec, cSon: c, copie: true, direct: true, hzS: (await b.t.sampleRate) || HZ } : null; };
   if (!a) throw new Error('pas de son dans ce fichier');
   /* comment jouer cette piste : recopiée si le navigateur la connaît, sinon convertie */
   const enConvertissant = async b => {
     await decodeur(b.codec);
     if (!(await b.t.canDecode())) throw new Error('son non pris en charge : ' + b.codec);
-    const c = await MB.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: HZ, bitrate: 192000 });
-    if (!c) throw new Error('ce navigateur ne sait pas convertir le son');
+    let c = await MB.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: HZ, bitrate: 192000 });
+    if (!c) { const x = ['flac', 'fLaC'].find(permis); if (!permis('')) throw new Error('image non prise en charge : ' + f.codecVideo); if (!x) throw new Error('ce navigateur ne sait pas convertir le son'); poseFlac(); return { sortie: 'flac', cSon: x, copie: false, hzS: HZ }; }
     if (!permis(NATIFS[c])) throw new Error('image non prise en charge : ' + f.codecVideo);
     return { sortie: c, cSon: NATIFS[c], copie: false, hzS: HZ };
   };
   const regle = async b => {
-    if (NATIFS[b.codec] && b.codec !== 'vorbis') { const c = await b.t.getCodecParameterString().catch(() => ''); if (c && permis(c)) return { sortie: b.codec, cSon: c, copie: true, hzS: (await b.t.sampleRate) || HZ }; }
-    return enConvertissant(b);
+    if (NATIFS[b.codec] && b.codec !== 'vorbis') { const c = (await b.t.getCodecParameterString().catch(() => '')).replace(/^opus$/, 'Opus'); if (c && permis(c)) return { sortie: b.codec, cSon: c, copie: true, hzS: (await b.t.sampleRate) || HZ }; }
+    return (await dolby(b)) || enConvertissant(b);   /* 🍎 Dolby : les appareils Apple le lisent eux-mêmes, en 5.1, sans aucun calcul */
   };
-  let { sortie, cSon, copie, hzS } = await regle(a);
+  let { sortie, cSon, copie, hzS } = await regle(a), t00 = Date.now();
   const convertit = async () => { ({ sortie, cSon, copie } = await enConvertissant(a)); };
 
   const ms = new MS(), url = URL.createObjectURL(ms), codecV = await f.video.codec;
@@ -730,7 +781,8 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
   el.src = url;
   await avecDelai(new Promise(ok => ms.addEventListener('sourceopen', ok, { once: true })), 8000);
   ms.duration = f.duree;
-  sb = ms.addSourceBuffer(`video/mp4; codecs="${f.codecVideo}, ${cSon}"`);
+  try { sb = ms.addSourceBuffer(`video/mp4; codecs="${f.codecVideo}, ${cSon}"`); }
+  catch (e) { if (!/^e?ac3$/.test(sortie)) throw e; sansDolby = true; await convertit(); hzS = HZ; sb = ms.addSourceBuffer(`video/mp4; codecs="${f.codecVideo}, ${cSon}"`); }
   if (av) { av.marge = 8 * debit; if (f.fil) { av.besoin = debit; av.depart = true; } av.large(); if (!MOBILE) av.base = () => suite && suite.C ? suite.C[suite.repere(el.currentTime)].clusterPosition : Infinity; }
   const pret = () => sb.updating ? new Promise(ok => sb.addEventListener('updateend', ok, { once: true })) : Promise.resolve();
   const avance = () => { const b = el.buffered, t = el.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= t + .3 && b.end(i) > t) return b.end(i) - t; return 0; };
@@ -854,7 +906,7 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
       throw e;
     } finally { if (n === tour) enCours = false; plus = true; L.ferme(); sonne(); }
   }
-  let reveil = null, freine = 0, chA = 0, parti = false, sorti = Infinity; const part = () => { parti = true; }; const lance = (t, loin, doux) => pompe(t, loin, doux).catch(e => { if (vivant && !/cancel|dispos|fermé/i.test(e && e.message || '')) erreur(e); });
+  let reveil = null, freine = 0, chA = 0, parti = false, sorti = Infinity; const part = () => { parti = true; }; const lance = (t, loin, doux) => pompe(t, loin, doux).catch(e => { if (vivant && !/cancel|dispos|fermé/i.test(e && e.message || '')) { if (/^e?ac3$/.test(sortie)) sansDolby = true; erreur(e); } });
   const cherche = () => { clearTimeout(sk); const h = Date.now(), vite1 = h - chA > 400; chA = h; sk = setTimeout(() => { if (vivant && avance() < .2 && !(enCours && porte && Math.abs(el.currentTime - cible) < .3)) lance(el.currentTime, Math.abs(el.currentTime - vuT) > 25); }, vite1 ? 0 : 90); };
   const vu = () => { if (!el.seeking) vuT = el.currentTime; };
   const manque = () => {   /* plus d'avance en plein film : la porte se referme le temps d'en reprendre */
@@ -872,7 +924,7 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
   if (depart > 0) el.currentTime = depart;
   lance(depart, !exact);
   return {
-    langue, film: f, cle: (x, y) => cles.find(k => k >= x && k <= y), /* une autre version se prépare : celle-ci lui laisse toute la connexion. 2 = pour de bon ; 1 = tant qu'elle a plus de 6 s à jouer, et jamais moins de 4 */
+    langue, film: f, dolby: () => /^e?ac3$/.test(sortie), cle: (x, y) => cles.find(k => k >= x && k <= y), /* une autre version se prépare : celle-ci lui laisse toute la connexion. 2 = pour de bon ; 1 = tant qu'elle a plus de 6 s à jouer, et jamais moins de 4 */
     frein(n) {
       clearInterval(freine); if (!av) return;
       const juge = () => { const x = n === 2 || (n && avance() + av.devant() / debit > (av.frein ? 4 : 6)) ? 1 : 0; if (x !== av.frein) { av.frein = x; av.annonce(); } };
@@ -885,6 +937,6 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
     /* le film d'avant arrive au bout de son avance : celui-ci part avec ce qu'il a, dès une seconde */
     presse() { hate = true; if (devant() >= 1) ouvre(tour); },
     etat() { const v = av ? av.vite() : 0; return { sur: v > 0 && !av.essaie() && (av.fen > 2200 || debit > 1.5 * v || debit < .5 * v), vif: av && !av.plein() ? av.vif() : -1, faut: seuil(), attend: porte, part: porte ? Math.max(0, Math.min(.99, devant() / seuil())) : 1, vite: v, debit, avance: avance(), reserve: av ? av.devant() / debit : 0, dernier: av ? av.dernier : Date.now(), arrets: arrets.length, avec: !!av, faim: av && av.pos < av.taille && !av.plein() ? Date.now() - av.dernier : 0 }; },
-    fin() { if (!vivant) return; vivant = false; tour++; clearTimeout(sk); clearInterval(freine); if (suite) suite.ferme(); if (reveil) reveil(); el.removeEventListener('timeupdate', vu); el.removeEventListener('seeking', cherche); el.removeEventListener('waiting', manque); el.removeEventListener('playing', part); if (courant) courant.cancel().catch(() => { }); URL.revokeObjectURL(url); fermer(f); }
+    fin() { if (!vivant) return; if (/^e?ac3$/.test(sortie) && (el.error || !parti && Date.now() - t00 > 3e4)) sansDolby = true; vivant = false; tour++; clearTimeout(sk); clearInterval(freine); if (suite) suite.ferme(); if (reveil) reveil(); el.removeEventListener('timeupdate', vu); el.removeEventListener('seeking', cherche); el.removeEventListener('waiting', manque); el.removeEventListener('playing', part); if (courant) courant.cancel().catch(() => { }); URL.revokeObjectURL(url); fermer(f); }
   };
 }
