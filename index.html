@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="4db337b44916">
+<meta charset="UTF-8"><meta name="ct-version" content="4d4431e5f465">
 <script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -32297,7 +32297,7 @@ var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Mon Netflix ouv
 var NF22_VK='nf22Vus|'+STR16_K;    /* films et épisodes finis, pas encore cochés dans ta collection */
 /* les titres rangés avant le 23/12/2026 portent l'ancien nom */
 function nf22Etiq(){try{items.forEach(function(i){var k=i.tags?i.tags.indexOf('▶ NOCTA'):-1;if(k>=0)i.tags[k]='▶ Streamly';});}catch(_){}}
-var NF22_V='47';                    /* à monter quand un fichier de nocta/ change */
+var NF22_V='48';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
 function nf22Occ(){return nf22Is()||!!NF22.jeu;}   /* un film ou un jeu : le travail « plus tard » attend */
@@ -32358,6 +32358,11 @@ function nf22Pont(){return {cle:TMDB,
   /* 👥 « Qui est-ce ? » */
   profs:function(){var p=nf22P();return nf22Profs().map(function(x){return {id:x.id,n:x.n,c:x.c,t:x.t||'',l:x.l||0,on:x.id===p.id};});},
   /* 👤 profil simple : le créer, le retirer (son carnet reste), le remettre. Rend {id} ou {e:ce qui ne va pas} */
+  /* 👤 une nouvelle personne = un nouveau compte Streamly. Rend {ok:1} si son profil est prêt ici, {ok:0} si l'admin doit encore la valider ; sinon l'erreur en clair */
+  inscrit:function(n,m,p,t){var N=window.CineNfx,x=nf22LocNom(n),non=function(e){return Promise.reject(e);};if(x.e)return non(x.e);m=String(m||'').trim();if(!/^\S+@\S+\.\S+$/.test(m))return non('Écris son e-mail');if(String(p||'').length<6)return non('Mot de passe : 6 caractères au moins');
+    if(!N||!N.inscrit||navigator.onLine===false)return non('📶 Il faut être connecté pour créer un compte');
+    return N.inscrit(m,p,x.n,nf22DU({n:nf22Nom()||'Max',h:str16On()?nf22Hash(STR16.auth.e):''})).then(function(r){if(r.ok&&t&&nf22TeteNom(t))N.tete(r.uid,t).catch(function(){});return r;},function(e){var c=String(e&&(e.code||e.message)||'');
+      throw /already/.test(c)?'Cet e-mail a déjà un compte Streamly':/weak/.test(c)?'Mot de passe : 6 caractères au moins':/invalid-email/.test(c)?'Cet e-mail n\'est pas valide':'📶 Impossible pour l\'instant, réessaie';});},
   profNeuf:function(n,t){return nf22LocNeuf(n,t);},profRetire:function(id,re){nf22LocMet(id,{x:re?0:1});},
   /* 🎭 changer sa tête (ou celle d'un autre profil, pour le propriétaire) et son nom */
   tetes:function(){return NF22_TETES;},tete:function(id,s){var N=window.CineNfx,me=id==='moi',p=nf22LocL()[id]?(nf22LocMet(id,{t:s}),Promise.resolve()):N&&N.tete?N.tete(me?'':id,s):Promise.reject(new Error('non'));if(!me)return p;nf22TeteMets(s);p.catch(function(){});return Promise.resolve();},
@@ -32983,6 +32988,35 @@ window.CineActPlus=function(lire){var G=nf22Adm()?nf22Autres():[],lim=Date.now()
     R.push({uid:u.uid,name:u.n,k:(tv?'tv_':'movie_')+id,t:e.name||'',p:nf22Meta('poster',tt),r:0,kind:tv?'serie':'film',type:se?'ep':!tv&&e.seen>0?'finish':'start',s:se?se.s:0,e:se?se.e:0,ts:e.at});});});return R;};
 /* une séance dans la fenêtre Stremio lancée depuis un autre profil : notée à son nom */
 function nf22SeP(){var p=NF22.sp;NF22.sp='';return !p||p==='moi'?'':p;}
+/* ---------- 🔒 un profil = un film à la fois (demandé le 24/12/2026) ----------
+   La place de chaque compte : users/<compte>/kv/nfxLa = {d:qui la tient, s:depuis quand, n:son film, p:son nom, q:qui la demande, r:la demande à laquelle il a répondu « je regarde encore »}.
+   Personne n'envoie « je suis là » en continu (à 1000, ça coûterait trop) : celui qui arrive demande, celui qui regarde répond. Pas de réponse en 6 s (PC éteint, page fermée), ou en pause depuis 10 minutes : la place est libre.
+   Deux en même temps malgré tout (Wi-Fi coupée un moment) : le plus ancien garde la place. Compte injoignable : on laisse regarder. */
+function nf22Garde(ref,moi,o){
+  var G={s:Date.now(),a:0,fin:0},q='',T=0,un=null,x={};
+  function dit(p){if(p&&p.catch)p.catch(function(){});}
+  function prends(){clearTimeout(T);T=0;q='';G.a=1;var v=o.nom();v.d=moi;v.s=G.s;dit(ref.set(v));}
+  function demande(){q=moi+'|'+Math.random().toString(36).slice(2,8);clearTimeout(T);T=setTimeout(function(){if(G.fin||G.a)return;if(x.d&&x.q!==q)demande();else prends();},6000);dit(ref.update({q:q}));}
+  G.stop=function(){G.fin=1;clearTimeout(T);if(un){un();un=null;}};
+  G.rend=function(){var a=G.a;G.stop();G.a=0;if(a)dit(ref.delete());};
+  function non(){var tenait=G.a;G.a=0;G.stop();o.non(x,tenait);}
+  un=ref.onSnapshot(function(d){
+    if(G.fin||(d.metadata&&d.metadata.fromCache))return;x=d.exists?d.data()||{}:{};var autre=x.d&&x.d!==moi;
+    if(!G.a){if(!autre)prends();else if(q&&x.r===q)non();else if(!q)demande();return;}
+    if(autre){if(x.s<G.s||(x.s===G.s&&x.d<moi))non();else if(o.vit())prends();else{G.a=0;G.stop();o.laisse();}}
+    else if(!x.d){if(o.vit())prends();}
+    else if(x.q&&x.q!==x.r){if(o.vit())dit(ref.update({r:x.q}));else{G.rend();o.laisse();}}
+  },function(){});
+  if(G.fin&&un){un();un=null;}
+  return G;}
+/* le film qui se lance (ou qui reprend) prend la place de son compte : le mien, ou celui de la personne du profil choisi */
+function nf22PlaceVa(){var c=NF22.cur,p,k,G=NF22.pc,N=window.CineNfx,r;if(!c||!N||!N.place)return;p=nf22P(c.p);k=p.u||'moi';if(G&&!G.fin&&G.k===k)return;nf22PlaceFin();r=N.place(p.u);if(!r)return;NF22.plA=Date.now();
+  NF22.tab=NF22.tab||Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  G=nf22Garde(r,NF22.tab,{vit:function(){return nf22Is()&&!!NF22.cur&&Date.now()-NF22.plA<6e5;},nom:function(){return {n:(NF22.cur||c).name||'',p:p.n||''};},laisse:function(){NF22.pc=null;},non:function(x,tenait){NF22.pc=null;nf22PlaceNon(x,tenait,p);}});G.k=k;if(!G.fin)NF22.pc=G;}
+function nf22PlaceFin(){var G=NF22.pc;NF22.pc=null;if(G)G.rend();}
+function nf22PlaceNon(x,tenait,p){if(!nf22Is()||!NF22.cur)return;if(tenait)nf22Save();var n=x.p||p.n;nf22Pan('');nf22Stop();
+  nf22Say('🔒 '+(x.n?'« '+x.n+' »':'Un film')+' tourne déjà sur '+(n&&n!=='Moi'?'le profil '+n:'ce profil')+'. Un profil, c\'est un seul film à la fois. Si tu es quelqu\'un d\'autre, crée ton compte.',[['neuf','👤 Créer un compte'],['again','🔄 Réessayer'],['x','Fermer']]);}
+window.addEventListener('pagehide',nf22PlaceFin);
 
 /* ---------- le lecteur (mêmes commandes que Streamly) ---------- */
 var NF22_I={x:'M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z',pp:'M6 4l15 8-15 8z',pz:'M6 4h4v16H6zM14 4h4v16h-4z',r10:'M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z',f10:'M12 5V1l5 5-5 5V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z',
@@ -33063,6 +33097,7 @@ function nf22Act(a,b){var v=NF22.v,o=NF22.o,c=NF22.cur,n=b?+b.dataset.n:0;
   else if(a==='hint'){var f=NF22.hf;nf22Hint('');if(f)f();}
   else if(a==='again'){if(c){if(c.vid)delete NF22.sc[c.type+'/'+c.vid];nf22Go(c);}}
   else if(a==='play'){nf22Say('');v.play().catch(function(){});nf22DGere('l');}
+  else if(a==='neuf')nf22Close(false,function(){CineNetflix.neuf();});
   else if(a==='page'){nf22Close(false,function(){NF22.sp=c.p;stp20Open({web:'https://web.stremio.com/#/detail/'+c.type+'/'+c.tt+'/'+encodeURIComponent(c.vid)},c.name);});}
   else if(a==='fs'){if(document.fullscreenElement)document.exitFullscreen().catch(function(){});else if(o.requestFullscreen)o.requestFullscreen({navigationUI:'hide'}).then(function(){try{screen.orientation.lock('landscape').catch(function(){});}catch(_){}}).catch(function(){});else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();}}
 function nf22At(){return NF22.ok&&NF22.v.currentTime>0?NF22.v.currentTime:NF22.start;}
@@ -33088,7 +33123,7 @@ function nf22Go(c,src){if(!c||!nf22Check()||nf22Block(c.name))return;if(c.tt&&(c
 function nf22Play(c,src){if(!c||!/^tt\d+$/.test(c.tt||'')||!nf22Check()||nf22Block(c.name))return;
   c.p=c.p||nf22P().id;var P=nf22P(c.p);c.vid=c.vid||(c.type==='series'?c.tt+':1:1':c.tt);var g=nf22DlBy(c.vid,1),loc=!!(g&&!src&&!c.net);
   if(!loc&&!str16On()){nf22Close();nf22Relier();return;}
-  nf22Begin(c);nf22Say('⏳ Je lance « '+c.name+' »…');var ss=NF22.sess;NF22.choisi=src?1:0;if(loc)NF22.loc=g.id;else nf22DlHalt();
+  nf22Begin(c);nf22Say('⏳ Je lance « '+c.name+' »…');NF22.plA=Date.now();nf22PlaceVa();var ss=NF22.sess;NF22.choisi=src?1:0;if(loc)NF22.loc=g.id;else nf22DlHalt();
   /* reprendre au bon endroit : la position la plus récente (compte Stremio, pas encore envoyée depuis cet appareil, ou film gardé ici) */
   var pos=Promise.race([P.s?(str16On()?str16Lib(6e5).catch(function(){}):Promise.resolve()):nf22LogLit(P),nf22Wait(2500)]).then(function(){var s={},p,x,q=g&&nf22GPos(g,P),at=0;if(ss!==NF22.sess)return;
     if(P.s){x=STR16.lib&&STR16.lib[c.tt];if(x&&!(P.id==='moi'&&stp20Other(x)))s=x.state||{};p=nf22Pend(null,P)[c.tt];}else p=nf22LogDe(P).f[c.tt];
@@ -33177,7 +33212,7 @@ function nf22Muet(){var z=NF22.list[NF22.idx];if(!z)return;z.mute=1;NF22.mn++;NF
 function nf22Av(){return !!(NF22.br&&NF22.br.etat&&NF22.br.etat().avec);}
 /* ce que consomme la belle 4K de ce titre (0 : il n'y en a pas) */
 function nf22But4(){var y=NF22.list[nf22Suit(0)];return y&&nf22Q(y.s)===2160?nf22Sec(y):0;}
-function nf22Suivi(){nf22GenTic();var b=NF22.br,v=NF22.v,z=NF22.list[NF22.idx],c=NF22.cur,n=Date.now(),e,w,y,k;if(!c||!z)return;
+function nf22Suivi(){nf22GenTic();var b=NF22.br,v=NF22.v,z=NF22.list[NF22.idx],c=NF22.cur,n=Date.now(),e,w,y,k;if(!c||!z)return;if(!v.paused){NF22.plA=n;if(!NF22.pc)nf22PlaceVa();}   /* 🔒 il regarde vraiment : sa place est à lui */
   /* l'épisode suivant se prépare pendant la fin de celui-ci */
   if(NF22.ok&&!NF22.prep&&c.type==='series'&&v.duration>0&&v.duration-v.currentTime<Math.min(180,v.duration*.2)&&navigator.onLine!==false&&str16On()){NF22.prep=1;nf22Suivant(c).then(function(s){if(s)return nf22Streams(nf22Ep(c,s.s,s.e));}).catch(function(){});}
   if(NF22.ok&&!NF22.srcOk&&!z.file&&v.currentTime-(NF22.t1||0)>12){NF22.srcOk=1;if(NF22.choisi||nf22VfZ(z))nf22SrcMet(NF22.key,z,NF22.choisi);}
@@ -33289,7 +33324,7 @@ function nf22NextEp(now){var c=NF22.cur,ss=NF22.sess;if(!c||c.type!=='series'||!
     c.vu0=NF22.vuId;if(a32Suite(c,n,function(){nf22Go(NF22.nx);}))return;   /* ta note par-dessus, le suivant attend dedans */
     nf22Say('Épisode suivant : S'+n.s+' ép. '+n.e+' dans 8 secondes',[['ep','▶ Maintenant'],['x','Arrêter']]);NF22.nxT=setTimeout(function(){if(ss===NF22.sess)nf22Go(NF22.nx);},8000);});}
 function nf22Close(back,after){if(!nf22Is()){if(after)after();return;}
-  nf22Save();var fini=!after&&NF22.counted?NF22.cur:null;if(fini)fini.vu0=NF22.vuId;nf22DFin();(NF22.avec||[]).forEach(function(u){nf22Envoi(nf22P(u),1);});NF22.avec=null;var P=NF22.cur?nf22P(NF22.cur.p):null,env=P&&!P.s?nf22Envoi(P,1):0;NF22.cur=null;NF22.lang=NF22.vuId=null;NF22.wait=NF22.net=false;nf22Stop();if(NF22.am)NF22.am.C.suspend().catch(function(){});if(document.fullscreenElement===NF22.o&&document.exitFullscreen)document.exitFullscreen().catch(function(){});
+  nf22Save();nf22PlaceFin();var fini=!after&&NF22.counted?NF22.cur:null;if(fini)fini.vu0=NF22.vuId;nf22DFin();(NF22.avec||[]).forEach(function(u){nf22Envoi(nf22P(u),1);});NF22.avec=null;var P=NF22.cur?nf22P(NF22.cur.p):null,env=P&&!P.s?nf22Envoi(P,1):0;NF22.cur=null;NF22.lang=NF22.vuId=null;NF22.wait=NF22.net=false;nf22Stop();if(NF22.am)NF22.am.C.suspend().catch(function(){});if(document.fullscreenElement===NF22.o&&document.exitFullscreen)document.exitFullscreen().catch(function(){});
   NF22.o.style.display='none';document.documentElement.classList.remove('nf22-on');nfVeille();NF22.after=after||null;NF22.loc='';
   if(!back&&history.state&&history.state.nf22){NF22.skip=1;history.back();NF22.afT=setTimeout(nf22After,800);}else nf22After();
   setTimeout(nf22DlRun,1500);if(fini)setTimeout(a32Quitte,380,fini);
@@ -33668,7 +33703,7 @@ function nf22Btns(after,type,id,title,x){if(!after||!after.parentNode||!+id||!nf
 function nf22Voir(c){try{closeModal();}catch(_){}try{closeWishModal();}catch(_){}document.querySelectorAll('.modal-overlay.show').forEach(function(o){o.classList.remove('show');});document.querySelectorAll('.soc-ov').forEach(function(o){o.remove();});
   nf22Show();nf22Mount().then(function(A){if(A)A.ouvrir(c);});}
 (function(){var oI=str15Inject;str15Inject=function(after,type,id,title){var r=oI.apply(this,arguments);try{nf22Btns(after,type,id,title,(after&&/^m-/.test(after.id||'')&&nf22Of((type==='tv'?'tv':'movie')+'_'+id))||null);}catch(_){}return r;};})();
-window.CineNetflix={boutons:nf22Btns,play:nf22Play,open:nf22Show,fiche:function(k){nf22Show();nf22Mount().then(function(A){if(A)A.ouvrir(k);});},page:function(k){nf22Show();nf22Mount().then(function(A){if(A)A.aller(k);});},cloche:function(){nf22Show();nf22Mount().then(function(A){if(A)A.cloche();});},video:function(k,n){nf22Show();nf22Mount().then(function(A){if(A)A.video(k,n);});},close:nf22Close,refresh:function(){nf22Check();return Promise.resolve(NF22.on);}};
+window.CineNetflix={boutons:nf22Btns,play:nf22Play,open:nf22Show,fiche:function(k){nf22Show();nf22Mount().then(function(A){if(A)A.ouvrir(k);});},page:function(k){nf22Show();nf22Mount().then(function(A){if(A)A.aller(k);});},neuf:function(){nf22Show();nf22Mount().then(function(A){if(A)A.neuf();});},cloche:function(){nf22Show();nf22Mount().then(function(A){if(A)A.cloche();});},video:function(k,n){nf22Show();nf22Mount().then(function(A){if(A)A.video(k,n);});},close:nf22Close,refresh:function(){nf22Check();return Promise.resolve(NF22.on);}};
 /* la collection n'est redessinée que quand on la voit : une fois au retour, pas à chaque épisode coché pendant un film */
 (function(){var o=renderAll;renderAll=function(){return nfCache()?nfAuRetour('tout',o):o.apply(this,arguments);};
   /* une fenêtre du tracker va s'ouvrir par-dessus : il se réveille avant */
@@ -36497,6 +36532,12 @@ window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},n
     /* 🎭 la tête de profil, sur la fiche privée du compte (la sienne, ou celle d'un autre pour l'admin) */
     tete:function(uid,s){return me?db.collection('users').doc(uid||me.uid).update({tete:{s:s,t:Date.now(),p:me.uid}}):Promise.reject(new Error('hors ligne'));},
     autres:function(){return me&&isAdmin()?(allUsers||[]).filter(function(u){return u.approved&&u.uid!==me.uid;}).map(function(u){var m=String(u.email||'').split('@')[0];return {uid:u.uid,n:String(u.name||'').trim()||m||'Ami',m:m,nfx:u.nfx,tete:u.tete};}):[];},
+    /* 🔒 la place de chaque compte (un film à la fois) : la sienne, ou celle du profil choisi pour l'admin */
+    place:function(uid){return me&&nfxOk?kvCol(uid||me.uid).doc('nfxLa'):null;},
+    /* 👤 créer le compte d'une nouvelle personne par une deuxième connexion, gardée nulle part : celui qui est là reste connecté. Créé par l'admin : validé et ajouté à ses profils ; sinon il attend sa validation, comme d'habitude */
+    inscrit:function(m,p,n,v){if(!me)return Promise.reject(new Error('hors ligne'));var A,a,u;try{A=firebase.app('neuf');}catch(_){A=firebase.initializeApp(CFG.firebase,'neuf');}a=A.auth();
+      return a.setPersistence('none').then(function(){return a.createUserWithEmailAndPassword(m,p);}).then(function(c){u=c.user;return u.updateProfile({displayName:n});}).then(function(){return A.firestore().collection('users').doc(u.uid).set({email:m,name:n,approved:false,requestedAt:Date.now()});})
+        .then(function(){return isAdmin()?db.collection('users').doc(u.uid).update({approved:true,nfx:v}):0;}).then(function(){a.signOut().catch(function(){});return {uid:u.uid,ok:isAdmin()?1:0};});},
     ouvre:function(uid,v){return me&&isAdmin()?db.collection('users').doc(uid).update({nfx:v}):Promise.reject(new Error('non'));},
     lit:function(uid,k){if(!me)return Promise.reject(new Error('hors ligne'));var c=kvCol(uid||me.uid);return c.doc(k).get().then(function(d){var x=d.exists?d.data()||{}:{},P=[],i;if(!x.chunks)return typeof x.v==='string'?x.v:null;for(i=0;i<x.chunks;i++)P.push(c.doc(k+'__c'+i).get());
       return Promise.all(P).then(function(A){return A.map(function(q){return (q.data()||{}).v||'';}).join('');});});},
