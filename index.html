@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="5f2942a0ece6">
+<meta charset="UTF-8"><meta name="ct-version" content="e1f05f921e44">
 <script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -36009,9 +36009,10 @@ window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},n
     [S.premier,S.binge&&S.binge.i,S.jour&&S.jour.i].concat(S.top.slice(0,3)).forEach(function(q){if(q&&q.banner)veut(q.banner,4);});
     var A=Object.keys(J);A.sort(function(a,b){return J[b]-J[a];});A.slice(0,130).forEach(function(u){L.push(function(){var g=J[u];return loadImg(u,g===1?(P?'w185':'w342'):g===2?'w500':g===4?'w1280':'w500').then(function(im){if(im){M[u]=g===4?{g:im,f:floue(im),c:carte(im,460,true)}:{c:carte(im,g===1?(P?190:230):g===2?400:420,g===3),f:floue(im)};if(g!==4&&im.close)im.close();}});});});
     besoins().forEach(function(n){L.push(function(){return img3(n);});});L.push(function(){return img3('logo','nocta/streamly.webp');},function(){return img3('icone','nocta/streamly-icone.webp');},police);if(S.tete)L.push(function(){return img3('tete',D3+'tete-'+S.tete+'.webp');});
-    if(AVEC){var v={};SC.forEach(function(q){q.v.forEach(function(w){v[w[1]]=1;});});Object.keys(v).forEach(function(id){L.push(function(){return voix(id);});});}
+    var nv=0,fv,pv=new Promise(function(r){fv=r;});   /* les voix d'abord : la bande-son se fabrique pendant que les images arrivent */
+    if(AVEC){var v={};SC.forEach(function(q){q.v.forEach(function(w){v[w[1]]=1;});});L=Object.keys(v).map(function(id){nv++;return function(){return voix(id).then(function(){if(!--nv)fv();});};}).concat(L);}if(!nv)fv();
     function un(){if(i>=L.length||moi!==S)return Promise.resolve();return L[i++]().catch(function(){}).then(function(){n++;dit(Math.round(n/L.length*88));return un();});}
-    return Promise.all([un(),un(),un(),un(),un(),un(),un(),un()]);}
+    return {voix:pv,tout:Promise.all([un(),un(),un(),un(),un(),un(),un(),un()])};}
   /* chaque image est « touchée » une fois avant la lecture : la carte graphique l'a déjà, rien n'accroche au milieu du film */
   function chauffe(cx){var L=[],k;for(k in M){L.push(M[k].c);if(M[k].g)L.push(M[k].g);}for(k in B)L.push(B[k]);var i=0;return new Promise(function(r){(function pas(){var n=0;while(i<L.length&&n++<4){try{cx.globalAlpha=.004;cx.drawImage(L[i],0,0,3,3);}catch(_){}i++;}cx.globalAlpha=1;if(i<L.length)setTimeout(pas,4);else r();})();});}
   /* ---------- petits outils ---------- */
@@ -36353,7 +36354,8 @@ window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},n
         out.innerHTML='<p>✅ Ta vidéo est prête ('+(blob.size/1048576).toFixed(1).replace('.',',')+' Mo)</p><div class="an25-b"><a class="go" href="'+url+'" download="'+name+'">⬇️ Télécharger</a>'+(navigator.canShare?'<button type="button" data-share="1">📤 Partager</button>':'')+'</div>';
         var sh=out.querySelector('[data-share]');if(sh)sh.onclick=function(){var f=new File([blob],name,{type:type});if(navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Mon année '+YR}).catch(function(){});else toast('Partage de fichier impossible ici : télécharge la vidéo');};try{confetti();}catch(_){}}});});
     var dit=function(n){if(moi===S&&ld.isConnected){ld.firstChild.style.transform='scaleX('+n/100+')';ld.lastChild.textContent='Je monte ton film… '+n+' %';}};
-    prep(dit).then(function(){if(moi!==S)return;calque(0);calque(1);calque(2);return bandeSon();}).then(function(){if(moi!==S||!cv.isConnected)return;dit(96);return chauffe(cv.getContext('2d',{alpha:false}));}).then(function(){if(moi!==S||!cv.isConnected)return;pret=true;ld.remove();gp.hidden=false;v.querySelectorAll('.an25-b [disabled]').forEach(function(b){b.disabled=false;});});}
+    var pr=prep(dit),so=pr.voix.then(function(){return moi===S?bandeSon():null;});
+    pr.tout.then(function(){if(moi!==S)return;calque(0);calque(1);calque(2);return so;}).then(function(){if(moi!==S||!cv.isConnected)return;dit(96);return chauffe(cv.getContext('2d',{alpha:false}));}).then(function(){if(moi!==S||!cv.isConnected)return;pret=true;ld.remove();gp.hidden=false;v.querySelectorAll('.an25-b [disabled]').forEach(function(b){b.disabled=false;});});}
   try{cinePage('annee','🎞️ Mon année','badges',render);}catch(e){console.warn('annee25',e);}
   document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('header nav .nav-btn')&&!e.target.closest('[data-view="annee"]'))stop();},true);
   function chiffres(n,h){return img3('a-chiffres').then(function(){var c=B['a-chiffres'],k=h/CH.h,e=h*.056,s=String(n).split(''),w=e,X=0,o,y;if(!c)return null;s.forEach(function(d){w+=CH.c[+d][1]*k-e;});o=toile(w,h);y=o.getContext('2d');s.forEach(function(d){var q=CH.c[+d];y.drawImage(c,q[0],0,q[1],CH.h,X,0,q[1]*k,h);X+=q[1]*k-e;});return o;});}

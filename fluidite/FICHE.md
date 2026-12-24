@@ -2,7 +2,7 @@
 
 Tout ce qui a été fait pour que Streamly soit fluide. **On n’enlève jamais rien d’ici** : un garde vérifie chaque ligne avant une mise en ligne et la refuse s’il en manque une.
 
-Cette page est faite par `node scripts/fluidite.mjs`. Pour ajouter une ligne, c’est dans ce fichier-là.
+Cette page est faite par `node fluidite/garde.mjs`. Pour ajouter une ligne, c’est dans ce fichier-là.
 
 ## 🎬 L’image du film
 
@@ -52,6 +52,7 @@ Cette page est faite par `node scripts/fluidite.mjs`. Pour ajouter une ligne, c�
 - **Rien ne passe par-dessus un film ou un jeu** (23/12/2026). Le travail « plus tard » attend.
 - **Les affiches hors de l’écran ne sont pas dessinées** (23/12/2026). La collection passe de 26 à 57 images par seconde avec 600 titres.
 - **Les petits travaux passent par morceaux** (22/12/2026). Jamais plus de 5 millièmes de seconde d’un coup.
+- **Le film de « Mon année » est prêt plus vite** (24/12/2026). Sa bande-son se fabrique pendant que les images arrivent, plus après elles : 5 secondes d’attente en moins.
 - **Les actus se préparent quand rien ne bouge** (23/12/2026). La page est prête avant le clic.
 - **La barre de verre reste seulement dans « Regarder »** (23/12/2026). Elle n’est plus dans le menu de base.
 
@@ -75,4 +76,4 @@ Ce qui peut ralentir une page est compté. Une nouveauté qui en ajoute est refu
 | écouteurs de la souris sur toute la page | 5 | 5 |
 | minuteurs de moins d’un dixième de seconde | 1 | 1 |
 | règles qui font recalculer toute la page (*+*, div+div) | 0 | 0 |
-| poids de la page, en Ko | 5072 | 5400 |
+| poids de la page, en Ko | 5073 | 5400 |

@@ -49,6 +49,7 @@ const LISTE = [
     ['23/12/2026', 'Rien ne passe par-dessus un film ou un jeu', 'Le travail « plus tard » attend.', [[I, 'function nf22Occ()']]],
     ['23/12/2026', 'Les affiches hors de l’écran ne sont pas dessinées', 'La collection passe de 26 à 57 images par seconde avec 600 titres.', [[I, 'content-visibility:auto;contain-intrinsic-size:auto 320px']]],
     ['22/12/2026', 'Les petits travaux passent par morceaux', 'Jamais plus de 5 millièmes de seconde d’un coup.', [[I, 'if(performance.now()-z>5)']]],
+    ['24/12/2026', 'Le film de « Mon année » est prêt plus vite', 'Sa bande-son se fabrique pendant que les images arrivent, plus après elles : 5 secondes d’attente en moins.', [[I, 'pr.voix.then(function(){return moi===S?bandeSon():null;})'], [I, 'la bande-son se fabrique pendant que les images arrivent']]],
     ['23/12/2026', 'Les actus se préparent quand rien ne bouge', 'La page est prête avant le clic.', [[I, 'les actus sont lues d\'avance']]],
     ['23/12/2026', 'La barre de verre reste seulement dans « Regarder »', 'Elle n’est plus dans le menu de base.', [[I, '!/* BAR31 début */']]],
   ]],
@@ -75,7 +76,7 @@ function sansFin() {
   return [...vus].filter(w => (D[w].match(/([a-z-]+)\s*:/g) || []).some(x => !bon.test(x.replace(/\s*:/, ''))));
 }
 const manque = []; let n = 0;
-const md = ['# La grande fiche de la fluidité', '', 'Tout ce qui a été fait pour que Streamly soit fluide. **On n’enlève jamais rien d’ici** : un garde vérifie chaque ligne avant une mise en ligne et la refuse s’il en manque une.', '', 'Cette page est faite par `node scripts/fluidite.mjs`. Pour ajouter une ligne, c’est dans ce fichier-là.', ''];
+const md = ['# La grande fiche de la fluidité', '', 'Tout ce qui a été fait pour que Streamly soit fluide. **On n’enlève jamais rien d’ici** : un garde vérifie chaque ligne avant une mise en ligne et la refuse s’il en manque une.', '', 'Cette page est faite par `node fluidite/garde.mjs`. Pour ajouter une ligne, c’est dans ce fichier-là.', ''];
 for (const [titre, L] of LISTE) {
   md.push('## ' + titre, '');
   for (const [d, quoi, pourquoi, reperes] of L) {
