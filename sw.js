@@ -128,35 +128,91 @@ self.addEventListener('notificationclick',function(e){e.notification.close();var
 function nnorm(s){return ' '+String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim()+' ';}
 /* NA19 début */
 /* 📰 une actu parle-t-elle VRAIMENT de ce titre ? (même règle que NA19 dans index.html : pas d'homonyme, de spin-off, de suite, de jeu vidéo…) */
-function naN(s){return ' '+String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim()+' ';}
-function naDe(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'');}
-var NA_SPIN_B=/(?:spin off|spinoff|derive|derivee|prequel|prequelle|remake|reboot|univers|universe|franchise|createurs?|creators?)(?: de| du| d| des| of| to| a)?(?: la| le| l| les| the)? $/,
+function naN(s){return ' '+String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()+' ';}
+function naDe(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+/* 24/12/2026 : « ‘Anything But Ghosts’ : Curry Barker Is a Phony Ghost Hunter » avait été rattaché à la série Phony. Un mot de la phrase ne suffit plus : le titre doit être le SUJET. Dans le doute, rien (ni affiche, ni notification).
+   Ce qui vient juste avant ou juste après le nom, et qui dit que l'article parle d'autre chose : */
+var NA_DE='(?: de| du| d| des| of| to| a| from| for)?(?: la| le| l| les| the)?(?: serie| series| film| films| show| saga)?(?: de| d| of)?(?: la| le| l| les| the)? $',
+    NA_SPIN_B=new RegExp('(?:spin offs?|spinoffs?|derivee?s?|prequels?|prequelles?|prologue|remake|reboot|univers|universe|franchise|createurs?|creatrices?|creators?|heritiere?|successeur|successor|follow up|documentaire|documentary|parodie|parody|equivalent|version \\w+|facon|in the vein|dans la veine|dans l esprit|dans le style|inspires?|inspired|rappelle|remplace|remplacer|replace|concurrent|rival|fans?|makers?|producers|minds behind|team behind|equipe)'+NA_DE),
+    NA_REF_B=/ (?:(?:apres|after|depuis|since)(?: le| la| the| l)? (?:phenomene|phenomenon|succes|success|carton|triomphe|hit|film|serie|series|movie)(?: de| of| d)?|apres|after|avant|before|comme|like|than|que|mieux que|better than|depuis|since|sans|without|entre|contre|vs|versus|et|and|with|avec|via|post|pre)(?: la| le| l| les| the)? $/,
     NA_SEQ_B=/(?:suite|sequel)(?: de| du| d| of| to)?(?: la| le| l| les| the)? $/,
-    NA_AFTER=/^ (?:spin off|spinoff|prequel|sequel|remake|reboot|universe|univers|franchise|and the |et l |et la |et le |et les |presents|origins|legacy|academy|mexico|chronicles|shop |store |boutique |experience|studio tour|exhibition|exposition)/,
-    NA_PERSON_B=/(?:actrice|acteur|actor|actress|star|vedette|realisateur|realisatrice|director|compositeur|composer|producteur|productrice|producer|scenariste|interprete)(?: de| du| d| des| of)?(?: la| le| l| les| the)? $/,
+    NA_AFTER=/^ (?:s )?(?:\w+ )?(?:spin offs?|spinoffs?|prequels?|prequelle|remake|reboot|universe|univers|franchise|documentary|documentaire|follow up|followup|successor|replacement|parody|moment|vibes|style|like|inspired|esque|sequel series|movie universe) /,
+    NA_AFTER2=/^ (?:s )?(?:sequel|and the |et l |et la |et le |et les |presents|origins|legacy|academy|mexico|chronicles|shop |store |boutique |experience|studio tour|exhibition|exposition|le jeu |the game |live |concert|comics?|manga |novel|roman )/,
+    NA_PERSON_B=/(?:actrices?|acteurs?|actors?|actress|stars?|vedettes?|heros|heroine|realisateurs?|realisatrices?|directors?|compositeurs?|compositrice|composers?|producteurs?|productrices?|producers?|scenaristes?|showrunners?|interpretes?|auteurs?|autrice|author|writers?|ex|ancien|ancienne)(?: de| du| d| des| of)?(?: la| le| l| les| the)?(?: serie| film)?(?: de| d)?(?: la| le| l| les| the)? $/,
+    NA_PERSON_A=/^ (?:s )?(?:stars?|actors?|actress|actresses|directors?(?! s? ?cut)|showrunners?|writers?|producers?|composers?|creators?|alum|alums|veteran|boss|author|co star|co stars|fans?|filmmaker|duo) /,
+    NA_SUJET=/ (?:season|saison|episodes?|finale|final|series finale|characters?|personnages?|scenes?|filming|tournage|tease|teases|return|returns|spoilers?|on set|reunion|reviews?|critics|critiques|cut|backlash|release|delayed|negative|moment|improvise|role|roles) /,
     NA_SER_B=/(?:serie|series|show|saison \d+|season \d+)(?: tele| tv)?(?: de| du| d| of)?(?: la| le| l| the)? $/,
     NA_SER_A=/^ (?:la serie|serie|series|show|tv show|saison \d|season \d|s\d+ |episode)/,
     NA_FILM_B=/(?:film|films|movie|movies|long metrage)(?: de| du| d| of)?(?: la| le| l| the)? $/,
     NA_FILM_A=/^ (?:le film|les films|film|films|movie|movies|au cinema|the movie)/,
     NA_NUM_A=/^ (?:[2-9]|ii|iii|iv|vi|vii|viii|ix|part (?:two|three|four|ii|iii|iv|[2-9])|partie [2-9]|deuxieme partie|troisieme partie|chapitre [2-9]|chapter [2-9]) /,
-    NA_MEDIA=/jeux? video|video ?games?|\blego\b|broadway|comedie musicale|\bmusical\b|piece de theatre|theme park|parc d attractions?|\bfunko\b/;
-/* e = {k: nom normalisé, t: ton titre, s: true série / false film / null inconnu, caps: titre écrit EN MAJUSCULES (FROM)} */
-function naAbout(x,e){
-  if(!x||!e||!e.k)return false;
-  var W=e.k.trim().split(' '),re=new RegExp('(^|[^A-Za-z0-9])('+W.join('[^A-Za-z0-9]+')+')(?=[^A-Za-z0-9]|$)','gi'),
-      H=[x.t,x.o].filter(Boolean),numEnd=/(?:\d|\bii+|\biv|\bvi*)$/.test(e.k.trim());
-  for(var h=0;h<H.length;h++){var hd=naDe(H[h]),m;re.lastIndex=0;
-    while((m=re.exec(hd))){var pos=m.index+m[1].length,end=pos+m[2].length,c=hd.charAt(pos),pre=hd.slice(Math.max(0,pos-2),pos);
-      /* écrit comme un titre : « the body positivity » n'est pas The Body ; « From… » n'est pas FROM */
-      if(e.caps?m[2]!==m[2].toUpperCase():!(/[A-Z0-9]/.test(c)||/[«"“'‘]/.test(pre)))continue;
-      var before=naN(hd.slice(Math.max(0,pos-48),pos)),after=naN(hd.slice(end,end+48));
-      if(NA_SPIN_B.test(before)||NA_PERSON_B.test(before)||NA_AFTER.test(after))continue;  /* « l'actrice de Harry Potter … » parle d'elle */                       /* spin-off, série dérivée, pièce « … et l'Enfant maudit » */
-      if(e.s===true&&(NA_FILM_B.test(before)||NA_FILM_A.test(after)))continue;      /* « les films Harry Potter » ≠ la série */
-      if(e.s===false&&(NA_SER_B.test(before)||NA_SER_A.test(after)||NA_SEQ_B.test(before)||(!numEnd&&NA_NUM_A.test(after))))continue; /* la série, ou la suite (Dune 3) */
-      if(NA_MEDIA.test(naN(hd.slice(0,pos)+' '+hd.slice(end))))continue;            /* jeu vidéo, LEGO, comédie musicale… */
-      return true;}}
-  return false;}
-function swNaMine(x,NA){var h=naN((x.t||'')+' '+(x.o||''));for(var i=0;i<NA.length;i++){var e=NA[i];if(h.indexOf(' '+e.k+' ')>=0&&naAbout(x,{k:e.k,t:e.t,s:e.s,caps:e.c}))return e.t;}return '';}
+    NA_MEDIA=/jeux? video|video ?games?|\blego\b|broadway|comedie musicale|\bmusical\b|piece de theatre|theme park|parc d attractions?|\bfunko\b/,
+/* ce qui entoure un vrai titre : « Phony saison 2 », « bande-annonce de Phony », « la série Phony » */
+    NA_TITRE_A=/^ (?:s )?(?:la serie|le film|serie|series|show|tv show|film|movie|anime|saisons? |seasons? |s\d+ |episodes?|finale|final|bande annonce|bandes annonces|trailers?|teasers?|review|critique|avis|cast |casting|date de sortie|release|premiere|official |officielle? |officiel |parties? |parts? |volumes? |chapitres? |chapters? |\d+ |vf |vostfr |ending|fin expliquee|renouvel|renewed|annul|cancel|canceled|revient|returns|reviendra|sur netflix|on netflix|sur prime|on prime|sur disney|on disney|sur apple|on apple|sur hbo|on hbo|sur canal|sur max|on max|on hulu|on peacock|on paramount|au cinema|in theaters|streaming|est il|est elle|debarque|arrive|gets|sets|reveals|unveils|drops|devoile|box office|ressort|depasse|officially|officiellement|a droit|aura|will|has|is |est |a une|sort |sortira|:) ?/,
+    NA_TITRE_B=/ (?:serie|series|film|movie|show|anime|trailers?|teasers?|bandes? annonces?|saison \w+|season \w+|finale?|fin|episodes? ?\d*|cast|casting|tournage|critique|review|images|affiche|poster|posters|date de sortie|renews?|renouvelle|cancels|annule|annonce|personnages?|personnage|scene)(?: finale)?(?: de| du| d| of| for| pour| from| in| dans)?(?: la serie| le film| l anime)?(?: la| le| l| les| the)? $/,
+/* des mots qui ouvrent une phrase sans être un titre : « Exclu : », « Netflix : », « Bande-annonce : » */
+    NA_VIDE=/ (?:exclu|exclusif|exclusive|exclusivite|officiel|official|breaking|update|video|videos|trailer|teaser|bande|annonce|bandes|annonces|netflix|prime|disney|plus|hbo|max|hulu|apple|tv|canal|paramount|peacock|amazon|bbc|fx|amc|starz|showtime|cbs|nbc|abc|fox|mgm|s|de|du|la|le|les|l|the|a|on|sur|series|serie|film|movie|anime|new|nouveau|nouvelle|nouvelles|premiere|premier|premieres|images|first|look|watch|news|actu|actus|info|streaming|cinema|critique|review|interview|dossier|casting|et|and|en|dernier|derniere|final|finale|officielle)(?= )/g,
+    NA_PETITS=/^(?:the|a|an|of|and|in|on|at|to|for|or|but|is|le|la|les|l|un|une|de|du|des|d|et|en|au|aux|a|ou|dans|sur|pour|my|me|you|i|it|mon|ma|mes)$/,
+/* les familles : quand l'article nomme l'enfant (spin-off, suite), il ne parle pas du parent */
+    NA_FAM={'game of thrones':'house of the dragon|knight of the seven kingdoms|chevalier des sept royaumes|aegon|targaryen|dunk|ten thousand ships|10 000 ships|sea snake','the walking dead':'daryl dixon|dead city|ones who live|fear the walking dead|world beyond','breaking bad':'better call saul|el camino|pluribus','better call saul':'pluribus',
+      'stranger things':'tales from 85|histoires de 85|first shadow','the boys':'gen v|vought rising|diabolical','yellowstone':'1883|1923|1944|the madison|marshals|6666|dutton ranch|frisco king|nola king','tulsa king':'frisco king|nola king','dexter':'original sin|resurrection|new blood','the witcher':'blood origin|sirens of the deep','money heist':'berlin','la casa de papel':'berlin',
+      'the big bang theory':'young sheldon|georgie|stuart fails','young sheldon':'georgie','how i met your mother':'how i met your father','vikings':'valhalla','bridgerton':'queen charlotte|reine charlotte','la chronique des bridgerton':'queen charlotte|reine charlotte','squid game':'the challenge|le defi','peaky blinders':'immortal man|l immortel','the mandalorian':'mandalorian and grogu|mandalorian et grogu|mandalorian grogu',
+      'star wars':'mandalorian|andor|ahsoka|starfighter|skeleton crew|acolyte|rise of skywalker|ascension de skywalker|last jedi|derniers jedi|force awakens|reveil de la force|rogue one|solo|revenge of the sith|revanche des sith|visions','avengers':'doomsday|secret wars|endgame|infinity war|ultron|kang','john wick':'ballerina|the continental|caine',
+      'harry potter':'fantastic beasts|animaux fantastiques|hogwarts legacy|cursed child|enfant maudit|wizards of baking|making magic','hunger games':'sunrise on the reaping|lever de soleil|songbirds|serpent','the hunger games':'sunrise on the reaping|lever de soleil|songbirds|serpent','the lord of the rings':'rings of power|hunt for gollum|war of the rohirrim','le seigneur des anneaux':'anneaux de pouvoir|rings of power|gollum|rohirrim',
+      'jurassic park':'jurassic world|rebirth|renaissance','jurassic world':'rebirth|renaissance|dominion|fallen kingdom|chaos theory|theorie du chaos|camp cretaceous|colo du cretace','top gun':'maverick','blade runner':'2049|2099','alien':'earth|romulus|covenant|resurrection','predator':'badlands|killer of killers','the conjuring':'last rites|annabelle|the nun|first communion|heure du jugement','dune':'prophecy|messiah|messie',
+      'suits':'suits la|suits l a','the office':'the paper','ncis':'origins|sydney|hawai|los angeles|new orleans|tony and ziva|tony et ziva','grey s anatomy':'station 19|private practice','american horror story':'stories','outlander':'blood of my blood','sons of anarchy':'mayans','naruto':'boruto','dragon ball':'daima|dragon ball super|dragon ball z','my hero academia':'vigilantes|illegals','invincible':'atom eve','it':'welcome to derry|bienvenue a derry','buffy the vampire slayer':'new sunnydale','buffy contre les vampires':'new sunnydale','the last kingdom':'seven kings must die','the handmaid s tale':'testaments','the handmaid s tale la servante ecarlate':'testaments','monster hunter':'rise|wilds|world','deadpool':'wolverine','spider man':'brand new day|no way home|beyond the spider verse|spider noir','superman':'man of tomorrow|supergirl','the batman':'the penguin|part ii','grease':'pink ladies','rick and morty':'the anime','power':'book ii|book iii|book iv|raising kanan|ghost|force'};
+/* les bouts entre guillemets. ti : écrit comme un titre (« Anything But Ghosts »), pas comme une phrase dite par quelqu'un */
+function naGuill(h){var Q=[],m,re=/\u00ab\s*([^\u00bb]{2,90}?)\s*\u00bb|\u201c([^\u201d]{2,90})\u201d|"([^"]{2,90})"|\u2018(.{2,90}?)[,.]?\u2019(?![A-Za-z])|(?:^|[\s(:\u2014\u2013-])'(.{2,90}?)[,.]?'(?![A-Za-z])/g;
+  while((m=re.exec(h))){var t=m[1]||m[2]||m[3]||m[4]||m[5],a=m.index+m[0].indexOf(t),W=t.split(/[^A-Za-z0-9]+/).filter(function(w){return w&&!NA_PETITS.test(w.toLowerCase());}),M=W.filter(function(w){return /^[A-Z0-9]/.test(w);});
+    Q.push({a:a,b:a+t.length,t:t,n:naN(t).trim(),ti:W.length>0&&W.length<8&&M.length>=Math.max(1,Math.ceil(W.length*.6))&&!/[!?]$/.test(t)});}
+  return Q;}
+/* 0 = le nom n'y est pas ; -1 = il y est mais l'article parle d'autre chose, ou on n'est pas sûr ; sinon une note : plus elle est haute, plus c'est lui le sujet */
+function naLit(titre,e){
+  var hd=naDe(titre),k=e.k.trim(),W=k.split(' '),re=new RegExp('(^|[^A-Za-z0-9])('+W.join('[^A-Za-z0-9]+')+')(?=[^A-Za-z0-9]|$)','gi'),m,Q=null,mieux=0,tout=naN(hd),
+      gros=W.filter(function(w){return !NA_PETITS.test(w);}),numEnd=/(?:\d|\bii+|\biv|\bvi*)$/.test(k),MM,maj,fam=NA_FAM[k];
+  while((m=re.exec(hd))){re.lastIndex=m.index+m[1].length+1;if(!mieux)mieux=-1;
+    var pos=m.index+m[1].length,end=pos+m[2].length,mot=m[2],before=naN(hd.slice(Math.max(0,pos-60),pos)),after=naN(hd.slice(end,end+60)),suite=hd.slice(end),pre=hd.slice(0,pos);
+    if(!Q){Q=naGuill(hd);MM=hd.split(/[^A-Za-z0-9’'\u2019]+/).filter(function(w){return w.length>3;});maj=MM.length>3&&MM.filter(function(w){return /^[A-Z0-9]/.test(w);}).length>.62*MM.length;}
+    var q=null,avantQ=false,apresQ=false;Q.forEach(function(x){if(x.a<=pos&&x.b>=end)q=x;else if(x.ti&&x.n!==k){if(x.b<=pos)avantQ=true;else apresQ=true;}});
+    /* écrit comme un titre : « the body positivity » n'est pas The Body ; « From… » n'est pas FROM */
+    if(e.caps?mot!==mot.toUpperCase():!/[A-Z0-9]/.test(mot.charAt(0))&&!q)continue;
+    if(!e.caps&&!q&&gros.length<3&&mot!==naDe(e.t)){var P=mot.split(/[^A-Za-z0-9]+/).filter(function(w){return w&&!NA_PETITS.test(w.toLowerCase());});if(P.some(function(w){return !/^[A-Z0-9]/.test(w);}))continue;}
+    if(fam&&new RegExp(' (?:'+fam+') ').test(tout))continue;                                         /* House of the Dragon n'est pas Game of Thrones */
+    var pers=NA_PERSON_A.test(after);
+    if(NA_SPIN_B.test(before)||NA_PERSON_B.test(before)||NA_AFTER.test(after)||NA_AFTER2.test(after))continue;
+    if(pers&&(avantQ||apresQ||!NA_SUJET.test(after)||/ (?:sequel series|spin offs?|spinoffs?|prequels?) /.test(tout)))continue;                                       /* « Obsession Director Curry Barker… » : l'article parle d'une personne */
+    if(NA_REF_B.test(before)&&!/ (?:que|than|et|and|with|avec|sans|without) $/.test(before.replace(/ (?:la|le|l|les|the) $/,' ')))continue; /* « Après Obsession, … » */
+    if(e.s===true&&(NA_FILM_B.test(before)||NA_FILM_A.test(after)))continue;      /* « les films Harry Potter » ≠ la série */
+    if(e.s===false&&(NA_SER_B.test(before)||NA_SER_A.test(after)||NA_SEQ_B.test(before)||(!numEnd&&NA_NUM_A.test(after))))continue; /* la série, ou la suite (Dune 3) */
+    if(e.s===false&&!numEnd&&/^\s*:\s*(?:[A-Z][\w\u2019'-]*\s?){1,4}(?=$|[,:\u2013\u2014|(\u00bb\u201d"\u2019])/.test(suite)&&!NA_TITRE_A.test(after))continue;                  /* « Jumanji: Open World » n'est pas Jumanji */
+    if(NA_MEDIA.test(naN(pre+' '+suite)))continue;            /* jeu vidéo, LEGO, comédie musicale… */
+    var note=0;
+    if(q){                                                     /* entre guillemets : le titre entier, pas un bout */
+      if(q.n!==k){var av=naN(hd.slice(q.a,pos)).trim(),ap=naN(hd.slice(end,q.b)).trim();if(av&&!/^(?:the|le|la|les|l|star wars|marvel|marvel s|marvel studios|dc|dc s|disney|disney s|netflix s)$/.test(av))continue;if(ap&&!(e.s!==false&&/^(?:season|saison|s\d|episode|part|partie|volume|vol|chapter|chapitre|the final|final)/.test(ap))&&!(e.s===true&&/^\s*[:\u2013\u2014]/.test(suite)))continue;}
+      note=1000;if(avantQ)note=400;}
+    else{
+      if(avantQ)continue;                                     /* un autre titre est entre guillemets avant : c'est lui le sujet */
+      if(apresQ&&!(/^\s*[:\u2013\u2014|]/.test(suite)&&!naN(pre).replace(NA_VIDE,' ').trim())&&!NA_SER_A.test(after))continue;
+      var debut=pre;Q.forEach(function(x){if(!x.ti&&x.b<=pos)debut=debut.replace(x.t,' ');});var seul=!naN(debut).replace(NA_VIDE,' ').trim(),coupe=/^\s*(?:[:,\u2013\u2014|(]|$)/.test(suite);
+      /* avant les deux-points, un autre titre : « House of the Dragon saison 3 : … Game of Thrones » */
+      var tete=pre.match(/^(.{2,70}?)\s*(?::|\s[\u2013\u2014|-]\s)/);if(tete&&!seul){var tn=naN(tete[1]);if(/ (?:saison|season|trailer|teaser|bande annonce|film|movie|serie|series|anime|episode|review|critique) /.test(tn)&&tn.replace(NA_VIDE,' ').replace(/ (?:saison|season|episode|\d+)(?= )/g,' ').trim())continue;}
+      /* collé à un autre mot en majuscule dans une phrase normale : un nom plus long (« Avengers Doomsday ») */
+      if(!maj&&/^\s+[A-Z][a-z]/.test(suite)&&!NA_TITRE_A.test(after)&&!NA_SER_A.test(after)&&!NA_FILM_A.test(after)&&gros.length<3)continue;
+      /* un seul vrai mot (Phony, Obsession, The Body) : il faut une preuve que c'est le titre */
+      if(gros.length<2&&!e.caps){
+        if(/ (?:a|an|un|une|his|her|their|its|this|that|son|sa|ses|ce|cette|some|no|very|so|more|most|plus|tres) $/.test(before)&&!/ a $/.test(W[0]+' '))continue;
+        if(!(seul&&(coupe||NA_TITRE_A.test(after)))&&!NA_TITRE_B.test(before)&&!NA_SER_A.test(after)&&!/^ (?:s )?(?:trailer|teaser|bande annonce|season|saison) /.test(after)&&!(/ de (?:la |le |l |the )?$/.test(before)&&NA_SUJET.test(after)&&W.length>1))continue;}
+      note=300+(seul?200:0);if(NA_TITRE_A.test(after)||NA_TITRE_B.test(before))note+=60;}
+    note+=Math.max(0,99-pos)+k.length/100;if(note>mieux)mieux=note;}
+  return mieux;}
+/* e = {k: nom normalisé, t: ton titre, s: true série / false film / null inconnu, caps: titre écrit EN MAJUSCULES (FROM)}. Rend 0 (non) ou une note.
+   Le titre d'origine (x.o, en anglais) fait foi ; la traduction ne sert que si le nom n'y est pas */
+function naAbout(x,e){if(!x||!e||!e.k)return 0;var a=x.o?naLit(x.o,e):0;if(!a)a=naLit(x.t,e);return a>0?a:0;}
+/* parmi tous tes titres, celui dont l'article parle le plus */
+function naChoix(x,L){var b=null,bn=0,c=null,cn=0;for(var i=0;i<L.length;i++){var n=naAbout(x,L[i]);if(n>bn){if(b&&b.t!==L[i].t){c=b;cn=bn;}bn=n;b=L[i];}else if(n>cn&&b&&b.t!==L[i].t){cn=n;c=L[i];}}
+  /* « Harry Potter, Emily in Paris, Jumanji : on regarde quoi ? » : une liste, donc personne */
+  if(c&&bn<1000&&(' '+b.k+' ').indexOf(' '+c.k+' ')<0&&(' '+c.k+' ').indexOf(' '+b.k+' ')<0&&/^[^:,]{2,40},[^:,]{2,40}[,&:\u2026]/.test(x.o||x.t||''))return null;return b;}
+function swNaMine(x,NA){var h=naN((x.t||'')+' '+(x.o||'')),e=naChoix(x,NA.filter(function(e){return h.indexOf(' '+e.k+' ')>=0;}).map(function(e){return {k:e.k,t:e.t,s:e.s,caps:e.c};}));return e?e.t:'';}
 /* NA19 fin */
 /* 🙈 zéro spoiler « Avengers: Doomsday » jusqu'au lundi 21/12/2026 14h15 : aucune actu du film (ni Marvel) en notification */
 function zs21Bad(x,now){if(!x||now>=new Date(2026,11,21,14,15).getTime())return false;var s=String((x.t||'')+' '+(x.o||'')+' '+(x.d||'')+' '+(x.u||'')).toLowerCase();try{s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');}catch(_){}return /doomsday|secret ?wars|fatalis|\bdoom\b|avengers|\bmarvel\b|\bmcu\b|\brusso\b|downey|kevin feige|x-men|fantastic four|quatre fantastiques|thunderbolts|spider-man|wakanda|\bloki\b|\bthor\b|captain america|black panther|deadpool|wolverine|sorcier supreme|doctor strange|docteur strange/.test(s);}

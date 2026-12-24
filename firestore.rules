@@ -22,10 +22,13 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isMe(uid) || isAdmin();
       // on ne peut pas s'auto-valider : approved doit être false à la création (sauf l'admin)
-      allow create: if isMe(uid) && (request.resource.data.approved == false || isAdmin());
+      allow create: if isMe(uid) && (isAdmin()
+        || (request.resource.data.approved == false && !('nfx' in request.resource.data)));
       // l'utilisateur peut mettre à jour sa fiche sans toucher à « approved »
       allow update: if isAdmin()
-        || (isMe(uid) && request.resource.data.approved == resource.data.approved);
+        || (isMe(uid) && request.resource.data.approved == resource.data.approved
+          // « nfx » = à qui l'admin prête son Stremio : lui seul le décide
+          && request.resource.data.get('nfx', null) == resource.data.get('nfx', null));
       allow delete: if isAdmin();
 
       // sauvegarde de la collection, des réglages (dont les effets ✨ V38), etc.

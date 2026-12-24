@@ -7,13 +7,15 @@ Cette page est faite par `node fluidite/garde.mjs`. Pour ajouter une ligne, c’
 ## 🎬 L’image du film
 
 - **Le lissage : la caméra tourne sans accroc** (24/12/2026). Un film a 24 images par seconde, un écran 60 : une image restait 2 tours d’écran, la suivante 3, et ça accrochait. Maintenant chacune reste exactement le même temps (2,5 tours). La carte graphique mélange juste les deux images quand l’écran change au milieu ; rien n’est inventé, le film garde son allure. Il ne sert pas quand ça tombe déjà juste (écran 120, vidéo à 30 ou 60).
+- **La 4K va tout droit du décodeur à l’écran** (24/12/2026). L’appli ne redessine plus les images 4K : la vidéo s’affiche directement, c’est le chemin le plus léger pour la carte graphique. Mesuré dans la même lecture : 32 images perdues sur 398 sans le lissage, 103 sur 339 avec. Le lissage reste pour la 1080p.
+- **La 4K choisie reste jusqu’à la fin du film** (24/12/2026). Aucun message ne demande de prendre la 1080p.
 - **Le lissage s’enlève avant de gêner, et revient tout seul** (24/12/2026). L’appareil est occupé ailleurs : le film continue sans lui, rien ne se voit. Il revient une minute après, puis cinq. Au démarrage il attend que ce soit calme.
 - **Les sous-titres et la nouvelle version passent au-dessus du lissage** (24/12/2026). Sinon ils seraient cachés.
 - **Mac et iPhone : plus d’image blanche ou pixelisée** (23/12/2026). Des films se disent dans un format et en contiennent un autre. On lit le vrai format dans les premières images et on corrige l’étiquette avant de les donner au navigateur.
 - **Mac et iPhone un peu anciens : les films en Dolby et DTS se lancent** (24/12/2026). Avant la version 26, Safari ne sait pas refabriquer du son : presque toutes les versions françaises échouaient. Le Dolby lui est donné tel quel (Apple le lit tout seul), le reste est converti par la page, sans perte.
 - **Beaucoup de monde en même temps** (24/12/2026). Pendant un film, l’appli ne demande presque plus rien à la base en ligne. À partir de 60 comptes, elle relit moins de choses à la fois. Simulé : 1000 personnes et un film chacune tiennent dans la base gratuite ; avant, 100 la dépassaient déjà. Si elle est pleine, les films continuent.
-- **La version choisie va avec l’écran** (23/12/2026). Sur un écran 1080p, la 4K ne se voit pas mais l’appareil calcule quatre fois plus d’images, et une image saute quand la caméra tourne. La belle 1080p passe donc devant. Sur une télé ou un écran 4K, la 4K reste la première. Elle est toujours dans « Sources ».
-- **Des images sautent : une version plus facile prend la suite** (23/12/2026). Compté toutes les 5 secondes sur le vrai film. Deux fois de suite plus d’une image sur 25 : on change tout seul, sans coupure. Si tu as choisi la version toi-même, on te le propose seulement.
+- **Tout démarre en 1080p, la 4K quand tu la choisis** (23/12/2026). La 4K demande quatre fois plus de travail à l’appareil. La belle 1080p part donc la première, sur tous les écrans (demandé le 24/12/2026). La 4K est dans « Sources » : une fois choisie, elle est retenue pour ce titre.
+- **Des images sautent : une version plus facile prend la suite** (23/12/2026). Compté toutes les 5 secondes sur le vrai film. Deux fois de suite plus d’une image sur 25 : on change tout seul, sans coupure. Si tu as choisi la version toi-même, elle reste jusqu’à la fin, sans message.
 - **Même les petites secousses sont repérées** (23/12/2026). Sur la dernière minute, plus d’une image perdue sur cent à au moins quatre moments : la version plus facile arrive, sans coupure et sans message.
 - **Plus d’images par seconde quand ça existe** (23/12/2026). À qualité et langue égales, une version à 48, 50 ou 60 images par seconde passe devant.
 - **La barre du lecteur ne revient que si tu bouges** (23/12/2026). Elle revenait toute seule après une mini-attente du film, ou quand quelque chose bougeait à l’écran.
@@ -76,4 +78,4 @@ Ce qui peut ralentir une page est compté. Une nouveauté qui en ajoute est refu
 | écouteurs de la souris sur toute la page | 5 | 5 |
 | minuteurs de moins d’un dixième de seconde | 1 | 1 |
 | règles qui font recalculer toute la page (*+*, div+div) | 0 | 0 |
-| poids de la page, en Ko | 5073 | 5400 |
+| poids de la page, en Ko | 5099 | 5400 |

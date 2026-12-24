@@ -655,7 +655,7 @@ export async function ouvrir(src, delai = 12000) {
       lu = true;
       const acces = av ? { lire: (a, b, utile) => av.lis(a, b, utile), dispo: a => av.suite(a, 512 * KO), taille: av.taille } : typeof src !== 'string' ? { lire: async (a, b) => new Uint8Array(await src.slice(a, b).arrayBuffer()), dispo: () => MO, taille: src.size } : null;
       const fil = !!acces && Fil.peut(video), textes = fil ? await avecDelai(pistesTexte(video, acces), 4000).catch(() => []) : [];
-      return { input, av, acces, fil, textes, video, audio, duree, codecVideo: await video.getCodecParameterString(), largeur: await video.displayWidth, hauteur: await video.displayHeight };
+      return { hote: () => { try { return typeof src === 'string' ? new URL(final || src).hostname : ''; } catch { return ''; } }, input, av, acces, fil, textes, video, audio, duree, codecVideo: await video.getCodecParameterString(), largeur: await video.displayWidth, hauteur: await video.displayHeight };
     })());
   } catch (e) { try { input.dispose(); } catch { } if (av) av.ferme(); throw e; }
 }
@@ -665,6 +665,24 @@ export async function langues(src, delai = 9000) {
   try {
     return await avecDelai((async () => { const audio = []; for (const t of await input.getAudioTracks()) audio.push({ codec: await t.codec, langue: (await t.languageCode) || '', nom: (await t.name) || '', ch: await t.numberOfChannels, lisible: lisible(await t.codec) }); return { audio }; })(), delai);
   } finally { try { input.dispose(); } catch { } }
+}
+/* ---------- ⏭ les chapitres du fichier (24/12/2026) ----------
+   Beaucoup d'épisodes disent eux-mêmes où commence et finit le générique : c'est le plus juste, et rien n'est demandé à personne. Matroska seulement (presque tous les fichiers). */
+export function litChapitres(d) {
+  const L = [], va = (p, z, c) => {
+    while (p < z) {
+      const e = element(d, p); if (!e || e.t < 0) return; const a = p + e.n, b = Math.min(z, a + e.t); p = b;
+      if (e.id === 0x45B9) va(a, b, null); else if (e.id === 0xB6) { const x = { a: 0, z: 0, n: '' }; L.push(x); va(a, b, x); }
+      else if (c && e.id === 0x91) c.a = nombre(d, a, b - a) / 1e9; else if (c && e.id === 0x92) c.z = nombre(d, a, b - a) / 1e9; else if (c && e.id === 0x80) va(a, b, c); else if (c && e.id === 0x85 && !c.n) c.n = new TextDecoder().decode(d.subarray(a, b));
+    }
+  };
+  const e = element(d, 0); if (!e || e.id !== 0x1043A770 || e.t < 0) return L; va(e.n, Math.min(d.length, e.n + e.t), null); return L.sort((x, y) => x.a - y.a);
+}
+export async function chapitres(f) {
+  try {
+    const S = f.video._backing.internalTrack.segment, s = S.seekEntries.find(x => x.id === 0x1043A770), A = f.acces; if (!s || !A) return []; const a = S.dataStartPos + s.segmentPosition, z = Math.min(A.taille, a + 65536); if (!(z > a + 8)) return [];
+    let d; if (!f.av) d = await A.lire(a, z); else { const v = () => f.av.sondes.find(q => a >= q.a && z <= q.a + q.d.length); if (!v()) await f.av.sonde(a, z); const q = v(); d = q.d.subarray(a - q.a, z - q.a); } return litChapitres(d);
+  } catch { return []; }
 }
 /* ---------- 🎬 le générique et les scènes qui le suivent (23/12/2026) ----------
    Rien à télécharger : l'index du film dit déjà à quelle seconde tombe chaque réplique (de chaque piste de sous-titres) et ce que pèse l'image. Un générique, c'est un long moment sans réplique où l'image ne pèse presque rien ; une scène, ce sont des répliques qui reviennent après. */
