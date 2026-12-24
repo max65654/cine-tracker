@@ -487,8 +487,10 @@ export async function monter(hote, B) {
   /* les rangées se posent l'une après l'autre, un petit paquet par image : huit d'un coup figeaient l'écran un tiers de seconde */
   let file = Promise.resolve(); const chacunSonTour = () => (file = file.then(() => new Promise(ok => { const c = setTimeout(ok, 150); requestAnimationFrame(() => { clearTimeout(c); ok(); }); })));
   const guet = new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { guet.unobserve(e.target); e.target.classList.add('vient'); const t = $('.track[data-r]', e.target); if (t) suite(t.dataset.r); } }), { root: hote, rootMargin: '1600px 0px' });
+  /* 🪶 23/12/2026 — une rangée déjà vue qui part loin de l'écran n'est plus ni calculée ni dessinée. Elle garde sa hauteur exacte : rien ne saute quand on remonte, et elle revient toute seule avant qu'on la voie */
+  const guetL = new IntersectionObserver(E => E.forEach(e => { const s = e.target, h = Math.round(e.boundingClientRect.height); if (e.isIntersecting || h < 40 || !s.classList.contains('vient') || hote.hasAttribute('data-tele')) return; guetL.unobserve(s); s.style.containIntrinsicSize = 'auto ' + h + 'px'; s.classList.add('loin'); }), { root: hote, rootMargin: '700px 0px' });
   function anime(r) {
-    $$('.row', r).forEach(s => guet.observe(s)); $$('.h3d,.b3', r).forEach(s => vois3.observe(s));
+    $$('.row', r).forEach(s => { guet.observe(s); guetL.observe(s); }); $$('.h3d,.b3', r).forEach(s => vois3.observe(s));
     $$('.rail', r).forEach(x => { const t = $('.track', x); t.addEventListener('scroll', () => { ecritF(litF(t)); if (t.dataset.r && t.scrollLeft + t.clientWidth * 2 > t.scrollWidth) suite(t.dataset.r); }, { passive: true }); flèches(x);
       $('.nv.l', x).onclick = () => t.scrollBy({ left: -t.clientWidth * .9, behavior: 'smooth' }); $('.nv.r', x).onclick = () => t.scrollBy({ left: t.clientWidth * .9, behavior: 'smooth' }); });
     const g = $('.grid[data-r]', r); if (g) { suiteGrille(g); const s = document.createElement('div'); s.className = 'bas'; g.after(s); new IntersectionObserver(E => { if (E[0].isIntersecting) suiteGrille(g); }, { root: hote, rootMargin: '900px 0px' }).observe(s); }
