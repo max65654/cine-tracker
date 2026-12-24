@@ -11,6 +11,7 @@ Cette page est faite par `node scripts/fluidite.mjs`. Pour ajouter une ligne, c�
 - **Les sous-titres et la nouvelle version passent au-dessus du lissage** (24/12/2026). Sinon ils seraient cachés.
 - **Mac et iPhone : plus d’image blanche ou pixelisée** (23/12/2026). Des films se disent dans un format et en contiennent un autre. On lit le vrai format dans les premières images et on corrige l’étiquette avant de les donner au navigateur.
 - **Mac et iPhone un peu anciens : les films en Dolby et DTS se lancent** (24/12/2026). Avant la version 26, Safari ne sait pas refabriquer du son : presque toutes les versions françaises échouaient. Le Dolby lui est donné tel quel (Apple le lit tout seul), le reste est converti par la page, sans perte.
+- **Beaucoup de monde en même temps** (24/12/2026). Pendant un film, l’appli ne demande presque plus rien à la base en ligne. À partir de 60 comptes, elle relit moins de choses à la fois. Simulé : 1000 personnes et un film chacune tiennent dans la base gratuite ; avant, 100 la dépassaient déjà. Si elle est pleine, les films continuent.
 - **La version choisie va avec l’écran** (23/12/2026). Sur un écran 1080p, la 4K ne se voit pas mais l’appareil calcule quatre fois plus d’images, et une image saute quand la caméra tourne. La belle 1080p passe donc devant. Sur une télé ou un écran 4K, la 4K reste la première. Elle est toujours dans « Sources ».
 - **Des images sautent : une version plus facile prend la suite** (23/12/2026). Compté toutes les 5 secondes sur le vrai film. Deux fois de suite plus d’une image sur 25 : on change tout seul, sans coupure. Si tu as choisi la version toi-même, on te le propose seulement.
 - **Même les petites secousses sont repérées** (23/12/2026). Sur la dernière minute, plus d’une image perdue sur cent à au moins quatre moments : la version plus facile arrive, sans coupure et sans message.
@@ -74,4 +75,4 @@ Ce qui peut ralentir une page est compté. Une nouveauté qui en ajoute est refu
 | écouteurs de la souris sur toute la page | 5 | 5 |
 | minuteurs de moins d’un dixième de seconde | 1 | 1 |
 | règles qui font recalculer toute la page (*+*, div+div) | 0 | 0 |
-| poids de la page, en Ko | 5064 | 5400 |
+| poids de la page, en Ko | 5070 | 5400 |

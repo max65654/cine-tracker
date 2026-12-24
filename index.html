@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="4d4431e5f465">
+<meta charset="UTF-8"><meta name="ct-version" content="eadd5fc65c78">
 <script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -12948,7 +12948,7 @@ renderShop=function(){
 
 /* ====== 🟢 QUI EST EN LIGNE · ⚔️ BATTLES EN DIRECT (d'un ordi à l'autre) ====== */
 var _online=[];
-function onlineFriends(){var me=window.CineSocial&&window.CineSocial.uid();return _online.filter(function(p){return p.uid!==me&&Date.now()-(p.t||0)<150000;});}
+function onlineFriends(){var me=window.CineSocial&&window.CineSocial.uid();return _online.filter(function(p){return p.uid!==me&&Date.now()-(p.t||0)<330000;});}
 function avaHtml(a,name,cls){return a&&a.v?(a.t==='img'?'<span class="'+cls+'" style="background-image:url('+esc(a.v)+')"></span>':'<span class="'+cls+' emo">'+esc(a.v)+'</span>'):'<span class="'+cls+' emo">'+esc((name||'?').charAt(0).toUpperCase())+'</span>';}
 function renderOnline(){
   var on=onlineFriends();
@@ -32297,7 +32297,7 @@ var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Mon Netflix ouv
 var NF22_VK='nf22Vus|'+STR16_K;    /* films et épisodes finis, pas encore cochés dans ta collection */
 /* les titres rangés avant le 23/12/2026 portent l'ancien nom */
 function nf22Etiq(){try{items.forEach(function(i){var k=i.tags?i.tags.indexOf('▶ NOCTA'):-1;if(k>=0)i.tags[k]='▶ Streamly';});}catch(_){}}
-var NF22_V='48';                    /* à monter quand un fichier de nocta/ change */
+var NF22_V='49';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
 function nf22Occ(){return nf22Is()||!!NF22.jeu;}   /* un film ou un jeu : le travail « plus tard » attend */
@@ -32917,7 +32917,7 @@ function nf22Pend(m,p){var K=NF22_PK+(p&&p.u?'|'+p.u:p&&p.l?'|'+p.id:p&&!p.s?'|c
 /* une fois rangé en ligne, on retire du tiroir ce qui est parti (et seulement ça) */
 function nf22Parti(m,p){var n=nf22Pend(null,p);Object.keys(m).forEach(function(tt){var a=n[tt],b=m[tt];if(!a)return;if(a.at===b.at)delete n[tt];else{a.w=Math.max(0,(a.w||0)-(b.w||0));a.seen=Math.max(0,(a.seen||0)-(b.seen||0));}});return nf22Pend(n,p);}
 /* chaque progression au bon endroit : compte Stremio, compte de l'autre profil, ou carnet de ce compte */
-function nf22Envoi(p,vite){if(p.s)return nf22Flush();var E=NF22.ev=NF22.ev||{};if(!vite&&Date.now()-(E[p.id]||0)<45000)return Promise.resolve();E[p.id]=Date.now();return p.u?nf22Send(p):p.l?nf22LocVa(p):nf22Carnet();}
+function nf22Envoi(p,vite){if(p.s)return nf22Flush();var E=NF22.ev=NF22.ev||{};if(!vite&&Date.now()-(E[p.id]||0)<(NF22.v&&!NF22.v.paused&&!document.hidden?(window.CineNfx&&CineNfx.gros&&CineNfx.gros()?1200000:300000):20000))return Promise.resolve();E[p.id]=Date.now();return p.u?nf22Send(p):p.l?nf22LocVa(p):nf22Carnet();}
 function nf22Carnet(){var N=window.CineNfx;if(!N||!N.pret())return Promise.resolve();   /* sans réseau, ou compte pas encore à jour : ça reste dans le tiroir de l'appareil, rien ne peut l'écraser */
   var p={id:'moi'},m=nf22Pend(null,p),k=Object.keys(m),L;if(k.length){L=nf22LogMoi();k.forEach(function(tt){nf22LogAdd(L.f,tt,m[tt]);});nf22LogPut(L);nf22Pend({},p);}return Promise.resolve();}
 function nf22Send(p){var S=NF22.sd=NF22.sd||{},N=window.CineNfx,m=nf22Pend(null,p),k=Object.keys(m),o,bad=false;if(S[p.u])return S[p.u];if(!k.length||!N)return Promise.resolve();
@@ -36441,7 +36441,7 @@ window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},n
           closeOverlay();startSync(u.uid);maintWatch();});
       }).catch(function(e){
         /* ouverte sans réseau : l'appli marche avec ce qui est sur l'appareil, et la synchro repart toute seule quand le réseau revient */
-        if(!userDoc&&(navigator.onLine===false||/offline|unavailable|network/i.test(String(e&&(e.code+' '+e.message)||'')))){tst('📶 Pas de réseau : l\'appli marche avec ce qui est sur ton appareil');
+        if(!userDoc&&(navigator.onLine===false||/offline|unavailable|network|exhausted|quota|deadline/i.test(String(e&&(e.code+' '+e.message)||'')))){if(!entre.dit)entre.dit=1,tst(navigator.onLine===false?'📶 Pas de réseau : l\'appli marche avec ce qui est sur ton appareil':'👥 Le serveur est très demandé : l\'appli marche avec ce qui est sur ton appareil');
           var re=function(){window.removeEventListener('online',re);clearInterval(iv);if(me&&!userDoc)entre(me);},iv=nfNatif.iv(function(){if(navigator.onLine!==false)re();},30000);window.addEventListener('online',function(){setTimeout(re,1500);},{once:true});return;}
         tst('☁️ Erreur serveur : '+(e&&e.message||e));});
     }
@@ -36486,7 +36486,7 @@ window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},n
       rset('cineCloudSync_'+uid,String(Date.now()));
     }).catch(function(){});
   }
-  var dirty={},timer=null;
+  var dirty={},timer=null,majT=0;
   function pushKey(uid,k,v){
     var col=kvCol(uid);
     if(v.length<=CH)return col.doc(k).set({v:v,t:Date.now()});
@@ -36496,12 +36496,41 @@ window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},n
   function flush(uid){
     var keys=Object.keys(dirty);if(!keys.length)return;var batch=dirty;dirty={};
     Promise.all(keys.map(function(k){return pushKey(uid,k,batch[k]);})).then(function(){
-      var now=Date.now();rset('cineCloudSync_'+uid,String(now));return db.collection('users').doc(uid).update({updatedAt:now});
+      var now=Date.now();if(gdFilm()&&now-majT<(gdGros()?3e6:9e5))return;majT=now;rset('cineCloudSync_'+uid,String(now));return db.collection('users').doc(uid).update({updatedAt:now});
     }).catch(function(){keys.forEach(function(k){if(!(k in dirty))dirty[k]=batch[k];});});
   }
+  /* 👥 beaucoup de monde (24/12/2026, essayé par foule.mjs) : ce qui a déjà été lu reste sur l'appareil (cache « cine-gd »), on ne demande que ce qui a bougé depuis.
+     gdNeuf(col,champ,max) = {id:fiche}, une seule demande à la fois ; 10 min de marge pour les appareils mal à l'heure ; relecture complète tous les 7 jours (les comptes effacés s'en vont).
+     « gros » = 60 comptes ou plus : seulement les 10 derniers changements, au plus tous les quarts d'heure, et plus aucune écoute permanente */
+  var GD={},GDM=60,GDN=0;   /* GDN : combien de comptes, écrit par l'admin dans config/gens (une seule fiche à lire au lieu de les compter) */
+  function gdG(c){return GD[c]||(GD[c]={cb:[]});}
+  function gdNom(c){return '/__cine/gd-'+(me?me.uid:'x')+'-'+c;}
+  function gdLit(c){if(!window.caches)return Promise.resolve(null);return caches.open('cine-gd').then(function(C){return C.match(gdNom(c));}).then(function(x){return x?x.json():null;}).catch(function(){return null;});}
+  function gdMet(c){var G=gdG(c);clearTimeout(G.w);if(!window.caches)return;G.w=setTimeout(function(){var f=function(){caches.open('cine-gd').then(function(C){return C.put(gdNom(c),new Response(JSON.stringify(G.o),{headers:{'content-type':'application/json'}}));}).catch(function(){});};if(window.requestIdleCallback)requestIdleCallback(f,{timeout:9000});else f();},4000);}
+  function gdPose(o,champ,id,v){var t=+v[champ]||0;o.d[id]=v;if(t>o.m&&t<Date.now()+6e4)o.m=t;}
+  function gdGros(){var G=GD.pub;return GDN>=GDM||!!(G&&G.o&&Object.keys(G.o.d).length>=GDM);}
+  function gdFilm(){return document.documentElement.classList.contains('nf22-on');}
+  function gdNeuf(c,champ,max){var G=gdG(c);if(G.p)return G.p;if(G.o&&Date.now()-G.at<(gdGros()?9e5:6e4))return Promise.resolve(G.o.d);
+    G.p=(G.o?Promise.resolve(G.o):gdLit(c)).then(function(o){if(o&&o.d&&!G.o){G.o=o;G.at=0;}
+      var gros=gdGros(),tout=!o||!o.d||(!gros&&Date.now()-(o.g||0)>6048e5),q=db.collection(c),av=o&&o.m;if(!tout)q=q.where(champ,'>',o.m-6e5);
+      return q.orderBy(champ,'desc').limit(gros?(c==='pub'?(tout?30:10):tout?6:4):max).get().then(function(qs){if(tout)o={d:{},m:0,g:Date.now()};qs.forEach(function(x){gdPose(o,champ,x.id,x.data());});G.o=o;G.at=Date.now();G.p=null;if(tout||o.m!==av)gdMet(c);return o.d;});})
+      .catch(function(e){G.p=null;if(G.o&&G.o.d){G.at=Date.now();return G.o.d;}throw e;});return G.p;}
+  /* combien on est : à savoir avant d'écouter quoi que ce soit. Déjà « gros » la dernière fois : rien à redemander */
+  function gdMonde(){var G=gdG('pub');if(G.o)return Promise.resolve();return gdLit('pub').then(function(o){if(o&&o.d&&!G.o){G.o=o;G.at=0;}var L=(rget('cineGensLu')||'').split('|');if(+L[0]>=GDM&&Date.now()-(+L[1]||0)<864e5)GDN=+L[0];if(gdGros())return 0;return db.collection('config').doc('gens').get().then(function(x){GDN=x.exists?+(x.data()||{}).n||0:0;rset('cineGensLu',GDN+'|'+Date.now());},function(){}).then(function(){return gdGros()?0:gdNeuf('pub','t',GDM);});}).catch(function(){});}
+  function gdGens(n){if(rget('cineGens')===String(n))return;db.collection('config').doc('gens').set({n:n,t:Date.now()}).then(function(){rset('cineGens',String(n));}).catch(function(){});}   /* l'admin seulement, quand le nombre change */
+  /* suivre une liste en direct : la réserve et le neuf, puis l'écoute (petit groupe) ou un coup d'œil tous les quarts d'heure (gros) */
+  function gdSuit(c,champ,max,cb){var G=gdG(c);
+    function dit(f){var L=Object.keys(G.o.d).map(function(id){return Object.assign({id:id},G.o.d[id]);}).sort(function(a,b){return (b[champ]||0)-(a[champ]||0);});if(L.length>max){L.slice(max).forEach(function(x){delete G.o.d[x.id];});L=L.slice(0,max);}(f?[f]:G.cb).forEach(function(g){try{g(L);}catch(_){}});}
+    G.cb.push(cb);if(G.cb.length>1){if(G.o)dit(cb);return;}
+    var n=0;
+    function rate(e){G.cb.forEach(function(g){try{g([],e);}catch(_){}});if(n<8)setTimeout(va,20000*Math.pow(2,n++));}
+    function va(){gdMonde().then(function(){return gdNeuf(c,champ,max);}).then(function(){dit();if(gdGros()){nfNatif.iv(function(){if(!document.hidden&&!gdFilm())gdNeuf(c,champ,max).then(function(){dit();},function(){});},9e5);return;}
+      db.collection(c).where(champ,'>',G.o.m).orderBy(champ,'desc').limit(60).onSnapshot(function(qs){n=0;var k=0;qs.docChanges().forEach(function(x){if(x.type!=='removed'){gdPose(G.o,champ,x.doc.id,x.doc.data());k++;}});if(k){gdMet(c);dit();}},rate);}).catch(rate);}
+    va();}
+  function gdSceau(s){var a=5381,b=52711,i=s.length;while(i){var x=s.charCodeAt(--i);a=(a*33)^x;b=(b*31)^x;}return (a>>>0).toString(36)+(b>>>0).toString(36)+s.length;}
   /* --- 👥 Résumé public (ce que tes potes validés peuvent voir : titres vus, notes, attentes) --- */
   var pubT=null;
-  function publishPub(uid){
+  function publishPub(uid,force){
     try{
       var its=JSON.parse(rget('u_'+uid+'__cineItems')||'[]'),wi=JSON.parse(rget('u_'+uid+'__cineWish')||'[]');
       var pass={};try{pass=JSON.parse(rget('u_'+uid+'__cinePass')||'{}')||{};}catch(_){}
@@ -36512,22 +36541,24 @@ window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},n
       var nt='';try{var nc=JSON.parse(rget('u_'+uid+'__cineNtfy')||'{}');if(nc&&nc.on&&nc.topic)nt=nc.topic;}catch(_){}
       var ava=null;try{if(window.CineMe)ava=window.CineMe().ava;}catch(_){}
       var cc=null;try{var C=JSON.parse(rget('u_'+uid+'__cineClash')||'null');if(C){var lv={};Object.keys(C.cards||{}).forEach(function(k){lv[k]=C.cards[k].l||1;});cc={tr:C.tr||0,deck:C.deck||[],lv:lv,x:C.pub||null};}}catch(_){}
-      db.collection('pub').doc(uid).set({name:name,t:Date.now(),va:1,items:list,wish:wl,wn:window.CinePubEnvies(wi),nt:nt,ava:ava,cc:cc}).then(function(){window._pubOk=true;}).catch(function(e){window._pubErr=(e&&e.code)||'err';});
+      var F={name:name,va:1,items:list,wish:wl,wn:window.CinePubEnvies(wi),nt:nt,ava:ava,cc:cc},K='cineCloudPub_'+uid,h=gdSceau(JSON.stringify(F)),av=(rget(K)||'').split('|');
+      if(!force&&av[0]===h&&Date.now()-(+av[1]||0)<864e5){window._pubOk=true;return;}
+      F.t=Date.now();db.collection('pub').doc(uid).set(F).then(function(){window._pubOk=true;rset(K,h+'|'+F.t);}).catch(function(e){window._pubErr=(e&&e.code)||'err';});
     }catch(_){}
   }
   window.CineCloudPub={
     list:function(){
       if(!db||!me)return Promise.resolve([]);
-      return db.collection('pub').get().then(function(qs){var out=[];qs.forEach(function(d){if(d.id!==me.uid){var x=d.data();out.push({id:'u:'+d.id,name:x.name||'Ami',items:x.items||[],wish:x.wish||[],t:x.t||0});}});return out;});
+      return gdNeuf('pub','t',GDM).then(function(D){var out=[];Object.keys(D).forEach(function(id){if(id!==me.uid){var x=D[id];out.push({id:'u:'+id,name:x.name||'Ami',items:x.items||[],wish:x.wish||[],t:x.t||0});}});return out;});
     },
-    publishNow:function(){if(me)publishPub(me.uid);}
+    publishNow:function(){if(me)publishPub(me.uid,1);}
   };
   /* --- ▶ Mon Netflix à plusieurs (21/12/2026) : l'admin ouvre la page à un compte (champ « nfx » de sa fiche privée), et range dans CE compte (clé cineNfxIn) ce que son profil regarde chez lui --- */
   function nfxDit(){try{window.dispatchEvent(new Event('cine-nfx'));}catch(_){}}
   /* ouverte sans réseau : ce que tu changes est retenu, puis envoyé dès que le compte est de nouveau joignable */
   var nfxOk=false,avant={};if(navigator.onLine===false)CP.onWrite.push(function(k,v){if(!nfxOk)avant[k]=v;});
   window.CineNfx={
-    pret:function(){return nfxOk;},
+    pret:function(){return nfxOk;},gros:function(){return gdGros();},
     moi:function(){return me&&userDoc?{uid:me.uid,nfx:userDoc.nfx,tete:userDoc.tete}:null;},
     /* 🎭 la tête de profil, sur la fiche privée du compte (la sienne, ou celle d'un autre pour l'admin) */
     tete:function(uid,s){return me?db.collection('users').doc(uid||me.uid).update({tete:{s:s,t:Date.now(),p:me.uid}}):Promise.reject(new Error('hors ligne'));},
@@ -36553,7 +36584,7 @@ window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},n
     heure:function(){if(!me)return Promise.reject(new Error('hors ligne'));var r=kvCol(me.uid).doc('nfxH'),a=Date.now(),z;return r.set({t:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){z=Date.now();return r.get({source:'server'});}).then(function(d){var x=(d.data()||{}).t;if(!x||!x.toMillis)throw new Error('heure');return {d:x.toMillis()-(a+z)/2,p:(z-a)/2};});}
   };
   /* --- 💬 Salon : discuter entre comptes validés (temps réel) --- */
-  var chatMsgs=[],chatUnsub=null,chatOpen=false;
+  var chatMsgs=[],chatUnsub=null,chatOpen=false,chatVa=null;
   function chatRead(){return parseInt(rget('cineChatRead_'+(me&&me.uid))||'0')||0;}
   function chatSetRead(t){rset('cineChatRead_'+me.uid,String(t));}
   function chatName(){var pass={};try{pass=JSON.parse(rget('u_'+me.uid+'__cinePass')||'{}')||{};}catch(_){}return (pass&&pass.name)||(userDoc&&userDoc.name)||me.displayName||(me.email||'').split('@')[0];}
@@ -36573,7 +36604,7 @@ window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},n
     var pn=document.createElement('div');pn.id='chat-pn';
     pn.innerHTML='<div class="ch-h"><span>💬 Le salon</span><button id="ch-x">✕</button></div><div class="ch-list" id="ch-list"></div><div class="ch-emo">'+['😂','🔥','😱','😭','👍','🍿','❤️','🤯'].map(function(e){return '<button data-emo="'+e+'">'+e+'</button>';}).join('')+'</div><div class="ch-in"><input id="ch-txt" maxlength="1000" placeholder="Écris un message…" autocomplete="off"><button id="ch-send">➤</button></div>';
     document.body.appendChild(pn);
-    fab.onclick=function(){chatOpen=!chatOpen;pn.classList.toggle('show',chatOpen);if(chatOpen){drawChat(true);setTimeout(function(){var i=document.getElementById('ch-txt');if(i&&window.matchMedia('(pointer:fine)').matches)i.focus();},50);}};
+    fab.onclick=function(){chatOpen=!chatOpen;pn.classList.toggle('show',chatOpen);if(chatOpen){if(chatVa)chatVa();drawChat(true);setTimeout(function(){var i=document.getElementById('ch-txt');if(i&&window.matchMedia('(pointer:fine)').matches)i.focus();},50);}};
     document.getElementById('ch-x').onclick=function(){chatOpen=false;pn.classList.remove('show');};
     function send(extra){var i=document.getElementById('ch-txt');var t=(i.value||'').trim();if(!t&&!extra)return;
       var msg={uid:me.uid,name:chatName(),text:t||'',t:Date.now()};if(extra)msg.film=extra;try{if(window.CineMe){var mm=window.CineMe();msg.ava=mm.ava;}}catch(_){}
@@ -36584,13 +36615,18 @@ window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},n
     pn.querySelectorAll('[data-emo]').forEach(function(b){b.onclick=function(){var i=document.getElementById('ch-txt');i.value+=b.dataset.emo;i.focus();};});
     (function(){var row=pn.querySelector('.ch-emo');if(!row||!window.CineEmote)return;var eb=document.createElement('button');eb.title='Envoyer une emote';eb.style.cssText='margin-left:auto;font-size:.8rem;font-weight:800;border-radius:10px;background:rgba(128,128,128,.18)';eb.textContent='😀 Emotes';row.appendChild(eb);
       eb.onclick=function(){window.CineEmote.picker(function(id){var msg={uid:me.uid,name:chatName(),text:'',emo:id,t:Date.now()};try{if(window.CineMe)msg.ava=window.CineMe().ava;}catch(_){}db.collection('chat').add(msg).catch(function(e){tst('💬 Envoi impossible : '+((e&&e.code)||e));});});};})();
-    chatUnsub=db.collection('chat').orderBy('t','desc').limit(200).onSnapshot(function(qs){
-      var prevLast=chatMsgs.length?chatMsgs[chatMsgs.length-1].t:0;
+    var chatT=0,chatAv=0;
+    function chatEcoute(){if(chatT)return;if(chatUnsub){try{chatUnsub();}catch(_){}chatUnsub=null;}chatT=chatOpen?1:0;var q=db.collection('chat');if(!chatT)q=q.where('t','>',Math.max(chatRead(),Date.now()-6048e5));
+      q=q.orderBy('t','desc').limit(chatT?120:gdGros()?2:30);if(chatT||!gdGros())chatUnsub=q.onSnapshot(chatRecoit,chatRate);else q.get().then(chatRecoit,chatRate);}
+    function chatRecoit(qs){
+      var prevLast=chatMsgs.length?chatMsgs[chatMsgs.length-1].t:chatAv;if(!chatAv)chatAv=Date.now()-6e4;
       chatMsgs=[];qs.forEach(function(d){chatMsgs.push(Object.assign({id:d.id},d.data()));});chatMsgs.reverse();
       var last=chatMsgs[chatMsgs.length-1];
       if(last&&prevLast&&last.t>prevLast&&last.uid!==me.uid&&!chatOpen)tst('💬 '+(last.name||'Ton pote')+' : '+(last.text||(last.emo?'😀 une emote':'🎬 '+(last.film&&last.film.t||''))).slice(0,60));
       drawChat(chatOpen);
-    },function(e){var l=document.getElementById('ch-list');if(l)l.innerHTML='<div class="ch-err">⚙️ Le salon n\'est pas encore activé : l\'admin doit ajouter la règle « chat » dans Firestore.<br><small>'+esc2((e&&e.code)||'')+'</small></div>';});
+    }
+    function chatRate(e){var l=document.getElementById('ch-list');if(l)l.innerHTML='<div class="ch-err">⚙️ Le salon n\'est pas encore activé : l\'admin doit ajouter la règle « chat » dans Firestore.<br><small>'+esc2((e&&e.code)||'')+'</small></div>';}
+    chatVa=chatEcoute;gdMonde().then(chatEcoute);
   }
   function drawChat(markRead){
     var l=document.getElementById('ch-list');if(!l)return;
@@ -36614,14 +36650,19 @@ window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},n
     window.CineSocial={
       uid:function(){return me&&me.uid;},
       name:function(){return chatName();},
-      friends:function(){return db.collection('pub').get().then(function(qs){var o=[];qs.forEach(function(d){if(d.id!==me.uid){var x=d.data();o.push({uid:d.id,name:x.name||'Ami',nt:x.nt||'',t:x.t||0,items:x.items||[],wish:x.wish||[],wn:x.wn||[],va:x.va||0,cc:x.cc||null});}});return o;});},
+      friends:function(){return gdNeuf('pub','t',GDM).then(function(D){var o=[];Object.keys(D).forEach(function(id){if(id!==me.uid){var x=D[id];o.push({uid:id,name:x.name||'Ami',nt:x.nt||'',t:x.t||0,items:x.items||[],wish:x.wish||[],wn:x.wn||[],va:x.va||0,cc:x.cc||null});}});return o;});},
       recommend:function(to,film,msg){return db.collection('reco').add({from:me.uid,fromName:chatName(),to:to,k:film.k,t:film.t,p:film.p||'',y:film.y||'',msg:msg||'',ts:Date.now(),seen:false});},
       onReco:function(cb){return db.collection('reco').where('to','==',me.uid).onSnapshot(function(qs){var l=[];qs.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});cb(l);},function(e){cb([],e);});},
       markReco:function(id,answer){return db.collection('reco').doc(id).update({seen:true,answer:answer||'',answeredAt:Date.now()}).catch(function(){});},
       /* id = numéro fixe : si elle est déjà en ligne (autre appareil), le serveur refuse la copie, et c'est très bien. Rend false s'il faut réessayer. */
       post:function(evt,id){var o=Object.assign({uid:me.uid,name:chatName(),ts:Date.now()},evt),c=db.collection('activity');return (id?c.doc(String(id).replace(/\//g,'_')).set(o):c.add(o)).then(function(){return true;},function(e){return !!(e&&e.code==='permission-denied');});},
-      onActivity:function(cb){var n=0;(function va(){db.collection('activity').orderBy('ts','desc').limit(120).onSnapshot(function(qs){n=0;var l=[];qs.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});cb(l);},function(e){cb([],e);if(n<8)setTimeout(va,20000*Math.pow(2,n++));});})();},
-      onPresence:function(cb){return db.collection('presence').onSnapshot(function(qs){var l=[];qs.forEach(function(d){l.push(Object.assign({uid:d.id},d.data()));});cb(l);},function(){cb([]);});},
+      onActivity:function(cb){gdSuit('activity','ts',120,cb);},
+      onPresence:function(cb){var der=0,fin=0,un=null,iv=0;
+        function q(n){return db.collection('presence').where('t','>',Date.now()-33e4).orderBy('t','desc').limit(n);}
+        function l(qs){var L=[];qs.forEach(function(d){var x=Object.assign({uid:d.id},d.data());if(gdGros())x.t+=9e5;L.push(x);});cb(L);}   /* gros : vu maintenant, valable jusqu'au prochain coup d'œil */
+        function voir(){if(fin||document.hidden||gdFilm()||Date.now()-der<86e4)return;der=Date.now();q(4).get().then(l,function(){cb([]);});}
+        gdMonde().then(function(){if(fin)return;if(!gdGros()){un=q(40).onSnapshot(l,function(){cb([]);});return;}voir();iv=nfNatif.iv(voir,3e5);document.addEventListener('visibilitychange',voir);});
+        return function(){fin=1;if(un)un();clearInterval(iv);document.removeEventListener('visibilitychange',voir);};},
       battleCreate:function(to,toName,qs){return db.collection('battles').add({a:me.uid,aName:chatName(),b:to,bName:toName,status:'invite',qs:qs,cur:0,ans:{},createdAt:Date.now()}).then(function(r){return r.id;});},
       battleCreateRaw:function(o){return db.collection('battles').add(Object.assign({a:me.uid,aName:chatName(),createdAt:Date.now()},o)).then(function(r){return r.id;});},
       defiCreate:function(to,toName,qs,kind){return db.collection('battles').add({a:me.uid,aName:chatName(),b:to,bName:toName,status:'async',kind:kind||'mix',qs:qs,ans:{},done:{},createdAt:Date.now()}).then(function(r){return r.id;});},
@@ -36632,8 +36673,9 @@ window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},n
         function suit(k,g){var p=1;db.collection('battles').where(k,'==',me.uid).onSnapshot(function(qs){var L=[];if(!p&&qs.docChanges().every(function(c){return /^(cine|tops)$/.test(c.doc.data().status);}))return;p=0;qs.forEach(function(d){var x=d.data();if(!/^(cine|tops)$/.test(x.status))L.push(Object.assign({id:d.id},x));});g(L);cb(A.concat(B));},function(){});}
         suit('a',function(L){A=L;});suit('b',function(L){B=L;});}
     };
-    // 🟢 Présence : « en ligne » tant que l'appli est ouverte (mise à jour toutes les 45 s)
-    function ping(){if(document.hidden)return;var ava=null,page='';try{if(window.CineMe)ava=window.CineMe().ava;if(window.CinePage)page=window.CinePage();}catch(_){}db.collection('presence').doc(me.uid).set({name:chatName(),ava:ava,t:Date.now(),page:page}).catch(function(){});}
+    // 🟢 Présence : « en ligne » tant que l'appli est ouverte (redit toutes les 4 min, 2 min si la page change ; un film : toutes les 20 min, valable jusqu'au suivant)
+    var pgT=0,pgP='';
+    function ping(){if(document.hidden)return;var ava=null,page='',film=gdFilm(),n=Date.now(),P;try{if(window.CineMe)ava=window.CineMe().ava;if(window.CinePage)page=window.CinePage();}catch(_){}P=(film?'film|':'')+page;if(n-pgT<(P!==pgP&&!gdGros()?12e4:film?(gdGros()?27e5:12e5):24e4)-2e3)return;pgT=n;pgP=P;db.collection('presence').doc(me.uid).set({name:chatName(),ava:ava,t:n+(film?(gdGros()?246e4:96e4):0),page:page}).catch(function(){});}
     ping();nfNatif.iv(ping,45000);document.addEventListener('visibilitychange',ping);
     window.addEventListener('pagehide',function(){try{db.collection('presence').doc(me.uid).set({t:0},{merge:true});}catch(_){}});
     try{window.dispatchEvent(new Event('cine-social-ready'));}catch(_){}
@@ -36678,7 +36720,7 @@ window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},n
     db.collection('users').onSnapshot(function(qs){
       allUsers=[];qs.forEach(function(d){allUsers.push(Object.assign({uid:d.id},d.data()));});
       allUsers.sort(function(a,b){return (a.approved===b.approved)?((b.requestedAt||0)-(a.requestedAt||0)):(a.approved?1:-1);});
-      pending=allUsers.filter(function(u){return !u.approved;});nfxDit();
+      pending=allUsers.filter(function(u){return !u.approved;});nfxDit();gdGens(allUsers.length-pending.length);
       var h=document.getElementById('hdr-avatar');if(h){var b=h.querySelector('.hdr-adm');if(!b){b=document.createElement('span');b.className='hdr-adm';h.appendChild(b);}b.textContent=pending.length?'👑'+pending.length:'';b.style.display=pending.length?'':'none';}
       if(pending.length)tst('👑 '+pending.length+' demande(s) de compte en attente (clique sur ton avatar)');
       var el=document.getElementById('pm-account');if(el)window.CineAccount.renderPanel(el);
