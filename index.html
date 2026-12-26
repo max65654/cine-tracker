@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="f7a6f9d29192">
+<meta charset="UTF-8"><meta name="ct-version" content="8a592b6b9018">
 <script>/* 🏠 26/12/2026 : l'appli habite à /Streamly/. Ouverte à l'ancienne adresse, elle y va toute seule. C'est le même site : le compte, les réglages et les films gardés suivent */
 (function(){var V='/cine-tracker/',d=document;if(location.pathname.indexOf(V)!==0)return;
   window.ctDemenage=function(){return fetch('/Streamly/manifest.webmanifest?d='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok||(performance.now()>12000&&!(window.CineReprend&&CineReprend.peut())))return 0;
@@ -22107,7 +22107,7 @@ function str16KK(tt){return STR16C.k[tt]||(STR16C.k[tt]={});}
 /* ---------- appels à Stremio (POST sans en-tête spécial, comme les outils web connus : pas de requête « preflight ») ---------- */
 function str16Api(m,body){return fetch(STR16_API+m,{method:'POST',body:JSON.stringify(body)}).then(function(r){return r.json();},function(){throw new Error('net');})
   .then(function(j){if(j&&j.error){var e=new Error(j.error.message||'Erreur Stremio');e.code=j.error.code;throw e;}if(!j||!('result' in j))throw new Error('Réponse inattendue de Stremio');return j.result;});}
-function str16Authed(m,body){if(!str16On())return Promise.reject(new Error('off'));var A=STR16.auth;if(A.p&&/^datastorePut$/.test(m))return Promise.resolve({});body.authKey=A.k;   /* p = clé prêtée : jamais rien d'écrit dans la bibliothèque du propriétaire */
+function str16Authed(m,body){if(!str16On())return Promise.reject(new Error('off'));var A=STR16.auth;if(A.p&&/^datastorePut$/.test(m))return Promise.resolve({});if(A.r)return nf22RlLit(m);body.authKey=A.k;   /* p = clé prêtée : jamais rien d'écrit dans la bibliothèque du propriétaire */
   return str16Api(m,body).catch(function(e){if(e&&e.message!=='net'&&/session|auth/i.test(e.message||'')&&STR16.auth&&STR16.auth.k===A.k){str16Forget();try{if(A.p)nf22Mort(A);else toast('🟣 Ta session Stremio a expiré : reconnecte-toi (bouton 🟣 Stremio)');}catch(_){}}throw e;});}
 function str16ErrFr(e){var m=String(e&&e.message||'');if(m==='seul')return str16SeulTxt();if(m==='net')return 'Impossible de joindre Stremio (connexion ?)';if(/pass/i.test(m))return 'Mot de passe incorrect';if(/user|not found|exist|email/i.test(m))return 'Aucun compte Stremio avec cet e-mail';return 'Stremio a refusé : '+m;}
 function str16Login(email,pass){return str16Api('login',{type:'Login',email:email,password:pass,facebook:false}).then(function(r){if(!r||!r.authKey)throw new Error('Réponse inattendue de Stremio');var em=(r.user&&r.user.email)||email;
@@ -29445,7 +29445,7 @@ if(LOOK38)(function(){
   var CINEMETA={transportUrl:'https://v3-cinemeta.strem.io/manifest.json',manifest:{id:'com.linvo.cinemeta',name:'Cinemeta',logo:'https://www.stremio.com/website/stremio-logo-small.png',description:'Les catalogues officiels de Stremio (films et séries populaires).',catalogs:[{type:'movie',id:'top',name:'Films populaires',extra:[{name:'search'}]},{type:'series',id:'top',name:'Séries populaires',extra:[{name:'search'}]},{type:'movie',id:'imdbRating',name:'Films les mieux notés'},{type:'series',id:'imdbRating',name:'Séries les mieux notées'}],types:['movie','series']}};
   var ADD=null,ADDAt=0;
   function addons(){if(ADD&&Date.now()-ADDAt<300000)return Promise.resolve(ADD);
-    var p=(typeof str16On==='function'&&str16On())?str16Authed('addonCollectionGet',{type:'AddonCollectionGet',update:true}).then(function(r){return (r&&r.addons)||[];}).catch(function(){return [];}):Promise.resolve([]);
+    var p=(typeof str16On==='function'&&str16On()&&!STR16.auth.r)?str16Authed('addonCollectionGet',{type:'AddonCollectionGet',update:true}).then(function(r){return (r&&r.addons)||[];}).catch(function(){return [];}):Promise.resolve([]);
     return p.then(function(l){l=l.filter(function(a){return a&&a.manifest&&a.transportUrl&&/^https?:/.test(a.transportUrl);});if(!l.some(function(a){return /cinemeta/.test(a.transportUrl);}))l.unshift(CINEMETA);ADD=l;ADDAt=Date.now();return l;});}
   function base(a){return String(a.transportUrl).replace(/\/manifest\.json(\?.*)?$/,'');}
   function cats(a){return ((a.manifest&&a.manifest.catalogs)||[]).filter(function(c){return (c.type==='movie'||c.type==='series'||c.type==='anime'||c.type==='tv')&&!(c.extra||[]).some(function(e){return e.isRequired;})&&!(c.extraRequired||[]).length;});}
@@ -32634,10 +32634,20 @@ function nf22Enleve(c){var P=nf22P(),moi=P.id==='moi',tv=c.type==='series',k=(tv
     note(Math.round((c.start||0)*1000));autre(1);if(pl)nf22DlSet(g.id,pl);if(pause){it.status='en_cours';it.autoPaused=av;range();}
     nf22Envoi(P,1);return nf22Data();}};}
 
+/* ---------- 🔒 le relais : ta clé TorBox ne va plus chez personne (demandé le 26/12/2026) ----------
+   L'adresse de tes add-ons contient ta clé TorBox, et cette clé ouvre TOUT ton compte (tes transferts aussi). Elle est donc gardée dans TON petit relais Cloudflare :
+   · toi : rien ne change, ton appareil parle à tes add-ons en direct. Il range seulement leurs adresses dans le relais, avec la liste de ceux à qui tu prêtes (nf22Coffre)
+   · les autres : leur appareil reçoit « relais » au lieu de ta clé Stremio (STR16.auth.r). Il demande au relais, qui rend la liste des versions, puis le lien d'UN film. La vidéo vient toujours de TorBox en direct
+   · une fois le relais en marche (cineNfxRel), la vraie clé n'est plus jamais prêtée, même s'il tombe en panne */
+var NF22_RL='https://streamly-relais.maxfenec.workers.dev';
+function nf22RlU(u){return String(u||'').indexOf(NF22_RL+'/')===0;}
+function nf22RlVa(u,o){var N=window.CineNfx;if(!N||!N.jeton)return Promise.reject(new Error('net'));return N.jeton().then(function(j){o=o||{};o.headers={authorization:'Bearer '+j};return fetch(u,o);});}
+/* ce que l'appli demande d'habitude à Stremio, quand le compte est prêté : les add-ons seulement ; ta bibliothèque, jamais */
+function nf22RlLit(m){return m==='addonCollectionGet'?nf22Json(NF22_RL+'/l',12000):Promise.resolve([]);}
 /* ---------- les sources de TES addons ---------- */
 function nf22Try(f,n){return f().catch(function(e){if(n<=1||(e&&e.message==='off'))throw e;return nf22Wait(1500).then(function(){return nf22Try(f,n-1);});});}
 function nf22Json(u,ms){return new Promise(function(ok,ko){var t=setTimeout(function(){ko(new Error('timeout'));},ms);
-  fetch(u).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();}).then(function(j){clearTimeout(t);ok(j);},function(e){clearTimeout(t);ko(e);});});}
+  (nf22RlU(u)?nf22RlVa(u):fetch(u)).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();}).then(function(j){clearTimeout(t);ok(j);},function(e){clearTimeout(t);ko(e);});});}
 /* tes add-ons. La dernière liste connue sert tout de suite, sans attendre Stremio : ses serveurs en panne n'empêchent plus un film de partir (23/12/2026). Elle reste sur cet appareil, et part quand le compte est débranché */
 var NF22_CK='nf22Add|'+STR16_K;
 function nf22Addons(){var k=(STR16.auth||{}).k,h,e,q;if(!k)return Promise.reject(new Error('off'));if(NF22.add&&NF22.addK===k&&Date.now()-NF22.addAt<6e5)return Promise.resolve(NF22.add);h=nf22Hash('a'+k);
@@ -33014,10 +33024,28 @@ window.addEventListener('cine-nfx',function(){nf22TeteRecu();nf22Check();nf22Seu
    · une clé prêtée (STR16.auth.p) ne sert qu'à lire : pas de synchro avec ta bibliothèque, rien d'écrit dedans, et jamais de « logout » chez Stremio (il te déconnecterait toi) */
 var NF22_RK='nf22Pret|'+STR16_K;   /* chez Clément : {non:1} pas ici, {mort:empreinte} cette clé ne marche plus, {vu:1} déjà prévenu */
 /* --- chez toi --- */
+/* range tes add-ons et la liste des personnes dans le relais. Rend 'relais' = c'est bon, '' = pas encore de relais, '?' = il existe mais ne répond pas : rien n'est prêté en attendant */
+function nf22Coffre(){var N=window.CineNfx,R=NF22.rl=NF22.rl||{},deja=!!nf22J('cineNfxRel'),L,G,g;function non(){return deja?'?':'';}
+  if(!N||!N.jeton||!N.pret||!N.pret()||!nf22Adm()||!str16On()||navigator.onLine===false)return Promise.resolve(non());L=N.autres();if(!L.length)return Promise.resolve(non());
+  G=L.filter(function(u){return u.nfx&&u.nfx.s===1&&nf22Permis(u.uid);}).map(function(u){return u.uid;}).slice(0,NF22_MAX-1).sort();g=G.join();if(!G.length&&!deja)return Promise.resolve('');if(R.p&&R.g===g)return R.p;
+  function va(){return nf22Addons().then(function(A){var b={add:A.filter(function(a){return /^https:/.test(a.transportUrl);}).map(function(a){var m=a.manifest;return {u:a.transportUrl,m:{id:m.id,name:m.name,types:m.types,resources:m.resources,idPrefixes:m.idPrefixes,catalogs:(m.catalogs||[]).map(function(c){return {type:c.type,id:c.id,name:c.name,extra:c.extra,extraSupported:c.extraSupported};})}};}),gens:G},t=JSON.stringify(b),s=nf22Hash(t)+'.'+t.length;
+      if(R.s===s)return 'relais';if(R.ko===s&&Date.now()-R.at<6e5)return non();R.ko=s;R.at=Date.now();b.s=s;
+      return fetch(NF22_RL+'/').then(function(r){return r.json();}).then(function(j){if(!j||j.relais!=='streamly'||!j.pret)throw new Error('pas prêt');return nf22RlVa(NF22_RL+'/coffre');}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();})
+        .then(function(j){return j.s===s?0:nf22RlVa(NF22_RL+'/coffre',{method:'PUT',body:JSON.stringify(b)}).then(function(r){if(!r.ok)throw new Error('http '+r.status);});})
+        .then(function(){return deja?0:nf22RlEssai();}).then(function(){R.s=s;R.ko=0;R.m='';if(!deja)nf22JS('cineNfxRel',1);return 'relais';});})
+    .catch(function(e){R.m=String(e&&e.message||'net');clearTimeout(R.t);R.t=setTimeout(nf22Prete,61e4);return non();});}
+  var p=(R.p||Promise.resolve()).then(va);R.g=g;R.p=p;p.then(function(){if(R.p===p)R.p=null;nf22Qui();});return p;}
+/* la première fois seulement : on vérifie que les films passent vraiment par le relais AVANT d'y mettre les autres. Le film essayé est un que tu as déjà lancé : rien de neuf n'entre dans ton TorBox */
+function nf22RlEssai(){var M=nf22J('nf22Src')||{},K=Object.keys(M).filter(function(k){return M[k].k===nf22SrcC();}).sort(function(a,b){return M[b].at-M[a].at;})[0],T=(K||'movie/tt0111161').split('/'),nom=K&&(M[K].s.behaviorHints||{}).filename,R=NF22.rl;
+  function essaie(n){return nf22Json(NF22_RL+'/l',12000).catch(function(e){if(n<1)throw e;return nf22Wait(20000).then(function(){return essaie(n-1);});});}   /* le coffre tout neuf met parfois une minute à se voir */
+  return essaie(4).then(function(r){var L=(r.addons||[]).filter(function(a){return nf22Can(a,T[0],T[1]);});return Promise.all(L.map(function(a){return nf22Try(function(){return nf22Json(a.transportUrl.replace('/manifest.json','/stream/'+T[0]+'/'+T[1]+'.json'),16000);},2).then(function(j){return j.streams||[];},function(){return null;});})).then(function(Z){
+      var z=[].concat.apply([],Z.filter(Boolean)),x=nom&&z.filter(function(s){return (s.behaviorHints||{}).filename===nom;})[0];R.muets=L.filter(function(a,i){return !Z[i];}).map(function(a){return a.manifest.name;});if(!z.length)throw new Error(R.muets.length?'add-ons muets : '+R.muets.join(', '):'aucune source');
+      return x?fetch(x.url,{headers:{Range:'bytes=0-1'}}).then(function(q){if(!q.ok)throw new Error('film '+q.status);try{q.body.cancel();}catch(_){}}):0;});});}
 function nf22Prete(){var N=window.CineNfx,S=NF22.pr=NF22.pr||{},P=NF22.pf=NF22.pf||{};if(!N||!N.prete||!nf22Adm())return;
-  N.autres().forEach(function(u){var x=u.nfx,q;if(x==null||(x&&x.s==null))return;q=!x?'-':x.s===0?'!':str16On()&&nf22Permis(u.uid)?STR16.auth.k:'';if(!q||S[u.uid]===q)return;S[u.uid]=q;P[u.uid]='';
-    N.prete(u.uid,q==='-'?null:q==='!'?{b:1}:{a:{k:q,n:nf22Nom()||'Max'}}).then(function(){P[u.uid]=q;nf22Qui();},function(){if(S[u.uid]===q)S[u.uid]='';});});}
-function nf22Reprend(k){var N=window.CineNfx;if(N&&N.prete)N.autres().forEach(function(u){if(u.nfx){if(NF22.pr)NF22.pr[u.uid]='';N.prete(u.uid,null,k).catch(function(){});}});}
+  function pose(rl){N.autres().forEach(function(u){var x=u.nfx,q,a;if(x==null||(x&&x.s==null))return;q=!x?'-':x.s===0?'!':rl==null||rl==='?'||!str16On()||!nf22Permis(u.uid)?'':rl||STR16.auth.k;if(!q||S[u.uid]===q)return;S[u.uid]=q;P[u.uid]='';a={k:q,n:nf22Nom()||'Max'};if(rl)a.r=1;
+    N.prete(u.uid,q==='-'?null:q==='!'?{b:1}:{a:a}).then(function(){P[u.uid]=q;nf22Qui();},function(){if(S[u.uid]===q)S[u.uid]='';});});}
+  pose(null);nf22Coffre().then(pose);}   /* couper n'attend jamais le relais ; prêter, si */
+function nf22Reprend(k){var N=window.CineNfx;if(N&&N.prete)N.autres().forEach(function(u){if(u.nfx){if(NF22.pr)NF22.pr[u.uid]='';N.prete(u.uid,null,k).then(function(){return N.prete(u.uid,null,'relais');}).catch(function(){});}});if(N&&N.jeton&&nf22J('cineNfxRel')){NF22.rl={};nf22RlVa(NF22_RL+'/coffre',{method:'DELETE'}).catch(function(){});}}
 function nf22Pour(uid,on){var N=window.CineNfx,u=N&&N.autres().filter(function(x){return x.uid===uid;})[0];if(!u||!N.prete||navigator.onLine===false)return Promise.reject(new Error('net'));if(on&&nf22Trop(uid,1))return Promise.reject(new Error('trop'));nf22Permis(uid,on?1:0);if(NF22.pr)NF22.pr[uid]='';
   return (on?Promise.resolve():N.prete(uid,{b:1})).then(function(){return N.ouvre(uid,nf22DU({n:nf22Nom()||'Max',h:str16On()?nf22Hash(STR16.auth.e):(u.nfx||{}).h||'',s:on?1:0}));}).then(function(){nf22Prete();return on;});}
 /* dans le panneau 🟣, sous ton compte : qui regarde avec */
@@ -33025,7 +33053,7 @@ function nf22Qui(){var o=NF22.qo,N=window.CineNfx,B=o&&document.body.contains(o)
   L=N.autres().filter(function(u){return u.nfx;});d=B.querySelector('.nf22-qui');if(!L.length){if(d)d.remove();return;}if(!d){d=document.createElement('div');d.className='nf22-qui';a.insertAdjacentElement('afterend',d);}
   h='<b>👥 Qui regarde avec ton compte ? ('+(1+L.filter(function(u){return u.nfx.s===1&&nf22Permis(u.uid);}).length)+' sur '+NF22_MAX+')</b>'+L.map(function(u){var on=u.nfx.s===1&&nf22Permis(u.uid),n=esc(u.n);if(on)oui=1;
     return '<div class="nf22-qr"><button type="button" data-q="'+esc(u.uid)+'|1"'+(on?' class="on"':'')+'>👥 '+n+' et toi</button><button type="button" data-q="'+esc(u.uid)+'|0"'+(on?'':' class="on"')+'>🔒 '+(L.length>1?'Sans '+n:'Que toi')+'</button></div><small>'
-      +(!on?'🔒 '+n+' ne peut pas lancer de film avec ton compte.':(NF22.pf||{})[u.uid]===STR16.auth.k?'✅ Déjà connecté chez '+n+' : rien à faire là-bas. Seule la clé de connexion est prêtée, jamais ton mot de passe.':navigator.onLine===false?'📶 Ça se fera dès que tu as Internet.':'⏳ Je connecte '+n+'…')+'</small>';}).join('')+(oui&&NF22.dbT?'<small>'+NF22.dbT+'</small>':'');
+      +(!on?'🔒 '+n+' ne peut pas lancer de film avec ton compte.':(NF22.pf||{})[u.uid]==='relais'?'✅ Déjà connecté chez '+n+' : rien à faire là-bas. 🔒 Tes clés Stremio et TorBox restent dans ton relais, '+n+' ne reçoit que ses films.':(NF22.pf||{})[u.uid]===STR16.auth.k?'✅ Déjà connecté chez '+n+' : rien à faire là-bas. Seule la clé de connexion est prêtée, jamais ton mot de passe.':navigator.onLine===false?'📶 Ça se fera dès que tu as Internet.':'⏳ Je connecte '+n+'…')+'</small>';}).join('')+(oui&&NF22.dbT?'<small>'+NF22.dbT+'</small>':'')+(oui&&NF22.rl&&NF22.rl.m&&(nf22J('cineNfxRel')||/^(http|film|add-ons|aucune)/.test(NF22.rl.m))?'<small>⚠️ Ton relais ne répond pas bien ('+esc(NF22.rl.m)+') : je réessaie tout seul.</small>':'');
   if(d._h!==h){d._h=h;d.innerHTML=h;d.querySelectorAll('[data-q]').forEach(function(b){b.onclick=function(){var q=b.dataset.q.split('|'),on=q[1]==='1',n=(L.filter(function(u){return u.uid===q[0];})[0]||{}).n;if(b.classList.contains('on'))return;d.classList.add('wait');
     nf22Pour(q[0],on).then(function(){toast(on?'👥 '+n+' peut regarder avec ton compte':'🔒 '+n+' ne peut plus regarder avec ton compte');},function(e){toast(e&&e.message==='trop'?NF22_TROP:'📶 Impossible pour l\'instant, réessaie');}).then(function(){d.classList.remove('wait');nf22Qui();});};});}
   if(oui&&!NF22.dbQ){NF22.dbQ=1;nf22Addons().then(function(A){var D=nf22Debrid(A);NF22.dbT=D.indexOf('Real-Debrid')>=0?'⚠️ Tes films passent par <b>Real-Debrid</b>, qui refuse deux maisons en même temps : si vous regardez au même moment chacun chez vous, il peut couper tes add-ons. Dans la même maison, aucun souci.'
@@ -33042,9 +33070,14 @@ function nf22Ferme(){var x=NF22.pv,a;if(nf22Adm())return false;if(x)return x.b==
 function nf22Recoit(){var N=window.CineNfx,m=null;if(!N||!N.cle||nf22Adm())return;try{m=N.moi();}catch(_){}if(!m)return;
   if(!nf22Acc()||nf22Ferme())nf22Lache();if(!nf22Acc()||NF22.le===m.uid)return;NF22.le=m.uid;NF22.pv=null;N.cle(function(x){NF22.pv=x||{};nf22Relie();},function(){NF22.le='';});}
 function nf22Relie(){var x=NF22.pv,c=x&&x.a,A=STR16.auth,M=nf22J(NF22_RK)||{};if(!x||nf22Adm())return;if(!c||!c.k){nf22Lache();return;}
-  if((A&&(!A.p||A.k===c.k))||M.non||M.mort===nf22Hash(c.k))return;   /* il a relié un compte lui-même, ou n'en veut pas ici : on n'y touche pas */
-  str16SetAuth(c.k,'');STR16.auth.p=1;STR16.auth.n=c.n||'Max';nf22JS(STR16_K,STR16.auth);nf22Bascule();setTimeout(nf22DlRun,1500);
+  if(c.r&&(!A||A.p))nf22RlNet();
+  if((A&&(!A.p||A.k===c.k))||M.non||(!c.r&&M.mort===nf22Hash(c.k)))return;   /* il a relié un compte lui-même, ou n'en veut pas ici : on n'y touche pas */
+  str16SetAuth(c.k,'');STR16.auth.p=1;if(c.r)STR16.auth.r=1;STR16.auth.n=c.n||'Max';nf22JS(STR16_K,STR16.auth);nf22Bascule();setTimeout(nf22DlRun,1500);
   if(!A){nf22Toast(M.vu?'🟣 Le compte Stremio de '+STR16.auth.n+' est de nouveau là':'🟣 Le compte Stremio de '+STR16.auth.n+' est relié ici : tu peux lancer tes films dans Streamly');M.vu=1;nf22JS(NF22_RK,M);}}
+/* passé au relais : tout ce que cet appareil avait gardé avec l'ancienne clé s'efface (adresses des add-ons, dernières versions, liens des téléchargements ; les films déjà téléchargés restent) */
+function nf22RlNet(){var e=nf22J(NF22_CK),M=nf22J('nf22Src'),n=0;if(e&&(e.L||[]).some(function(a){return !nf22RlU(a.transportUrl);})){nf22JS(NF22_CK,null);NF22.add=null;NF22.sc={};}
+  if(M){Object.keys(M).forEach(function(k){if(!nf22RlU(M[k].s&&M[k].s.url)){delete M[k];n=1;}});if(n)nf22JS('nf22Src',M);}
+  nf22Dls().forEach(function(g){if(g.url&&!nf22RlU(g.url))nf22DlSet(g.id,{url:NF22_RL+'/v/0'});});}
 function nf22Lache(){var A=STR16.auth,b=nf22Ferme(),n;if(!A||nf22Adm()||!(A.p||(b&&nf22Part())))return;n=A.n||(nf22Acc()||{}).n||'Max';str16Forget();
   if(nf22Is()&&!NF22.loc)nf22Close();nf22DlHalt();nf22Bascule();nf22Toast(b?'🔒 '+n+' garde son compte Stremio pour le moment':'🟣 Le compte Stremio de '+n+' n\'est plus relié ici');}
 /* la clé ne marche plus (déconnexion, mot de passe changé) : on attend la suivante, sans tourner en rond */
@@ -36931,6 +36964,8 @@ window.CineNotifs={ajoute:nt24Ajoute,liste:function(){return nt24L().slice();},n
   /* ouverte sans réseau : ce que tu changes est retenu, puis envoyé dès que le compte est de nouveau joignable */
   var nfxOk=false,avant={};if(navigator.onLine===false)CP.onWrite.push(function(k,v){if(!nfxOk)avant[k]=v;});
   window.CineNfx={
+    /* la preuve que c'est bien toi, pour le relais : signée par Google, valable une heure */
+    jeton:function(){return me?me.getIdToken():Promise.reject(new Error('net'));},
     pret:function(){return nfxOk;},gros:function(){return gdGros();},
     moi:function(){return me&&userDoc?{uid:me.uid,nfx:userDoc.nfx,tete:userDoc.tete}:null;},
     /* 🎭 la tête de profil, sur la fiche privée du compte (la sienne, ou celle d'un autre pour l'admin) */
