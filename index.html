@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="6ec390536d0a">
+<meta charset="UTF-8"><meta name="ct-version" content="aaba5ebd75e4">
 <script>/* 🏠 26/12/2026 : l'appli habite à /Streamly/. Ouverte à l'ancienne adresse, elle y va toute seule. C'est le même site : le compte, les réglages et les films gardés suivent */
 (function(){var V='/cine-tracker/',d=document;if(location.pathname.indexOf(V)!==0)return;
   window.ctDemenage=function(){return fetch('/Streamly/manifest.webmanifest?d='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok||(performance.now()>12000&&!(window.CineReprend&&CineReprend.peut())))return 0;
@@ -22098,6 +22098,10 @@ var STR16T={};try{STR16T=JSON.parse(localStorage.getItem('cineTt2Tmdb')||'{}')||
 function str16SvT(){try{localStorage.setItem('cineTt2Tmdb',JSON.stringify(STR16T));}catch(_){}}
 function str16On(){return !!(STR16.auth&&STR16.auth.k);}
 function str16SetAuth(k,email){STR16.auth={k:String(k),e:email||'',t:Date.now()};STR16.lib=null;STR16.libAt=0;try{localStorage.setItem(STR16_K,JSON.stringify(STR16.auth));}catch(_){}str16Badge();}
+/* 🔒 un seul compte Stremio pour le propriétaire (26/12/2026) : STR16C.seul = l'empreinte du compte habituel (seulM = son e-mail masqué), posée par nf22Seul. Un autre compte est refusé, sauf si on demande soi-même à changer */
+function str16Autre(email){return !!STR16C.seul&&nf22Adm()&&nf22Hash(email)!==STR16C.seul;}
+function str16Masque(e){e=String(e||'').split('@');return e.length<2?'':e[0].slice(0,2)+'…@'+e[1];}
+function str16SeulTxt(){return 'Ce n\'est pas ton compte habituel : Streamly reste sur '+(STR16C.seulM||'le tien');}
 function str16Forget(){STR16.auth=null;STR16.lib=null;STR16.libAt=0;try{localStorage.removeItem(STR16_K);}catch(_){}str16Badge();}
 function str16KK(tt){return STR16C.k[tt]||(STR16C.k[tt]={});}
 /* ---------- appels à Stremio (POST sans en-tête spécial, comme les outils web connus : pas de requête « preflight ») ---------- */
@@ -22105,10 +22109,12 @@ function str16Api(m,body){return fetch(STR16_API+m,{method:'POST',body:JSON.stri
   .then(function(j){if(j&&j.error){var e=new Error(j.error.message||'Erreur Stremio');e.code=j.error.code;throw e;}if(!j||!('result' in j))throw new Error('Réponse inattendue de Stremio');return j.result;});}
 function str16Authed(m,body){if(!str16On())return Promise.reject(new Error('off'));var A=STR16.auth;if(A.p&&/^datastorePut$/.test(m))return Promise.resolve({});body.authKey=A.k;   /* p = clé prêtée : jamais rien d'écrit dans la bibliothèque du propriétaire */
   return str16Api(m,body).catch(function(e){if(e&&e.message!=='net'&&/session|auth/i.test(e.message||'')&&STR16.auth&&STR16.auth.k===A.k){str16Forget();try{if(A.p)nf22Mort(A);else toast('🟣 Ta session Stremio a expiré : reconnecte-toi (bouton 🟣 Stremio)');}catch(_){}}throw e;});}
-function str16ErrFr(e){var m=String(e&&e.message||'');if(m==='net')return 'Impossible de joindre Stremio (connexion ?)';if(/pass/i.test(m))return 'Mot de passe incorrect';if(/user|not found|exist|email/i.test(m))return 'Aucun compte Stremio avec cet e-mail';return 'Stremio a refusé : '+m;}
-function str16Login(email,pass){return str16Api('login',{type:'Login',email:email,password:pass,facebook:false}).then(function(r){if(!r||!r.authKey)throw new Error('Réponse inattendue de Stremio');str16SetAuth(r.authKey,(r.user&&r.user.email)||email);return r;});}
+function str16ErrFr(e){var m=String(e&&e.message||'');if(m==='seul')return str16SeulTxt();if(m==='net')return 'Impossible de joindre Stremio (connexion ?)';if(/pass/i.test(m))return 'Mot de passe incorrect';if(/user|not found|exist|email/i.test(m))return 'Aucun compte Stremio avec cet e-mail';return 'Stremio a refusé : '+m;}
+function str16Login(email,pass){return str16Api('login',{type:'Login',email:email,password:pass,facebook:false}).then(function(r){if(!r||!r.authKey)throw new Error('Réponse inattendue de Stremio');var em=(r.user&&r.user.email)||email;
+  if(str16Autre(em)){str16Api('logout',{type:'Logout',authKey:r.authKey}).catch(function(){});throw new Error('seul');}   /* la connexion toute neuve est refermée, l'autre compte n'est pas touché */
+  str16SetAuth(r.authKey,em);return r;});}
 function str16UseKey(k){k=String(k||'').trim().replace(/^"|"$/g,'');if(k.length<4)return Promise.reject(new Error('Clé trop courte'));
-  return str16Api('getUser',{type:'GetUser',authKey:k}).then(function(u){str16SetAuth(k,(u&&u.email)||'');return u;});}
+  return str16Api('getUser',{type:'GetUser',authKey:k}).then(function(u){var em=(u&&u.email)||'';if(str16Autre(em))throw new Error('seul');str16SetAuth(k,em);return u;});}
 function str16Logout(){var k=STR16.auth&&STR16.auth.k;str16Forget();if(k)str16Api('logout',{type:'Logout',authKey:k}).catch(function(){});}
 /* ---------- bibliothèque ---------- */
 function str16Lib(maxAge){if(!str16On())return Promise.reject(new Error('off'));if(STR16.lib&&Date.now()-STR16.libAt<(maxAge==null?60000:maxAge))return Promise.resolve(STR16.lib);
@@ -22297,7 +22303,7 @@ function str16Ago(t){var m=Math.round((Date.now()-t)/60000);if(m<1)return 'à l\
 function str16Dur(ms){var m=Math.round((ms||0)/60000);return m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min';}
 function str16Badge(){var b=document.getElementById('str16-open-btn');if(b)b.innerHTML='🟣 Stremio'+(str16On()?' <span class="str16-ok">✓</span>':'');}
 function str16Poster(u){u=String(u||'');return /^https?:\/\//.test(u)?u:'';}
-function str16LoginHtml(){return '<div class="soc-t">Relie ton compte : ce que tu regardes sur Stremio se coche tout seul ici, et ce que tu ajoutes ici arrive dans ta bibliothèque Stremio.</div>'
+function str16LoginHtml(){return (STR16C.seul&&nf22Adm()?'<div class="str16-safe" id="str16-seul">🔒 Streamly n\'accepte que ton compte <b>'+esc(STR16C.seulM||'habituel')+'</b>. <a href="#" id="str16-lib" style="color:inherit">Changer de compte</a></div>':'')+'<div class="soc-t">Relie ton compte : ce que tu regardes sur Stremio se coche tout seul ici, et ce que tu ajoutes ici arrive dans ta bibliothèque Stremio.</div>'
   +'<form id="str16-f" class="str16-form" autocomplete="on"><input type="email" id="str16-em" placeholder="E-mail de ton compte Stremio" autocomplete="username" required><input type="password" id="str16-pw" placeholder="Mot de passe Stremio" autocomplete="current-password" required><button class="soc-btn" type="submit" id="str16-go">🔗 Relier mon compte</button><div class="str16-err" id="str16-err"></div></form>'
   +'<div class="str16-safe">🔒 Ton mot de passe part directement chez Stremio, il n\'est jamais enregistré. L\'appli garde seulement la clé de session, sur cet appareil (jamais dans le cloud). Tu peux te déconnecter quand tu veux.</div>'
   +'<details class="str16-alt"><summary>Ton compte Stremio passe par Facebook, Google ou Apple ?</summary>'
@@ -22308,7 +22314,7 @@ function str16Open(view){var o=socOverlay('<div class="str16"><div class="soc-h"
   o.querySelector('.soc-box').classList.add('str16-box');o.querySelector('#str16-x').onclick=function(){if(o._poll)clearInterval(o._poll);o.remove();};str16Draw(o,view);return o;}
 function str16Draw(o,view){var B=o.querySelector('#str16-b');if(!B)return;if(o._poll){clearInterval(o._poll);o._poll=0;}
   if(!str16On()){B.innerHTML=str16LoginHtml();str16BindLogin(o,B);return;}
-  B.innerHTML='<div class="str16-acc">✅ Relié à <b>'+esc(STR16.auth.e||'ton compte Stremio')+'</b> <button class="soc-btn2 str16-sm" id="str16-out" type="button">Se déconnecter</button></div>'
+  B.innerHTML='<div class="str16-acc">✅ Relié à <b>'+esc(STR16.auth.e||'ton compte Stremio')+'</b> <button class="soc-btn2 str16-sm" id="str16-out" type="button">Se déconnecter</button></div>'+(STR16C.seul&&nf22Adm()&&!str16Autre(STR16.auth.e)?'<div class="str16-safe">🔒 C\'est le seul compte Stremio que Streamly accepte.</div>':'')
     +'<div id="str16-st" class="soc-t">⏳ Je regarde ta bibliothèque Stremio…</div><div id="str16-cw"></div>'
     +'<div id="str16-plan"></div>'
     +'<div class="str16-opts"><label><input type="checkbox" id="str16-auto"'+(STR16C.auto?' checked':'')+'><span>🔁 Synchro auto des <b>films et épisodes vus</b>, dans les deux sens</span></label>'
@@ -22326,11 +22332,12 @@ function str16Draw(o,view){var B=o.querySelector('#str16-b');if(!B)return;if(o._
       C.querySelectorAll('[data-cw]').forEach(function(b){b.onclick=function(){var x=cw[+b.dataset.cw],s=x.state||{},p='detail/'+x.type+'/'+encodeURIComponent(x._id)+((s.video_id&&(s.timeOffset||0)>0)?'/'+encodeURIComponent(s.video_id):'');var U={app:'stremio:///'+p,web:'https://web.stremio.com/#/'+p,ok:1};str17App(U,x.name);};});}
   }).catch(function(e){var st=B.querySelector('#str16-st');if(st)st.textContent='⚠️ '+(e&&e.message==='off'?'Session terminée, reconnecte-toi':str16ErrFr(e));if(!str16On())str16Draw(o);});
   str16Preview(o,view==='full');}
-function str16BindLogin(o,B){var f=B.querySelector('#str16-f'),err=B.querySelector('#str16-err');
+function str16BindLogin(o,B){var f=B.querySelector('#str16-f'),err=B.querySelector('#str16-err'),lib=B.querySelector('#str16-lib');
+  if(lib)lib.onclick=function(e){e.preventDefault();if(!confirm('Tu veux vraiment relier un AUTRE compte Stremio à Streamly ? Tes films passeront par lui : sans TorBox dessus, ils ne se lanceront plus.'))return;STR16C.seul='';STR16C.seulM='';str16SvC();str16Draw(o);};
   f.addEventListener('submit',function(e){e.preventDefault();var em=B.querySelector('#str16-em').value.trim(),pw=B.querySelector('#str16-pw'),btn=B.querySelector('#str16-go');if(!em||!pw.value)return;
     btn.disabled=true;btn.textContent='⏳ Connexion…';err.textContent='';var pass=pw.value;
     str16Login(em,pass).then(function(){pw.value='';pass='';toast('🟣 Compte Stremio relié !');str16Draw(o,'first');},function(e2){pw.value='';pass='';btn.disabled=false;btn.textContent='🔗 Relier mon compte';err.textContent='⚠️ '+str16ErrFr(e2);});});
-  B.querySelector('#str16-kgo').onclick=function(){var k=B.querySelector('#str16-key'),btn=this;btn.disabled=true;str16UseKey(k.value).then(function(){k.value='';toast('🟣 Compte Stremio relié !');str16Draw(o,'first');},function(e2){btn.disabled=false;toast('⚠️ Clé refusée par Stremio ('+str16ErrFr(e2)+')');});};
+  B.querySelector('#str16-kgo').onclick=function(){var k=B.querySelector('#str16-key'),btn=this;btn.disabled=true;str16UseKey(k.value).then(function(){k.value='';toast('🟣 Compte Stremio relié !');str16Draw(o,'first');},function(e2){btn.disabled=false;toast(e2&&e2.message==='seul'?'🔒 '+str16SeulTxt():'⚠️ Clé refusée par Stremio ('+str16ErrFr(e2)+')');});};
   B.querySelector('#str16-code').onclick=function(){var box=B.querySelector('#str16-codebox'),btn=this;btn.disabled=true;box.innerHTML='<div class="soc-t">⏳ Je demande un code à Stremio…</div>';
     fetch(STR16_LINK+'create?type=Create').then(function(r){return r.json();}).then(function(j){var c=j&&j.result;if(!c||!c.code)throw new Error('x');
       var link=c.link&&/^https:\/\//.test(c.link)?c.link:'https://link.stremio.com/?code='+encodeURIComponent(c.code);
@@ -22338,7 +22345,7 @@ function str16BindLogin(o,B){var f=B.querySelector('#str16-f'),err=B.querySelect
         +'<div class="soc-t">Ouvre <a href="'+esc(link)+'" target="_blank" rel="noopener">'+esc(link.replace(/^https:\/\//,''))+'</a> (ou scanne le QR avec ton téléphone), connecte-toi à Stremio et valide : je capte le reste tout seul.</div><div class="soc-t" id="str16-wait">⏳ J\'attends ta validation…</div>';
       var t0=Date.now();o._poll=setInterval(function(){if(!document.body.contains(o)||Date.now()-t0>6*60000){clearInterval(o._poll);o._poll=0;var w=B.querySelector('#str16-wait');if(w)w.textContent='⌛ Code expiré, redemande-en un.';btn.disabled=false;return;}
         fetch(STR16_LINK+'read?type=Read&code='+encodeURIComponent(c.code)).then(function(r){return r.json();}).then(function(d){var k=d&&d.result&&d.result.authKey;if(!k||!o._poll)return;clearInterval(o._poll);o._poll=0;
-          str16UseKey(k).then(function(){toast('🟣 Compte Stremio relié !');str16Draw(o,'first');},function(){str16SetAuth(k,'');str16Draw(o,'first');});}).catch(function(){});},3000);
+          str16UseKey(k).then(function(){toast('🟣 Compte Stremio relié !');str16Draw(o,'first');},function(e2){if(str16Autre('')){btn.disabled=false;box.innerHTML='<div class="soc-t">🔒 '+esc(e2&&e2.message==='seul'?str16SeulTxt():str16ErrFr(e2))+'</div>';return;}str16SetAuth(k,'');str16Draw(o,'first');});}).catch(function(){});},3000);
     }).catch(function(){btn.disabled=false;box.innerHTML='<div class="soc-t">😕 Ce mode ne passe pas sur ce navigateur. Utilise l\'e-mail + mot de passe, ou la clé ci-dessous.</div>';});};}
 var STR16_G=[['inEps','📺 Épisodes vus sur Stremio → cochés ici'],['inFilm','✅ Films vus sur Stremio → passés en Vu ici'],['inProg','▶️ Commencés sur Stremio → En cours ici'],['inAdd','📥 Dans ta bibliothèque Stremio → ajoutés à ta collection (ou à tes Attentes s\'ils ne sont pas sortis)'],
   ['outEps','📺 Épisodes vus ici → cochés sur Stremio'],['outFilm','✅ Films vus ici → marqués vus sur Stremio'],['outAdd','📤 Ta collection et tes Attentes → ta bibliothèque Stremio']];
@@ -32976,6 +32983,9 @@ function nf22LocVa(p){var N=window.CineNfx,m=nf22Pend(null,p),k=Object.keys(m),L
 function nf22P(k){var L=nf22Profs();k=k||NF22.p;return L.find(function(p){return p.id===k;})||L[0];}
 function nf22PSet(id){if(nf22P().id!==id)NF22.cw=[];NF22.p=id;try{sessionStorage.setItem('nf22Prof',id);}catch(_){}}
 try{NF22.p=sessionStorage.getItem('nf22Prof')||'';}catch(_){}
+/* 🔒 le compte Stremio relié devient le seul accepté (26/12/2026) : voir str16Autre */
+function nf22Seul(){var e=STR16.auth&&!STR16.auth.p&&STR16.auth.e;if(!e||STR16C.seul||!nf22Adm())return;STR16C.seul=nf22Hash(e);STR16C.seulM=str16Masque(e);str16SvC();}
+setTimeout(nf22Seul,9000);
 /* l'admin ouvre la page à Clément tout seul ; pour un autre compte : « Ajouter » sur l'écran des profils */
 function nf22Clem(u){return /cl[eé]m(?!ence)/i.test(u.n+' '+(u.m||''));}
 /* 👥 5 personnes au maximum, toi compris (demandé le 24/12/2026) : TorBox tolère les proches, pas la foule. Personne n'est coupé tout seul : c'est la 6e qui est refusée */
@@ -32988,7 +32998,7 @@ function nf22Trop(uid,pret){var N=window.CineNfx;return (N&&N.autres?N.autres():
 function nf22Ouvre(){var N=window.CineNfx;if(!N||!nf22Adm())return;var h=str16On()?nf22Hash(STR16.auth.e):'',F=NF22.ou=NF22.ou||{};
   N.autres().forEach(function(u){var x=u.nfx,c=nf22Clem(u),v,k;if(x===false||(!x&&(!c||!nf22Permis(u.uid)||nf22Trop(u.uid))))return;v=nf22DU({n:nf22Nom()||'Max',h:h||(x&&x.h)||''});if(x&&x.s!=null)v.s=x.s;else if(c&&nf22Permis(u.uid))v.s=1;
     k=JSON.stringify(v);if((x&&x.n&&x.h===v.h&&x.s===v.s&&x.u===v.u)||F[u.uid]===k)return;F[u.uid]=k;N.ouvre(u.uid,v).catch(function(){F[u.uid]='';});});nf22Prete();}
-window.addEventListener('cine-nfx',function(){nf22TeteRecu();nf22Check();nf22Ouvre();nf22Recoit();nf22Tout();nf22Qui();if(NF22.app)NF22.app.profils();});
+window.addEventListener('cine-nfx',function(){nf22TeteRecu();nf22Check();nf22Seul();nf22Ouvre();nf22Recoit();nf22Tout();nf22Qui();if(NF22.app)NF22.app.profils();});
 
 /* ---------- 🟣 un seul Stremio pour toi et Clément (demandé le 22/12/2026) ----------
    · tu relies ton compte une fois : la clé de connexion (jamais le mot de passe) est posée dans l'espace privé de Clément, et son appareil se relie tout seul
@@ -33036,7 +33046,7 @@ function nf22Bascule(){NF22.add=null;NF22.sc={};nf22Check();if(NF22.app)nf22Data
 function nf22Relier(){var a=!nf22Adm()&&nf22Acc(),n=a&&a.n;nf22Toast(!n||(a.s==null&&!NF22.pv)||(nf22J(NF22_RK)||{}).non?'🟣 Relie d\'abord ton compte Stremio':nf22Ferme()?'🔒 '+n+' garde son compte Stremio pour le moment':'🟣 Le compte Stremio de '+n+' arrive dès que '+n+' ouvre son site');str16Open();}
 (function(){var oL=str16Logout,oS=str16SetAuth,oD=str16Draw;
   str16Logout=function(){var A=STR16.auth;if(A&&A.p){var M=nf22J(NF22_RK)||{};M.non=1;nf22JS(NF22_RK,M);str16Forget();nf22Bascule();return;}if(A&&nf22Adm())nf22Reprend(A.k);return oL.apply(this,arguments);};
-  str16SetAuth=function(){var x=oS.apply(this,arguments);setTimeout(nf22Ouvre,60);return x;};
+  str16SetAuth=function(){var x=oS.apply(this,arguments);setTimeout(function(){nf22Seul();nf22Ouvre();},60);return x;};
   str16Draw=function(o){NF22.qo=o;var A=STR16.auth,B=o.querySelector('#str16-b'),x,b;
     if(A&&A.p&&B&&!nf22Adm()){if(o._poll){clearInterval(o._poll);o._poll=0;}B.innerHTML='<div class="str16-done">✅ Déjà relié au compte Stremio de '+esc(A.n||'Max')+'<small>Tu n\'as rien à faire : tes films se lancent dans « ▶ Regarder ». Ce que tu regardes va dans TA collection, jamais chez '+esc(A.n||'Max')+'.</small></div><div class="soc-row"><button class="soc-btn2" id="nf22-mien" type="button">Mettre mon propre compte à la place</button></div>';
       B.querySelector('#nf22-mien').onclick=function(){str16Logout();};return;}
