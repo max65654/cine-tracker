@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="d19a40172d6d">
+<meta charset="UTF-8"><meta name="ct-version" content="899303c23b31">
 <script>/* 🏠 26/12/2026 : l'appli habite à /Streamly/. Ouverte à l'ancienne adresse, elle y va toute seule. C'est le même site : le compte, les réglages et les films gardés suivent */
 (function(){var V='/cine-tracker/',d=document;if(location.pathname.indexOf(V)!==0)return;
   window.ctDemenage=function(){return fetch('/Streamly/manifest.webmanifest?d='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok||(performance.now()>12000&&!(window.CineReprend&&CineReprend.peut())))return 0;
@@ -32832,6 +32832,8 @@ function nf22OuvreF(M,z,d){var P=NF22.pre,u=z.file||z.s.url;if(P&&!z.file&&P.u==
 /* un addon lent répond pendant le film : ses sources s'ajoutent à la liste, sans rien couper */
 function nf22Late(K,C){if(!NF22.cur||NF22.key!==K||NF22.idx<0)return;var c=NF22.list[NF22.idx],L=NF22.list.filter(function(z){return z.file;}),z=nf22Sort(C);NF22.list=z.d.concat(L);NF22.alt=z.x;NF22.idx=NF22.list.indexOf(c);nf22PanR();
   var y=z.d[0];if(c&&!c.file&&y&&y!==c&&nf22Pref()==='fr'&&nf22VfZ(y)&&!nf22VfZ(c)&&nf22Rank(y)>25000&&!NF22.choisi&&!nf22DCours()){if(!NF22.ok||nf22At()-(NF22.start||0)<40)nf22Change(NF22.list.indexOf(y),'La version française vient d\'arriver : je la mets');else nf22Hint('Une version française vient d\'arriver : touche ici pour la mettre',function(){nf22Pick(NF22.list.indexOf(y));NF22.choisi=0;});return;}
+  /* une vraie 4K (en français, si tu regardes en français) arrive un peu après les autres : elle prend la place, sans coupure si le film est déjà parti (26/12/2026) */
+  if(c&&!c.file&&!NF22.choisi&&y&&y!==c&&nf22Grand()&&nf22Q(y.s)===2160&&nf22Q(c.s)<2160&&nf22Rank(y)>nf22Rank(c)&&!nf22Lourd(y)&&!nf22DCours()&&(!NF22.ok||nf22Double()&&nf22At()-(NF22.start||0)<40)){nf22Change(NF22.list.indexOf(y));return;}
   if(c&&NF22.ok&&nf22Lab(c).k<(nf22Grand()?2160:1080)&&z.d[0]&&nf22Q(z.d[0].s)===2160&&!z.d[0].bad&&!nf22Lourd(z.d[0]))nf22Hint('✨ Une source 4K vient d\'arriver : passer en 4K',function(){nf22Pick(NF22.list.indexOf(z.d[0]));});}
 /* de quel titre parle-t-on ? identifiant IMDb, et pour une série l'épisode où tu en es */
 function nf22Id(c){return (c.tt?Promise.resolve(c.tt):str15Imdb(c.type==='series'?'tv':'movie',c.tmdb)).then(function(tt){if(!tt)throw new Error('id');c.tt=tt;
