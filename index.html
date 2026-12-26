@@ -2,13 +2,14 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="522b907d8dd4">
+<meta charset="UTF-8"><meta name="ct-version" content="16b29c5711d4">
 <script>/* 🏠 26/12/2026 : l'appli habite à /Streamly/. Ouverte à l'ancienne adresse, elle y va toute seule. C'est le même site : le compte, les réglages et les films gardés suivent */
 (function(){var V='/cine-tracker/',d=document;if(location.pathname.indexOf(V)!==0)return;
   window.ctDemenage=function(){return fetch('/Streamly/manifest.webmanifest?d='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok||(performance.now()>12000&&!(window.CineReprend&&CineReprend.peut())))return 0;
     try{if(!matchMedia('(display-mode: browser)').matches||navigator.standalone)sessionStorage.setItem('ctAncien','1');}catch(_){}location.replace('/Streamly/'+location.pathname.slice(V.length)+location.search+location.hash);return 1;}).catch(function(){return 0;});};
   ctDemenage();})();</script>
-<script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
+<script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";if(sessionStorage.getItem("ctLa"))document.documentElement.className+=" ct-la";}catch(_){}</script>
+<style>html.ct-la{background:#181124}html.ct-la body{animation:ctLa .2s 3s both}@keyframes ctLa{from{opacity:0}}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
 <title>Streamly</title>
@@ -20289,18 +20290,37 @@ setInterval(function(){try{if(!('wakeLock' in navigator)||document.hidden)return
 /* --- connexion perdue / retrouvée --- */
 window.addEventListener('offline',function(){try{toast('📴 Plus de connexion : tout reste sauvegardé sur ton appareil');}catch(_){}});
 window.addEventListener('online',function(){try{toast('🟢 De retour en ligne !');}catch(_){}});
-/* --- nouvelle version en ligne (21/12/2026) : quand tu ouvres l'appli ou que tu y reviens, elle s'ouvre toute seule ; si tu es en train de faire quelque chose, un bouton le propose.
+/* --- nouvelle version en ligne (21/12/2026) : elle arrive toute seule, sans relancer.
+   Jamais pendant un film, un jeu, une fiche ouverte, un texte en cours, un téléchargement ou une musique : elle attend, puis se met quand tu ne touches à rien depuis 5 secondes, et te remet à la même page, à la même hauteur.
+   Pendant un film, elle ne télécharge même pas. Si ça ne se libère pas en 5 minutes, un bouton le propose.
    « ct-version » en haut de la page = numéro de cette version (posé par scripts/version.mjs à chaque publication) --- */
-var CT_V=(document.querySelector('meta[name="ct-version"]')||{content:''}).content,_upd={shown:false,t:0,vu:Date.now()};
-function updOccupe(){var a=document.activeElement;return vis9('.cc-match,#battle-ov,.defi-ov,#clp-box,.cc9-cr-ov,#nf22-pl,#nocta-hote')||!!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value);}
-function updCheck(vite){if(window.ctDemenage&&Date.now()-_upd.vu<60000&&window.CineReprend&&CineReprend.peut())ctDemenage();if(_upd.shown||!CT_V||location.protocol==='file:'||navigator.onLine===false||(vite!==true&&Date.now()-_upd.t<3*60000))return;_upd.t=Date.now();
+var CT_V=(document.querySelector('meta[name="ct-version"]')||{content:''}).content,_upd={shown:false,t:0,vu:Date.now(),b:0,v:'',pret:0,enc:0,de:0,h:0};
+['pointerdown','keydown','wheel','touchmove'].forEach(function(k){window.addEventListener(k,function(){_upd.b=Date.now();},{passive:true,capture:true});});
+function updLibre(){var x;if(!window.CineReprend||!CineReprend.peut()||vis9('.cc-match,#battle-ov,.defi-ov,#clp-box,.cc9-cr-ov,.a32,.pbig,.cc-ov,.poffer-ov,.fd-ov,.saga-ov,.soc-ov,#chat-pn.show,#game-stage')||document.querySelector('.ms-bg')&&document.querySelector('.ms-bg').parentNode.classList.contains('open')||(NF22.d2&&NF22.d2.on)||(NF22.dlc&&NF22.dlc.id))return false;
+  if([].some.call(document.querySelectorAll('audio,video'),function(m){return !m.paused&&!m.muted&&m.volume>0;}))return false;
+  if(nf22Vis()){x=NF22.app&&NF22.app.ici&&NF22.app.ici();if(!x||x.occ)return false;}return true;}
+function updCheck(vite){if(window.ctDemenage&&Date.now()-_upd.vu<60000&&window.CineReprend&&CineReprend.peut())ctDemenage();if(_upd.shown||!CT_V||location.protocol==='file:'||navigator.onLine===false||(vite!==true&&Date.now()-_upd.t<100000))return;_upd.t=Date.now();
   fetch(location.pathname+'?tete='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-2047'}}).then(function(r){return r.ok?r.text():'';}).then(function(t){var m=/name="ct-version" content="([^"]+)"/.exec(t.slice(0,4096));if(m&&m[1]!==CT_V)updPrends(m[1]);}).catch(function(){});}
-function updPrends(v){var c=navigator.serviceWorker&&navigator.serviceWorker.controller;
-  (c?new Promise(function(ok){var m=new MessageChannel();m.port1.onmessage=ok;setTimeout(ok,30000);c.postMessage({ct:'maj'},[m.port2]);}):Promise.resolve()).then(function(){var d='';try{d=sessionStorage.getItem('ctMaj')||'';}catch(_){}
-    if(d!==v&&!updOccupe()&&Date.now()-_upd.vu<60000){try{sessionStorage.setItem('ctMaj',v);}catch(_){}location.reload();return;}updShow();});}
+function updPrends(v){if(_upd.v===v)return;_upd.v=v;_upd.pret=0;_upd.de=Date.now();updTic();}
+/* toutes les 2 secondes, seulement quand une nouvelle version attend */
+function updTic(){var n=Date.now(),d='',c;clearTimeout(_upd.h);if(!_upd.v)return;_upd.h=setTimeout(updTic,2000);
+  if(nf22Occ()){_upd.b=_upd.de=n;return;}
+  if(!_upd.pret){if(_upd.enc)return;_upd.enc=1;c=navigator.serviceWorker&&navigator.serviceWorker.controller;
+    (c?new Promise(function(ok){var m=new MessageChannel();m.port1.onmessage=ok;setTimeout(ok,30000);c.postMessage({ct:'maj'},[m.port2]);}):Promise.resolve()).then(function(){_upd.enc=0;_upd.pret=1;updTic();});return;}
+  try{d=sessionStorage.getItem('ctMaj')||'';}catch(_){}if(d===_upd.v){_upd.v='';clearTimeout(_upd.h);updShow();return;}   /* déjà essayé : on ne tourne pas en rond */
+  if(document.hidden)return;if((n-_upd.b>5000||n-_upd.vu<4000)&&updLibre())updVa();else if(n-_upd.de>300000)updShow();}
+function updVa(){var a=document.querySelector('header nav .nav-btn.active'),R=nf22Vis();try{sessionStorage.setItem('ctMaj',_upd.v);sessionStorage.setItem('ctLa',JSON.stringify({at:Date.now(),v:a?a.dataset.view:'',y:Math.round(window.scrollY),n:R?NF22.app.ici():null}));}catch(_){}_upd.v='';clearTimeout(_upd.h);location.reload();}
+/* après la mise à jour : la même page, à la même hauteur */
+(function(){var L=null;try{L=JSON.parse(sessionStorage.getItem('ctLa')||'null');sessionStorage.removeItem('ctLa');}catch(_){}function fin(){document.documentElement.classList.remove('ct-la');}
+  if(!L||Date.now()-L.at>60000)return fin();
+  window.addEventListener('load',function(){var max=Date.now()+8000;(function va(){var b;if(_upd.b)return fin();
+    if(L.n){if(!NF22.on){if(Date.now()<max)setTimeout(va,120);else fin();return;}nf22Show();nf22Mount().then(function(A){if(A&&A.revenir)A.revenir(L.n);fin();dit();},fin);return;}
+    b=L.v&&document.querySelector('header nav .nav-btn[data-view="'+L.v+'"]');if(b&&!b.classList.contains('active'))b.click();
+    (function y(n){if(_upd.b)return;var ok=Math.abs(window.scrollY-L.y)<5;if(!ok)window.scrollTo(0,L.y);if((n=ok?n+1:0)<14&&Date.now()<max)setTimeout(y,120,n);})(0);fin();dit();})();
+    function dit(){setTimeout(function(){try{toast('✨ Streamly est à jour');}catch(_){}},600);}});})();
 if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.ct==='la'&&e.ports[0]){e.ports[0].postMessage(1);updCheck(true);}});
 function updShow(){if(_upd.shown)return;if(vis9('.cc-match,#battle-ov,.defi-ov,#clp-box,.cc9-cr-ov')){setTimeout(updShow,15000);return;}_upd.shown=true;var b=document.createElement('div');b.className='upd-pill';b.innerHTML='<span>✨ Nouvelle version de l\'appli !</span><button>🔄 Recharger</button><button class="x" title="Plus tard">✕</button>';document.body.appendChild(b);b.querySelector('button').onclick=function(){location.reload();};b.querySelector('.x').onclick=function(){b.remove();};}
-setTimeout(updCheck,4000);setInterval(updCheck,10*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden){_upd.vu=Date.now();updCheck();}});
+setTimeout(updCheck,4000);setInterval(updCheck,2*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden){_upd.vu=Date.now();updCheck();}});
 /* --- 🐞 journal technique : les bugs sont notés sur l'appareil, l'admin est prévenu et peut les copier --- */
 var _err9={last:0};
 function errLog(m,src){m=String(m||'').slice(0,240);if(!m||/ResizeObserver|Script error|vibrate|play\(\) request|NotAllowedError|AbortError|The operation was aborted|Load failed|Failed to fetch|NetworkError/i.test(m))return;var L=[];try{L=JSON.parse(localStorage.getItem('ctErrLog')||'[]');}catch(_){}var v='';try{var a=document.querySelector('.nav-btn.active');v=a?a.dataset.view:'';}catch(_){}
@@ -32410,7 +32430,7 @@ var NF22_AK='nf22Acc|'+STR16_K,NF22_UK='nf22Gens|'+STR16_K;   /* Streamly ouvert
 var NF22_VK='nf22Vus|'+STR16_K;    /* films et épisodes finis, pas encore cochés dans ta collection */
 /* les titres rangés avant le 23/12/2026 portent l'ancien nom */
 function nf22Etiq(){try{items.forEach(function(i){var k=i.tags?i.tags.indexOf('▶ NOCTA'):-1;if(k>=0)i.tags[k]='▶ Streamly';});}catch(_){}}
-var NF22_V='55';                    /* à monter quand un fichier de nocta/ change */
+var NF22_V='56';                    /* à monter quand un fichier de nocta/ change */
 function nf22Wait(ms){return new Promise(function(ok){setTimeout(ok,ms);});}
 function nf22SE(vid){var m=String(vid||'').match(/:(\d+):(\d+)$/);return m?{s:+m[1],e:+m[2]}:null;}
 function nf22Occ(){return nf22Is()||!!NF22.jeu;}   /* un film ou un jeu : le travail « plus tard » attend */

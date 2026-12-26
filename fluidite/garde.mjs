@@ -31,7 +31,8 @@ const LISTE = [
     ['23/12/2026', 'Les boutons cachés disparaissent vraiment', 'Avant ils étaient transparents, donc toujours calculés par-dessus le film.', [[I, 'opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s']]],
     ['23/12/2026', 'Ce qui est déjà vu s’efface par gros morceaux', 'Et jamais au milieu d’un groupe d’images.', [[S, 'if (garde > 4)']]],
     ['22/12/2026', 'Le tracker dort pendant un film', 'Ses minuteurs, animations et surveillances s’arrêtent, la page derrière n’est plus dessinée.', [[I, 'nfVeille'], [I, 'nfNatif']]],
-    ['23/12/2026', 'L’appli ne se recharge jamais pendant un film', 'Une nouvelle version attend la fin.', [[I, 'function updOccupe()'], [I, '#nf22-pl,#nocta-hote']]],
+    ['23/12/2026', 'L’appli ne se recharge jamais pendant un film', 'Une nouvelle version attend la fin.', [[I, 'if(nf22Occ()){_upd.b=_upd.de=n;return;}'], [I, 'if(!window.CineReprend||!CineReprend.peut()||']]],
+    ['26/12/2026', 'Les nouveautés arrivent toutes seules', 'L’appli prend la nouvelle version quand tu ne fais rien, et te remet à la même page, à la même hauteur. Pendant un film : ni rechargement, ni téléchargement.', [[I, 'function updLibre()'], [I, 'function updVa()'], [A, 'revenir(o)']]],
     ['23/12/2026', 'À deux : on se recale en douceur', 'Un petit écart se rattrape à 3 % au lieu de 5 %, ça ne se voit pas.', [[I, 'Math.abs(g)<.35?']]],
   ]],
   ['📶 La connexion', [

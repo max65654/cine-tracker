@@ -33,6 +33,7 @@ Cette page est faite par `node fluidite/garde.mjs`. Pour ajouter une ligne, c’
 - **Ce qui est déjà vu s’efface par gros morceaux** (23/12/2026). Et jamais au milieu d’un groupe d’images.
 - **Le tracker dort pendant un film** (22/12/2026). Ses minuteurs, animations et surveillances s’arrêtent, la page derrière n’est plus dessinée.
 - **L’appli ne se recharge jamais pendant un film** (23/12/2026). Une nouvelle version attend la fin.
+- **Les nouveautés arrivent toutes seules** (26/12/2026). L’appli prend la nouvelle version quand tu ne fais rien, et te remet à la même page, à la même hauteur. Pendant un film : ni rechargement, ni téléchargement.
 - **À deux : on se recale en douceur** (23/12/2026). Un petit écart se rattrape à 3 % au lieu de 5 %, ça ne se voit pas.
 
 ## 📶 La connexion
@@ -84,4 +85,4 @@ Ce qui peut ralentir une page est compté. Une nouveauté qui en ajoute est refu
 | écouteurs de la souris sur toute la page | 5 | 5 |
 | minuteurs de moins d’un dixième de seconde | 1 | 1 |
 | règles qui font recalculer toute la page (*+*, div+div) | 0 | 0 |
-| poids de la page, en Ko | 5141 | 5400 |
+| poids de la page, en Ko | 5144 | 5400 |
