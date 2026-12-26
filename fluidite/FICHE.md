@@ -9,6 +9,7 @@ Cette page est faite par `node fluidite/garde.mjs`. Pour ajouter une ligne, c’
 - **Le lissage : la caméra tourne sans accroc** (24/12/2026). Un film a 24 images par seconde, un écran 60 : une image restait 2 tours d’écran, la suivante 3, et ça accrochait. Maintenant chacune reste exactement le même temps (2,5 tours). La carte graphique mélange juste les deux images quand l’écran change au milieu ; rien n’est inventé, le film garde son allure. Il ne sert pas quand ça tombe déjà juste (écran 120, vidéo à 30 ou 60).
 - **La 4K va tout droit du décodeur à l’écran** (24/12/2026). L’appli ne redessine plus les images 4K : la vidéo s’affiche directement, c’est le chemin le plus léger pour la carte graphique. Mesuré dans la même lecture : 32 images perdues sur 398 sans le lissage, 103 sur 339 avec. Le lissage reste pour la 1080p.
 - **L’épisode suivant est déjà ouvert quand tu cliques** (25/12/2026). Dès que le bouton « Épisode suivant » arrive, la suite commence à s’ouvrir derrière, dans la même version (même qualité, même équipe). Le clic est presque immédiat.
+- **Le premier film HDR ne gèle plus au début** (26/12/2026). La toute première image HDR oblige Chrome à fabriquer ses calculs de couleurs : tout s’arrêtait 5 secondes, puis encore 4 en passant de la 1080p à la 4K. Un minuscule clip noir les fait fabriquer avant, pendant l’écran de chargement, une seule fois par version de Chrome. Mesuré sur une 4K HDR très lourde : 47 à 55 images perdues au départ avant, 0 sur 1056 après.
 - **La 4K choisie reste jusqu’à la fin du film** (24/12/2026). Aucun message ne demande de prendre la 1080p.
 - **Le lissage s’enlève avant de gêner, et revient tout seul** (24/12/2026). L’appareil est occupé ailleurs : le film continue sans lui, rien ne se voit. Il revient une minute après, puis cinq. Au démarrage il attend que ce soit calme.
 - **Les sous-titres et la nouvelle version passent au-dessus du lissage** (24/12/2026). Sinon ils seraient cachés.
@@ -79,4 +80,4 @@ Ce qui peut ralentir une page est compté. Une nouveauté qui en ajoute est refu
 | écouteurs de la souris sur toute la page | 5 | 5 |
 | minuteurs de moins d’un dixième de seconde | 1 | 1 |
 | règles qui font recalculer toute la page (*+*, div+div) | 0 | 0 |
-| poids de la page, en Ko | 5110 | 5400 |
+| poids de la page, en Ko | 5126 | 5400 |
