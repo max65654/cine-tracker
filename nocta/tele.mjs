@@ -126,7 +126,7 @@ html.nf22-tele .nf22-top button{width:4.4vw;height:4.4vw;font-size:2.8vw;border-
 html.nf22-tele .nf22-tt{font-size:1.5vw}html.nf22-tele .nf22-seek span{font-size:1.4vw;min-width:6vw}html.nf22-tele .nf22-seek input{height:2.4vw;padding:.9vw 0}
 html.nf22-tele .nf22-pan{width:42vw;bottom:13.5vw;max-height:62vh;scrollbar-width:none}html.nf22-tele .nf22-pan h5{font-size:1.7vw}html.nf22-tele #nf22-pl .nf22-pan button{font-size:1.35vw;min-height:4vw}html.nf22-tele .nf22-pan small{font-size:1.1vw}html.nf22-tele .nf22-pan .tvf small{color:#333}
 html.nf22-tele .nf22-vol,html.nf22-tele #nf22-pl [data-a=fs],html.nf22-tele #nf22-pl [data-a=dl]{display:none!important}
-html.nf22-tele #nf22-pl .nf22-hint{font-size:1.4vw;max-width:36vw;bottom:13.5vw}html.nf22-tele .nf22-st p{font-size:1.8vw}html.nf22-tele .nf22-st button{font-size:1.5vw!important}
+html.nf22-tele #nf22-pl .nf22-hint{font-size:1.4vw;max-width:36vw;bottom:13.5vw}html.nf22-tele #nf22-pl .nf22-saut{font-size:1.45vw;bottom:13.5vw}html.nf22-tele #nf22-pl .nf22-saut.la+.nf22-hint{bottom:20.5vw}html.nf22-tele .nf22-st p{font-size:1.8vw}html.nf22-tele .nf22-st button{font-size:1.5vw!important}
 `;
 
 export function demarre(N) {
@@ -285,7 +285,7 @@ export function demarre(N) {
     const o = N.lecteur(), dans = cour && o.contains(cour) && !o.classList.contains('nf22-idle'); N.reveil(); if (dans && !cour.matches('.nf22-seek input')) { const e = cherche(d, cour, o); if (e) return choisit(e, { fixe: 1 }); if (d === 'b' || (d === 'h' && cour.closest('.nf22-top'))) lache(); return; }
     if (d === 'g' || d === 'd') { const n = Date.now(); sautS = vite ? Math.min(60, sautS + (n - sautT > 900 ? 10 : 0) || 10) : 10; if (!vite) sautT = n; return N.saute(d === 'd' ? sautS : -sautS); }
     if (dans) { const e = cherche(d, cour, o); if (e) return choisit(e, { fixe: 1 }); return lache(); }
-    const x = d === 'h' ? [...o.querySelectorAll('.nf22-hint.nf22-act,[data-a=x]')].find(vu) : o.querySelector('[data-a=pp]'); if (x) choisit(x, { fixe: 1 });
+    const x = d === 'h' ? [...o.querySelectorAll('.nf22-saut.la,.nf22-hint.nf22-act,[data-a=x]')].find(vu) : o.querySelector('[data-a=pp]'); if (x) choisit(x, { fixe: 1 });
   }
 
   /* ---------- OK, OK appuyé longtemps, Retour ---------- */
