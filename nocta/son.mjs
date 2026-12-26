@@ -1,4 +1,4 @@
-/* ▶ Mon Netflix · le son des films (21/12/2026) et leur avance (22/12/2026)
+/* ▶ Streamly · le son des films (21/12/2026) et leur avance (22/12/2026)
    Chrome sait afficher la 4K mais pas lire les sons de cinéma (Dolby AC3 / E-AC3 / Atmos, DTS) : le film était muet.
    Ici : on lit le fichier petit à petit, l'image est recopiée telle quelle (aucune perte, la 4K reste la 4K)
    et seul le son est converti en direct, dans la page. Pas besoin de Stremio, marche aussi avec un film gardé hors ligne. */

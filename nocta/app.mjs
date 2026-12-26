@@ -1,4 +1,4 @@
-/* ▶ Mon Netflix, refait comme NOCTA streaming (demandé le 21/12/2026) : mêmes écrans, mêmes couleurs, mais avec de vrais films et séries (TMDB).
+/* ▶ Streamly, refait comme Streamly (demandé le 21/12/2026) : mêmes écrans, mêmes couleurs, mais avec de vrais films et séries (TMDB).
    Tout vit dans un « shadow root » : rien ici ne peut toucher au reste du tracker, et inversement.
    B = le pont donné par index.html (ta liste, tes lectures Stremio, le lecteur, les films gardés hors ligne). */
 /* les vraies horloges : le tracker, lui, dort pendant ce temps (voir nfVeille dans index.html) */

@@ -1,4 +1,4 @@
-// Mon Ciné Tracker — robot de données (lancé par GitHub Actions toutes les 3 h)
+// Streamly — robot de données (lancé par GitHub Actions toutes les 3 h)
 // Produit à la racine du site :
 //   news.json         → actus de nombreux sites, traduites en français, étiquetées (officiel / rumeur / spoiler / bande-annonce / box-office)
 //   tops.json         → Top 10 officiel Netflix France + tendances par plateforme, box-office mondial, Stremio, avec l'évolution des places
@@ -7,7 +7,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
 const TMDB = process.env.TMDB_KEY || '7b414afa4f9c5e683e830f4ed503579f';
-const UA = 'Mozilla/5.0 (compatible; CineTrackerBot/1.0; +https://github.com/max65654/cine-tracker)';
+const UA = 'Mozilla/5.0 (compatible; StreamlyBot/1.0; +https://github.com/max65654/Streamly)';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const today = new Date().toISOString().slice(0, 10);
 

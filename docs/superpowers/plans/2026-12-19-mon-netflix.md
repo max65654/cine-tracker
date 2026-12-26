@@ -1,4 +1,4 @@
-# Mon Netflix — plan
+# Streamly — plan
 
 **Spec :** `docs/superpowers/specs/2026-12-19-mon-netflix-design.md`
 **Fichier :** `index.html`, nouveau module NF22 à la fin du script principal (après STP20). ES5, comme le reste.

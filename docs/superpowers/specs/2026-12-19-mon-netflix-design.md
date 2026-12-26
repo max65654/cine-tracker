@@ -1,16 +1,16 @@
-# « ▶ Mon Netflix » : clic sur un film = il se lance (design court)
+# « ▶ Streamly » : clic sur un film = il se lance (design court)
 
-Date : 19/12/2026. Validé par l'utilisateur : « Une page Mon Netflix ».
+Date : 19/12/2026. Validé par l'utilisateur : « Une page Streamly ».
 
 ## Intention
-Mon Netflix à moi dans le Ciné Tracker : je clique sur un film, il se lance tout de suite (pas de page Stremio), sur mon compte et avec mes add-ons. Ce que je regarde est enregistré (« Reprendre », appli Stremio et tracker restent d'accord). Ça doit tenir même quand la Wi-Fi est mauvaise. Pour moi seulement, pas pour Clément pour l'instant.
+Streamly à moi dans le Streamly : je clique sur un film, il se lance tout de suite (pas de page Stremio), sur mon compte et avec mes add-ons. Ce que je regarde est enregistré (« Reprendre », appli Stremio et tracker restent d'accord). Ça doit tenir même quand la Wi-Fi est mauvaise. Pour moi seulement, pas pour Clément pour l'instant.
 
 ## Constat de départ
 - La fenêtre Stremio intégrée a sa propre connexion (le navigateur la sépare du 🟣 relié pour la synchro, de l'onglet Stremio et de l'appli). Non connectée, elle n'a aucun add-on : c'était le « mauvais compte ».
 - Vérifié dans le navigateur : `https://web.stremio.com/#/player/<base64(zlib(JSON de la source))>` ouvre directement le lecteur de Stremio sur une source, et la vidéo joue.
 
 ## Ce qu'on construit
-- Un onglet **▶ Mon Netflix**, visible seulement pour le compte admin (moi). Rangées :
+- Un onglet **▶ Streamly**, visible seulement pour le compte admin (moi). Rangées :
   - **▶️ Reprendre** : ma bibliothèque Stremio en cours (sans ce que Clément a regardé), barre de progression, S·É pour les séries ;
   - **📺 Mes séries en cours** : l'épisode suivant ;
   - **🎬 Ma liste** : films et séries « à voir » de ma Collection.

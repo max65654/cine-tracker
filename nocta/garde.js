@@ -1,4 +1,4 @@
-/* ▶ Mon Netflix · garder un film dans le site (21/12/2026).
+/* ▶ Streamly · garder un film dans le site (21/12/2026).
    Le film va dans le rangement privé du navigateur (OPFS) : rien dans « Téléchargements », rien à ouvrir ailleurs.
    Écrit au fur et à mesure ; si la Wi-Fi coupe ou si le site se ferme, ça repart d'où ça s'était arrêté. */
 let ab = null;

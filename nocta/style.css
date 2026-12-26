@@ -1,4 +1,4 @@
-/* Style de NOCTA streaming (repris tel quel de la maquette du 13/12/2026), appliqué à « Mon Netflix » */
+/* Style de Streamly (repris tel quel de la maquette du 13/12/2026), appliqué à « Streamly » */
 @keyframes spin{to{transform:rotate(360deg)}}
 :host{color-scheme:dark;--bg:#141414;--bg2:#181818;--card:#2a2a2a;--ink:#fff;--mute:#a8a8a8;--acc:#ff3b5c;--acc2:#e5173f;--gut:clamp(16px,3.2vw,48px);--r:6px;--nav:76px}
 *{box-sizing:border-box;min-width:0}

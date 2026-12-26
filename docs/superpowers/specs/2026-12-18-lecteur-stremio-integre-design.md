@@ -1,9 +1,9 @@
-# Lecteur Stremio intégré au Ciné Tracker — conception courte
+# Lecteur Stremio intégré au Streamly — conception courte
 
-Date : 18/12/2026 · validé dans la conversation (« oui, Ciné Tracker »).
+Date : 18/12/2026 · validé dans la conversation (« oui, Streamly »).
 
 ## Intention
-Lancer un film ou une série depuis le Ciné Tracker et le regarder avec Stremio **sans quitter le tracker** : plus besoin de jongler entre deux applis, le tracker reste le point de départ.
+Lancer un film ou une série depuis le Streamly et le regarder avec Stremio **sans quitter le tracker** : plus besoin de jongler entre deux applis, le tracker reste le point de départ.
 
 ## Objectifs
 - Sur les fiches (Collection, Attentes, Catalogue, Pour toi), le bouton Stremio devient **▶ Regarder** et ouvre une grande fenêtre, par-dessus le tracker, avec Stremio Web dedans, directement sur la page du titre (choix de la source, saison/épisode, lecture).

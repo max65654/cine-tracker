@@ -1,6 +1,6 @@
-/* Mon Ciné Tracker — service worker : appli installable + consultable sans réseau */
+/* Streamly — service worker : appli installable + consultable sans réseau */
 var V='v20';
-/* modèles 3D, textures et scripts de cc/ et de nocta/ (▶ Mon Netflix) : gardés une fois pour toutes (ils ne changent qu'avec un ?v= ou un nouveau nom de fichier).
+/* modèles 3D, textures et scripts de cc/ et de nocta/ (▶ Streamly) : gardés une fois pour toutes (ils ne changent qu'avec un ?v= ou un nouveau nom de fichier).
    Avant, chaque visite les retéléchargeait en arrière-plan (≈3 Mo). Si un fichier de cc/ est modifié sans changer son nom ni son ?v=, monter ASSETS. */
 var ASSETS='assets-1';
 /* images, bibliothèques et réponses gardées : leur nom ne change plus avec la version (avant, chaque mise à jour les jetait) */
@@ -30,7 +30,7 @@ function prends(){return prise||(prise=fetch(PAGE+'?maj='+Date.now(),{cache:'no-
       if(b.byteLength<2e5||new TextDecoder().decode(new Uint8Array(b,b.byteLength-300)).indexOf('</html>')<0)throw new Error('page incomplète');
       return new Response(b,{status:200,headers:{'content-type':'text/html; charset=utf-8','x-ct':b.byteLength+'-'+hache(b)}});});})
   .then(function(r){prise=null;return r;},function(e){prise=null;throw e;}));}
-/* elle remplace l'ancienne, avec les fichiers de « Mon Netflix » de la même version (pour que tout marche aussi sans réseau) */
+/* elle remplace l'ancienne, avec les fichiers de « Streamly » de la même version (pour que tout marche aussi sans réseau) */
 function range(res){var copie=res.clone();return res.clone().text().then(function(t){var m=/NF22_V='(\d+)'/.exec(t),v=m&&m[1];
     return caches.open(ASSETS).then(function(c){var F=v?['app.mjs','style.css','son.mjs','garde.js','lisse.mjs','quiz.json','quiz-auto.mjs','streamly-barre.webp','streamly.webp'].map(function(f){return new URL('nocta/'+f+'?v='+v,PAGE).href;}):[];
       return Promise.all(F.map(function(u){return c.match(u).then(function(r){return r||fetch(u,{cache:'no-store'}).then(function(x){if(!x.ok)throw new Error(u);return c.put(u,x);});});}))
@@ -114,7 +114,7 @@ self.addEventListener('fetch',function(e){
   if(req.mode==='navigate'){e.respondWith(networkFirst(req,SHELL,8000,0,true).then(function(r){return r.status!==504?r:gardee().then(function(a){return a||r;});}));return;}
   if(u.origin===location.origin&&/\/(cc|nocta)\//.test(u.pathname)){e.respondWith(cacheFirst(req,ASSETS,400));return;}
   if(u.origin===location.origin){e.respondWith(swr(req,SHELL));return;}
-  if(req.destination==='video')return;   /* ▶ Mon Netflix : une vidéo ne passe jamais par le cache */
+  if(req.destination==='video')return;   /* ▶ Streamly : une vidéo ne passe jamais par le cache */
   if(u.host==='image.tmdb.org'){if(req.mode==='cors'){e.respondWith(corsImg(req));return;}if(self.navigator.onLine===false)e.respondWith(dans(HORS,req).then(function(r){return r||fetch(req);}).catch(function(){return new Response('',{status:504,statusText:'offline'});}));return;}
   if(u.host==='api.themoviedb.org'&&/[?&]x=1\b/.test(u.search))return;   /* titres similaires : beaucoup de petites demandes, déjà résumées sur l'appareil */
   if(u.host==='api.themoviedb.org'||u.host==='api.tvmaze.com'){e.respondWith(networkFirst(req,API,6000,400));return;}

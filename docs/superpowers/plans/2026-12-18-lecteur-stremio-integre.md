@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** « ▶ Regarder » ouvre Stremio Web dans une grande fenêtre à l'intérieur du Ciné Tracker, sur la page du titre.
+**Goal:** « ▶ Regarder » ouvre Stremio Web dans une grande fenêtre à l'intérieur du Streamly, sur la page du titre.
 
 **Architecture:** Un nouveau module `stp20` ajouté à la fin du grand script principal d'`index.html` (juste avant le `})();` final, au niveau des autres modules `str19…`, pour que ses fonctions soient visibles partout). Il crée une fenêtre plein écran avec une `<iframe>` vers `web.stremio.com`, gardée entre deux ouvertures. Les points d'entrée existants (`str17App`, `str15Choose`, `str19Chip`, `str16BtnLbl`, page Stremio `openIn` / bouton `open`) sont redirigés vers elle.
 
