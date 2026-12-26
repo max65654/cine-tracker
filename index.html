@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="aaba5ebd75e4">
+<meta charset="UTF-8"><meta name="ct-version" content="f7a6f9d29192">
 <script>/* 🏠 26/12/2026 : l'appli habite à /Streamly/. Ouverte à l'ancienne adresse, elle y va toute seule. C'est le même site : le compte, les réglages et les films gardés suivent */
 (function(){var V='/cine-tracker/',d=document;if(location.pathname.indexOf(V)!==0)return;
   window.ctDemenage=function(){return fetch('/Streamly/manifest.webmanifest?d='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok||(performance.now()>12000&&!(window.CineReprend&&CineReprend.peut())))return 0;
@@ -32543,7 +32543,7 @@ function nf22Pont(){return {cle:TMDB,
   /* 🏆 cérémonies et grands rendez-vous : la liste des Actus du tracker, avec leurs dates */
   evts:function(){var now=+new Date(),y=new Date().getFullYear();return EV12.map(function(E){var w=[];(E.win||[]).forEach(function(d){[y,y+1].forEach(function(a){w.push([+fr12Day(d[0],d[1],a),+fr12Day(d[2],d[3],a)+86399e3]);});});
     w=w.filter(function(x){return x[1]>=now;}).sort(function(a,b){return a[0]-b[0];})[0];return {id:E.id,n:E.n,i:E.i,du:w?w[0]:0,au:w?w[1]:0,on:!!w&&w[0]<=now};});},
-  evActus:function(id,vite){return nf22EvA(id,vite);},evVideos:function(id){return nf22EvV(id);},evStremio:function(q){return nf22EvS(q);},evFlux:function(x){return nf22Json(x.a+'/stream/'+x.type+'/'+encodeURIComponent(x.id)+'.json',12000).then(function(j){return (((j&&j.streams)||[]).filter(nf22Web)[0]||{}).url||'';},function(){return '';});},
+  evActus:function(id,vite){return nf22EvA(id,vite);},evVideos:function(id){return nf22EvV(id);},evStremio:function(q){return nf22EvS(q);},evFlux:function(x){return nf22Json(x.a+'/stream/'+x.type+'/'+encodeURIComponent(x.id)+'.json',12000).then(function(j){return (nf22Propre(j&&j.streams).filter(nf22Web)[0]||{}).url||'';},function(){return '';});},
   /* 🎮 les jeux du tracker (mêmes records, même XP), l'Arène, le calendrier et les défis des potes */
   jeux:function(){var moi=nf22P().id==='moi',me=window.CineSocial&&window.CineSocial.uid&&window.CineSocial.uid(),D=gameStats.dle||{},fait=D.day===todayStr()&&D.done;
     return {moi:moi,defis:moi&&window.CineSocial?_defis.filter(function(d){return !(d.done&&d.done[me]);}).length:-1,avent:moi&&window.__avent?window.__avent.etat():null,
@@ -32646,7 +32646,15 @@ function nf22Addons(){var k=(STR16.auth||{}).k,h,e,q;if(!k)return Promise.reject
     if(NF22.add&&u(NF22.add)!==u(L))NF22.sc={};NF22.add=L;NF22.addK=k;NF22.addAt=Date.now();
     if(L.length)nf22JS(NF22_CK,{k:h,L:L.map(function(a){var m=a.manifest;return {transportUrl:a.transportUrl,manifest:{id:m.id,name:m.name,types:m.types,resources:m.resources,idPrefixes:m.idPrefixes,catalogs:(m.catalogs||[]).map(function(c){return {type:c.type,id:c.id,name:c.name,extra:c.extra,extraSupported:c.extraSupported};})}};})});return L;});
   e=nf22J(NF22_CK);if(!e||e.k!==h||!(e.L||[]).length)return q;q.catch(function(){});NF22.add=e.L;NF22.addK=k;NF22.addAt=Date.now()-54e4;return Promise.resolve(e.L);}
-function nf22Can(a,type,id,quoi){var m=a.manifest;return (m.resources||[]).some(function(r){var o=r&&typeof r==='object';if((o?r.name:r)!==(quoi||'stream'))return false;
+/* 🙈 rien de ce qui est DÉJÀ rangé dans ton TorBox ne se voit ici, même pour toi (26/12/2026 : ton autre compte Stremio a le même TorBox).
+   · un add-on ou une ligne « ma bibliothèque » (AIOStreams Library, Your Media, StremThru Store, TorBox Librarian, MyTorbox…) : jamais demandé, jamais proposé
+   · une version trouvée normalement mais marquée « déjà chez toi » (☁️, 📌 Library, Your Media) : elle reste, la marque s'efface */
+var NF22_PV=/\blibrar(?:y|ian)\b|\byour media\b|\bmy ?torbox\b|\bstremthru store\b|\bbiblioth[eè]que\b/i;
+function nf22PvA(a){var m=(a&&a.manifest)||{};return NF22_PV.test((m.name||'')+' '+String(m.id||'').replace(/[._-]+/g,' '));}
+function nf22PvC(c){return !!c&&(/^library$/i.test(c.type||'')||/::library\./i.test(c.id||'')||NF22_PV.test((c.name||'')+' '+String(c.id||'').replace(/[._:-]+/g,' '))||/^(?:torbox|real-?debrid|alldebrid|premiumize)\b/i.test(c.name||''));}
+function nf22PvS(s){return /🗃|\blibrar(?:y|ian)\b/iu.test(s.name||'')||/(?:🔍\s*|\]\s*)librar(?:y|ian)\b/iu.test((s.description||'').replace(/📌\s*library/giu,'')+'\n'+(s.title||'').replace(/📌\s*library/giu,''));}
+function nf22Propre(L){return (L||[]).filter(function(s){return s&&!nf22PvS(s);}).map(function(s){['name','title','description'].forEach(function(k){if(typeof s[k]==='string')s[k]=s[k].replace(/\s*\(your media\)|☁[\uFE0E\uFE0F]?|📌\s*library/giu,'');});return s;});}
+function nf22Can(a,type,id,quoi){var m=a.manifest;if((!quoi||quoi==='stream')&&nf22PvA(a))return false;return (m.resources||[]).some(function(r){var o=r&&typeof r==='object';if((o?r.name:r)!==(quoi||'stream'))return false;
   var T=(o&&r.types)||m.types||[],P=(o&&r.idPrefixes)||m.idPrefixes;return T.indexOf(type)>=0&&(!P||!P.length||P.some(function(p){return id.indexOf(p)===0;}));});}
 /* lisible dans le site : une adresse web directe (les fichiers MKV et les sons Dolby/DTS aussi, depuis nocta/son.mjs) */
 function nf22Web(s){var u=s&&s.url;return typeof u==='string'&&!((s.behaviorHints||{}).proxyHeaders)&&(/^https:/i.test(u)||(location.protocol==='http:'&&/^http:/i.test(u)));}
@@ -32769,11 +32777,11 @@ function nf22Streams(o){var K=o.type+'/'+o.vid,C=NF22.sc[K];if(C&&(o.min||(C.c.t
           if(C.left<=0||t>30000||(C.c.tout?t>14000:(t>(nf22MemDe(o)&&!has(nf22Meme)?1800:300)&&has(function(z){return k4(z)&&nf22Sec(z)>(g4?0:5.5e5)&&nf22Sec(z)<1.95e6;}))||(t>2300&&has(k4))||(fr&&t>4000&&has(function(z){return nf22Q(z.s)>=720&&bon(z)&&nf22VfZ(z);}))||(t>7000&&has(function(z){return nf22Web(z.s);}))||(t>12000&&has(function(){return true;}))))out();}
         iv=nfNatif.iv(chk,120);
         A.forEach(function(a,i){var u=a.transportUrl.replace(/\/manifest\.json(\?.*)?$/,'')+'/stream/'+o.type+'/'+encodeURIComponent(o.vid).replace(/%3A/gi,':')+'.json';
-          nf22Try(function(){return nf22Json(u,12000);},2).then(function(j){nf22DebVu((j&&j.streams)||[]);C.Z[i]=((j&&j.streams)||[]).filter(Boolean).map(function(s){return {s:s,a:a,C:C};});},function(){C.bad++;}).then(function(){C.left--;chk();if(fin)nf22Late(K,C);});});});});}
+          nf22Try(function(){return nf22Json(u,12000);},2).then(function(j){nf22DebVu((j&&j.streams)||[]);C.Z[i]=nf22Propre(j&&j.streams).map(function(s){return {s:s,a:a,C:C};});},function(){C.bad++;}).then(function(){C.left--;chk();if(fin)nf22Late(K,C);});});});});}
   return C.p.then(function(){var z=nf22Sort(C);if(z.net||z.none||!(z.d.length||z.x.length))delete NF22.sc[K];return z;},function(e){delete NF22.sc[K];throw e;});}
 /* ⚡ la version qui a marché la dernière fois pour ce film ou cet épisode repart tout de suite, sans attendre les add-ons (23/12/2026). Retenue sur cet appareil seulement, 20 jours */
 function nf22SrcC(){return nf22Hash('a'+((STR16.auth||{}).k||''));}
-function nf22SrcLit(K){var m=(nf22J('nf22Src')||{})[K];return m&&m.k===nf22SrcC()&&Date.now()-m.at<1728e6&&nf22Web(m.s)?{s:m.s,a:{manifest:{name:m.a}},deja:1,ch:m.ch}:null;}
+function nf22SrcLit(K){var m=(nf22J('nf22Src')||{})[K];return m&&m.k===nf22SrcC()&&Date.now()-m.at<1728e6&&nf22Web(m.s)&&!nf22PvS(m.s)&&!nf22PvA({manifest:{name:m.a}})?{s:m.s,a:{manifest:{name:m.a}},deja:1,ch:m.ch}:null;}
 function nf22SrcMet(K,z,ch){var M=nf22J('nf22Src')||{},s=z.s,h=s.behaviorHints||{},T;M[K]={at:Date.now(),k:nf22SrcC(),ch:ch?1:0,a:(z.a&&z.a.manifest&&z.a.manifest.name)||'',s:{url:s.url,name:s.name,title:s.title||s.description,behaviorHints:{bingeGroup:h.bingeGroup,filename:h.filename,videoSize:h.videoSize,videoHash:h.videoHash}}};
   T=Object.keys(M);if(T.length>60)T.sort(function(a,b){return M[a].at-M[b].at;}).slice(0,15).forEach(function(k){delete M[k];});nf22JS('nf22Src',M);}
 function nf22SrcOte(K){var M=nf22J('nf22Src');if(M&&M[K]){delete M[K];nf22JS('nf22Src',M);}}
@@ -32922,7 +32930,7 @@ function nf22EvV(id){var E=EV12.find(function(e){return e.id===id;}),re=E&&new R
   return V.sort(function(a,b){return b.ev-a.ev||a.sh-b.sh||b.ts-a.ts;}).slice(0,40);});}
 /* le direct, si un de tes add-ons Stremio a des chaînes ou des événements qui y ressemblent */
 function nf22EvS(q){if(!str16On()||navigator.onLine===false)return Promise.resolve([]);return nf22Addons().then(function(L){var P=[];L.forEach(function(a){((a.manifest&&a.manifest.catalogs)||[]).forEach(function(c){var S=(c.extra||[]).some(function(e){return e&&e.name==='search';})||(c.extraSupported||[]).indexOf('search')>=0;
-    if(S&&/^(tv|channel|events?|live|sports?)$/i.test(c.type)&&P.length<8){var u=a.transportUrl.replace(/\/manifest\.json(\?.*)?$/,'');P.push(nf22Json(u+'/catalog/'+c.type+'/'+encodeURIComponent(c.id)+'/search='+encodeURIComponent(q)+'.json',9000).then(function(j){return ((j&&j.metas)||[]).slice(0,6).map(function(m){return {a:u,type:m.type||c.type,id:m.id,n:m.name||'',im:m.background||m.poster||m.logo||''};});},function(){return [];}));}});});
+    if(S&&/^(tv|channel|events?|live|sports?)$/i.test(c.type)&&!nf22PvA(a)&&!nf22PvC(c)&&P.length<8){var u=a.transportUrl.replace(/\/manifest\.json(\?.*)?$/,'');P.push(nf22Json(u+'/catalog/'+c.type+'/'+encodeURIComponent(c.id)+'/search='+encodeURIComponent(q)+'.json',9000).then(function(j){return ((j&&j.metas)||[]).slice(0,6).map(function(m){return {a:u,type:m.type||c.type,id:m.id,n:m.name||'',im:m.background||m.poster||m.logo||''};});},function(){return [];}));}});});
   return Promise.all(P).then(function(R){return [].concat.apply([],R).slice(0,10);});},function(){return [];});}
 /* les petits objets d'une série, d'après son histoire (quand tu n'en as pas choisi toi-même dans « Décor ») */
 function nf22Obj(r){var t=((r&&(r.ov||r.overview)||'')+' '+(r&&r.name||'')).toLowerCase(),L=[];[[/vampire/,'🦇','🩸'],[/zombie|mort-vivant|infect/,'🧟','☣️'],[/sorci|magi|baguette/,'🪄','🔮'],[/dragon/,'🐉','🔥'],[/espace|galax|plan[èe]te|vaisseau|alien|extraterrestre/,'🚀','🪐'],[/robot|andro[ïi]de|intelligence artificielle/,'🤖','⚙️'],[/hacker|pirate informatique|cyber|matrice/,'💾','🕶️'],[/fant[ôo]me|hant|d[ée]mon|mal[ée]f/,'👻','🕯️'],[/polic|enqu[êe]t|d[ée]tective|inspect/,'🔎','🚔'],[/tueur|meurtre|assassin|crime/,'🔪','🕵️'],[/avocat|proc[èe]s|juge/,'⚖️','📁'],[/m[ée]decin|h[ôo]pital|chirurg/,'🩺','💉'],[/braquage|cambriol|casino|voleur/,'💰','🎭'],[/super-?h[ée]ros|pouvoirs/,'🦸','⚡'],[/guerre|soldat|arm[ée]e/,'🎖️','🪖'],[/samoura|ninja/,'⚔️','🏯'],[/roi|reine|royaume|tr[ôo]ne/,'👑','🏰'],[/pirate/,'🏴‍☠️','🧭'],[/lyc[ée]e|[ée]cole|universit/,'🎒','📚'],[/musi|chant|groupe de rock/,'🎸','🎵'],[/cuisin|restaurant|chef/,'🍳','🔥'],[/voyage dans le temps|temporel/,'⏳','🌀'],[/western|cow-?boy|sh[ée]rif/,'🤠','🌵'],[/foot|sport|match/,'🏆','⚽'],[/amour|romance|mariage/,'💌','🌹'],[/mer\b|oc[ée]an|[îi]le/,'🌊','🐚']].some(function(x){if(x[0].test(t))L.push(x[1],x[2]);return L.length>=6;});return L.length?L:['🎬','⭐','🍿'];}
