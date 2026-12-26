@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="451bbe4af700">
+<meta charset="UTF-8"><meta name="ct-version" content="96593df6da77">
 <script>try{if(localStorage.getItem("nf22Nocta")==="1")document.documentElement.className+=" nocta-on";}catch(_){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -2800,7 +2800,7 @@ document.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(fu
     <div id="pass-collection" class="pass-panel" style="display:none"></div>
     <div id="pass-shop" class="pass-panel" style="display:none"></div>
     <div id="pass-bets" class="pass-panel" style="display:none"></div>
-    <div class="pass-how">📅 Un nouveau Pass chaque mois, avec son thème. 🎬 Les films et épisodes que tu regardes rapportent de l'XP (+40 par film, +12 par épisode, 300 max/jour). 💡 Gagne encore plus d'XP avec : <b>fin de saison</b> +150, <b>série terminée</b> +300, et surtout les <b>quêtes</b> (tout est dans l'onglet Quêtes de cette page).</div>
+    <div class="pass-how">📅 Un nouveau Pass chaque mois, avec son thème. 🎬 <b>Regarder fait monter ton Pass</b>, et plus c'est long, plus ça rapporte. Un film d'1h30 : +60, de 2h : +75. <b>À partir de 2h20 ça explose</b> : 2h20 +150, 2h30 +180, 3h +270, 3h30 +360. 📺 Un épisode de 25 min : +10, de 45 min : +23, d'1h : +39, et un peu plus à chaque saison déjà finie. <b>Saison finie</b> : un bonus. 🏆 <b>Toutes les saisons vues</b> : le gros lot, de +80 pour une mini-série jusqu'à +2000 pour une très longue. 🎯 Et il y a toujours les <b>quêtes</b> (onglet Quêtes de cette page).</div>
   </div>
 
   <div class="plan-tonight" id="plan-tonight"></div>
@@ -3544,7 +3544,7 @@ function autoStatusFromEps(){
         Object.keys(byDay).forEach(function(dd){passEventLog('ep',Math.min(byDay[dd],40),{t:it0.title},dd);});
         if(byDay[tdy]&&it0.tmdbId&&typeof planList!=='undefined'&&planList.some(function(e){return String(e.id)===String(it0.tmdbId);}))passEventLog('ep_plan',byDay[tdy]);
         if(fresh)passEventLog('ep_fresh',fresh);
-        try{safeSet(EK,episodes);}catch(_){}
+        try{safeSet(EK,episodes);}catch(_){}try{schedulePassWatch();}catch(_){}
       } else if(c.seen<prev){Object.keys(episodes[id]).forEach(function(k){(episodes[id][k]||[]).forEach(function(e){if(e&&!e.seen&&e.seenTs)delete e.seenTs;});});}
     }
     if(c.seen===prev)return;
@@ -9815,8 +9815,8 @@ function pepiteRarity(n,t){if(t&&t.special)return 'légendaire';if(n>=20)return 
 function boostActive(){return passState.boostUntil&&passState.boostUntil>Date.now();}
 function addPassXp(xp,label,type){
   if(!xp)return;
-  // Pass 2.0 : seul le travail des quêtes fait avancer le Pass (le reste compte dans les quêtes)
-  if(['quest','welcome','bonus'].indexOf(type)<0)return;
+  // Pass 2.0 : les quêtes, et depuis le 26/12/2026 ce que tu regardes (PTS38) font avancer le Pass
+  if(['quest','welcome','bonus','watch'].indexOf(type)<0)return;
   if(boostActive()&&type!=='welcome'){xp*=2;label=(label?label+' ':'')+'(⚡×2)';}
   var before=passLevel();
   passState.xp=(passState.xp||0)+xp;
@@ -16448,30 +16448,55 @@ function claimMystery(n,t,btn){
   }).catch(function(){done(null);});
 }
 
-/* ====== ⚡ XP pour tout ce que tu regardes (moins que le planning) ====== */
-var _pwT=null;
-function schedulePassWatch(){clearTimeout(_pwT);_pwT=setTimeout(passWatchScan,1200);}
-function passWatchScan(){
+/* PTS38 début */
+/* ====== ⚡ LES POINTS GAGNÉS EN REGARDANT (26/12/2026) ======
+   « plus le film que je regarde est long […] quand il fait plus de 2h20 ça commence à donner beaucoup de points […] et pour les séries, plus elle a de saisons (mais faut que je les regarde toutes), plus les épisodes sont longs… »
+   Compté une seule fois par titre et pour tous les appareils (la mémoire est dans le Pass, qui suit le compte). Ce qui est rangé avec une vieille date ne compte pas, et une journée ne compte pas plus de 14 h. */
+var _pwT=null,PTS38={att:0,d:{},max:840};
+function pts38(x){return 5*Math.round(x/5);}
+function pts38Film(m){m=+m||110;return Math.min(900,pts38(m<140?20+m*.45:150+(m-140)*3));}
+function pts38Ep(m){m=+m||45;return m>=140?pts38Film(m):Math.round(m*(m<35?.4:m<50?.5:m<70?.65:.8));}
+function pts38Saison(m){return Math.max(20,pts38(m*.15));}
+function pts38Serie(m,n){return Math.min(2000,10*Math.round(m*.2*(1+.1*Math.min(10,n-1))/10));}   /* m = minutes de toute la série, n = saisons vues en entier */
+function pts38H(m){m=Math.round(m);return m<60?m+' min':Math.floor(m/60)+'h'+('0'+m%60).slice(-2);}
+function schedulePassWatch(){PTS38.att=1;clearTimeout(_pwT);_pwT=setTimeout(passWatchScan,1200);}
+/* muet=1 : ce qui vient d'un autre appareil, déjà compté là-bas */
+function passWatchScan(muet){
   if(typeof passState==='undefined')return;
-  var planIds={};(typeof planList!=='undefined'?planList:[]).forEach(function(e){planIds[String(e.id)]=1;});
-  var ws=passState.watchSeen=passState.watchSeen||{films:null,eps:null};
-  var films={},eps={};
-  items.forEach(function(i){
-    if(i.locked)return;
-    if(i.type==='film'&&i.status==='termine')films[i.id]=1;
-    if(i.type==='serie'&&!(i.tmdbId&&planIds[String(i.tmdbId)])){var e=episodes[i.id],n=0;if(e)Object.keys(e).forEach(function(s){(e[s]||[]).forEach(function(x){if(x&&x.seen)n++;});});if(n)eps[i.id]=n;}
+  if(!muet){clearTimeout(_pwT);if(nf22Occ()||document.querySelector('.a32:not(.coin)')){PTS38.att=1;_pwT=setTimeout(passWatchScan,6000);return;}PTS38.att=0;}   /* pas pendant un film, ni sur la carte de la note */
+  var ws=passState.watchSeen;if(!ws||ws.v!==2)ws=passState.watchSeen={v:0,f:{},r:{},e:{},s:{},j:{}};
+  var don=!muet&&ws.v===2,auj=todayStr(),lim=shiftDate(auj,-2),J=passState.watchDay&&passState.watchDay.d===auj?passState.watchDay:{d:auj},xp=0,D=[],chg=ws.v!==2;J.m=+J.m||0;
+  function place(m){return Math.max(0,PTS38.max-J.m)>=m||!J.m;}
+  items.forEach(function(i){if(i.locked)return;var id=i.id,p,m;
+    if(i.type!=='serie'){
+      if(i.status!=='termine')return;var rv=+i.rewatchCount||0,neuf=!ws.f[id],re=!neuf&&rv>(ws.r[id]||0);
+      if(!neuf&&!re)return;
+      if(don&&!(+i.runtime)&&i.tmdbId&&PTS38.d[id]!==2){if(PTS38.d[id])return;PTS38.d[id]=1;   /* sa durée n'est pas encore connue : on la demande d'abord */
+        str16Tmdb('movie',i.tmdbId).then(function(x){if(x&&+x.runtime)i.runtime=+x.runtime;PTS38.d[id]=2;sv();});return;}
+      ws.f[id]=1;if(rv)ws.r[id]=rv;chg=true;m=+i.runtime||110;
+      if(!don||(neuf&&i.watchedDate&&i.watchedDate<lim)||!place(m))return;
+      p=pts38Film(m);xp+=p;J.m+=m;D.push({x:p,t:'🎬 '+i.title+' ('+pts38H(m)+')'+(m>=140?' 🔥':'')});return;}
+    var E=episodes[id];if(!E)return;var S=ws.e[id]||{},F=ws.s[id]||{},rt=+i.epRuntime||45,dej=Object.keys(F).length,N=0,M=0,X=0,bon=true,nv=0,pl=0,tot=0,trou=0,plusTard=0;
+    Object.keys(E).forEach(function(k){var L=E[k];if(!Array.isArray(L)||!L.length)return;var n=0,m=0,rn=0,rm=0,t=0,sorti=0,o=S[k]||[0,0],d,pr,dm,a,q;
+      L.forEach(function(e){if(!e)return;var u=+e.runtime||rt;t+=u;if(e.seen){n++;m+=u;if(!e.seenDate||e.seenDate>=lim){rn++;rm+=u;}}if(e.seen||(e.airDate?e.airDate<=auj:!i.tmdbId))sorti++;});
+      d=n-o[0];
+      if(d>0){nv+=d;pr=Math.min(d,rn);if(pr<d)bon=false;
+        if(don&&pr){dm=m-o[1];a=pr===d&&dm>0&&dm<=t?dm/d:rm/rn;q=J.m?Math.min(pr,Math.max(0,Math.floor((PTS38.max-J.m)/a))):Math.min(pr,Math.max(1,Math.floor(PTS38.max/a)));if(q<pr)bon=false;
+          if(q){N+=q;M+=q*a;J.m+=q*a;X+=q*pts38Ep(a)*(1+.1*Math.min(10,dej));}}
+        S[k]=[n,Math.round(Math.max(m,o[1]))];ws.e[id]=S;chg=true;}
+      if(k==='0')return;tot+=n===L.length?t:0;
+      if(n===L.length){pl++;if(!F[k]){F[k]=1;ws.s[id]=F;chg=true;if(don&&d>0&&bon){p=pts38Saison(t);xp+=p;D.push({x:p,t:'🏁 Saison '+k+' finie'});}}}
+      else if(!n&&!sorti)plusTard++;else trou++;});
+    if(X){p=Math.max(1,Math.round(X));xp+=p;D.unshift({x:p,t:'📺 '+i.title+' : '+N+' épisode'+(N>1?'s':'')+' ('+pts38H(M)+')'});}
+    /* toutes les saisons vues : le gros lot. S'il y en a une nouvelle plus tard, on donne la différence */
+    if(pl&&!trou&&pl+plusTard>=(+i.nbSeasons||1)){p=pts38Serie(tot,pl);if(p>(ws.j[id]||0)){m=p-(ws.j[id]||0);ws.j[id]=p;chg=true;if(don&&nv&&bon){xp+=m;D.push({x:m,t:'🏆 « '+i.title+' » en entier ('+pl+' saison'+(pl>1?'s':'')+')'});}}}
   });
-  if(ws.films===null){ws.films=films;ws.eps=eps;svPass();return;} // 1re fois : on part de l'existant, sans XP rétroactive
-  var newFilms=Object.keys(films).filter(function(k){return !ws.films[k];}).length;
-  var newEps=0;Object.keys(eps).forEach(function(k){var d=eps[k]-(ws.eps[k]||0);if(d>0)newEps+=Math.min(d,20);});
-  ws.films=films;ws.eps=eps;
-  var xp=newFilms*40+newEps*12;
-  if(!xp){svPass();return;}
-  var today=todayStr();passState.watchDay=passState.watchDay&&passState.watchDay.d===today?passState.watchDay:{d:today,t:0};
-  var allow=Math.max(0,300-passState.watchDay.t),got=Math.min(xp,allow);passState.watchDay.t+=got;svPass();
-  if(got>0)addPassXp(got,(newFilms?newFilms+' film'+(newFilms>1?'s':'')+' vu'+(newFilms>1?'s':''):'')+(newFilms&&newEps?' + ':'')+(newEps?newEps+' épisode'+(newEps>1?'s':'')+' hors planning':''),'watch');
+  if(muet)return;
+  ws.v=2;if(xp)passState.watchDay=J;if(chg)svPass();
+  if(xp)addPassXp(xp,D.slice(0,3).map(function(x){return x.t;}).join(' + ')+(D.length>3?' + '+(D.length-3)+' autre'+(D.length>4?'s':''):''),'watch');
 }
-setTimeout(function(){try{passWatchScan();}catch(_){}},3000);
+setTimeout(function(){try{passWatchScan();}catch(e){console.warn('points',e);}},3000);
+/* PTS38 fin */
 
 /* ====== 🔔 NOTIFICATIONS TÉLÉPHONE (ntfy) · 📅 AGENDA · 🎵 BANDES ORIGINALES ====== */
 var ntfyCfg=ld('cineNtfy',{topic:'',on:false,eps:true,plan:true,pass:true,hour:20});
@@ -36101,13 +36126,14 @@ function nt24Montre(F){if(!F.length)return;Promise.all(F.slice(0,8).map(nt24Imag
     if(loin&&nt24Droit()==='oui')nt24Sys(F);else{NT24.c=NT24.c.concat(F);if(!document.hidden)nt24Suite();}});}
 document.addEventListener('visibilitychange',function(){if(document.hidden)return;if(NT24.f.length){clearTimeout(NT24.t);NT24.t=setTimeout(nt24Part,900);}if(NT24.c.length)setTimeout(nt24Suite,900);});
 /* 🔗 ce qui a changé sur un autre appareil (clés du compte déjà posées dans localStorage) entre dans l'appli ouverte. Les objets gardent leur identité : une fiche ouverte n'écrit pas dans le vide */
-function nt24Libre(){var a=document.activeElement;while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;return !(nf22Occ()||(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))||document.querySelector('.modal-overlay.show'));}
+function nt24Libre(){var a=document.activeElement;while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;return !(nf22Occ()||PTS38.att||(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))||document.querySelector('.modal-overlay.show'));}
 function nt24Reprend(K){var H={};K.forEach(function(k){H[k]=1;});
   function li(k,A){var B=ld(k,null),m={};if(!Array.isArray(B))return A;(A||[]).forEach(function(x){if(x&&x.id!=null)m[x.id]=x;});return B.map(function(n){var o=n&&m[n.id],c;if(!o)return n;for(c in o)if(!(c in n))delete o[c];return Object.assign(o,n);});}
   function ob(k,A,tout){var B=ld(k,null),c;if(!B||typeof B!=='object')return A;if(!tout)for(c in A)if(!(c in B))delete A[c];return Object.assign(A,B);}
   if(H.cinePass)ob('cinePass',passState,1);
   if(H.cineEps){ob(EK,episodes);Object.keys(episodes).forEach(function(id){_epSnap[id]=epCounts(id).seen;_epExtra[id]=epExtra(id);});}   /* déjà compté sur l'autre appareil */
   if(H.cineItems){items=li(SK,items);items.forEach(function(i){_actSnap[i.id]={s:i.status,r:+i.rating||0,v:(i.review||'').length};});}
+  if(H.cineItems||H.cineEps||H.cinePass)try{passWatchScan(1);}catch(e){console.warn('points',e);}   /* points déjà donnés là-bas */
   if(H.cineWish)wishlist=li(WK,wishlist);if(H.cinePlanList)planList=li('cinePlanList',planList);if(H.cinePlanSettings)ob('cinePlanSettings',planSettings);if(H.cinePlanProgress)ob('cinePlanProgress',planProgress);
   if(H.cineStatusNotifs)statusNotifs=li('cineStatusNotifs',statusNotifs);if(H.cineStatusNotifDismissed)statusNotifDismissed=ld('cineStatusNotifDismissed',statusNotifDismissed);
   if(H.cineEpisodeNotifs)episodeNotifs=li('cineEpisodeNotifs',episodeNotifs);if(H.cineEpisodeNotifDismissed)episodeNotifDismissed=ld('cineEpisodeNotifDismissed',episodeNotifDismissed);if(H.cineEpisodeReleaseNotified)episodeReleaseNotified=ld('cineEpisodeReleaseNotified',episodeReleaseNotified);
