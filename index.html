@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="a3ebe00c328b">
+<meta charset="UTF-8"><meta name="ct-version" content="9d07e20d093b">
 <script>/* 🏠 26/12/2026 : l'appli habite à /Streamly/. Ouverte à l'ancienne adresse, elle y va toute seule. C'est le même site : le compte, les réglages et les films gardés suivent */
 (function(){var V='/cine-tracker/',d=document;if(location.pathname.indexOf(V)!==0)return;
   window.ctDemenage=function(){return fetch('/Streamly/manifest.webmanifest?d='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok||(performance.now()>12000&&!(window.CineReprend&&CineReprend.peut())))return 0;
@@ -32641,6 +32641,17 @@ function nf22Enleve(c){var P=nf22P(),moi=P.id==='moi',tv=c.type==='series',k=(tv
    · une fois le relais en marche (cineNfxRel), la vraie clé n'est plus jamais prêtée, même s'il tombe en panne */
 var NF22_RL='https://streamly-relais.maxfenec.workers.dev';
 function nf22RlU(u){return String(u||'').indexOf(NF22_RL+'/')===0;}
+/* 🔓 depuis le 26/12/2026, la passerelle de TorBox (api.torbox.app) ne se laisse lire que par torbox.app. L'image passait encore, mais plus la lecture du fichier : le Dolby n'était plus converti (« pas de son »), et toutes les versions françaises tombaient l'une après l'autre.
+   Le relais suit le lien à la place du navigateur et rend l'adresse du fichier, sur le serveur de films de TorBox, qui se lit toujours. La vidéo ne passe jamais par le relais.
+   nf22Fermee : la passerelle a été vue fermée il y a moins de 12 h, on passe tout de suite par le relais. nf22Lire : ouvre un film (ou lit ses langues : q), en direct si ça marche, sinon par le relais */
+function nf22Fermee(v){if(v)nf22JS('nf22Fg',Date.now());return Date.now()-(+nf22J('nf22Fg')||0)<432e5;}
+function nf22Lien(u){return Promise.race([nf22RlVa(NF22_RL+'/lien',{method:'POST',body:JSON.stringify({u:u})}),nf22Wait(15000).then(function(){throw new Error('relais lent');})]).then(function(r){if(r.status===404||r.status===410)throw new Error('http '+r.status);if(!r.ok)throw new Error('relais '+r.status);return r.json();}).then(function(j){if(!/^https?:/.test(j&&j.u||''))throw new Error('relais');if(/\/videos\/(?:failed|downloading|limits|blocked)/.test(j.u))throw new Error('http pas prêt');NF22.rlKo='';return j.u;});}
+function nf22Lire(M,u,d,q){q=q||'ouvrir';function va(x){return d?M[q](x,d):M[q](x);}function ko(e){return /^http/.test(e&&e.message||'');}
+  if(typeof u!=='string'||!/^https?:/.test(u)||nf22RlU(u))return va(u);
+  if(nf22Fermee()){var L=NF22.li=NF22.li||{},c=L[u];if(c&&Date.now()-c.at<3e5)return va(c.x).catch(function(e){delete L[u];if(ko(e))throw e;return nf22Lire(M,u,d,q);});
+    return nf22Lien(u).then(function(x){L[u]={x:x,at:Date.now()};return va(x);},function(e){if(ko(e))throw e;NF22.rlKo=String(e&&e.message||e);return va(u);});}
+  return va(u).catch(function(e){if(!/^Failed|NetworkError|Load failed/.test(e&&e.message||'')||navigator.onLine===false)throw e;
+    return nf22Lien(u).then(function(x){nf22Fermee(1);return va(x);},function(x){if(ko(x)){nf22Fermee(1);throw x;}NF22.rlKo=String(x&&x.message||x);throw e;});});}
 function nf22RlVa(u,o){var N=window.CineNfx;if(!N||!N.jeton)return Promise.reject(new Error('net'));return N.jeton().then(function(j){o=o||{};o.headers={authorization:'Bearer '+j};return fetch(u,o);});}
 /* ce que l'appli demande d'habitude à Stremio, quand le compte est prêté : les add-ons seulement ; ta bibliothèque, jamais */
 function nf22RlLit(m){return m==='addonCollectionGet'?nf22Json(NF22_RL+'/l',12000):Promise.resolve([]);}
@@ -32706,7 +32717,7 @@ function nf22Cer(z){return !!z.file||nf22LvG()[nf22LvK(z)]===1;}
 /* une source pas encore prête chez ton service : l'ouvrir la ferait télécharger là-bas, donc jamais sans que tu le demandes */
 function nf22Dort(z){return /\bdownload\b|\buncached\b|⬇|⏳/i.test(z.s.name||'');}
 function nf22AVoir(L){return L.filter(function(z){return !z.file&&!z.vq&&!z.bad&&!z.refus&&nf22Web(z.s)&&nf22LvG()[nf22LvK(z)]===undefined&&nf22Vf(nf22Txt(z.s))&&!nf22Dort(z)&&!nf22Bo(z,(z.C&&z.C.c)||NF22.cur);});}
-function nf22VaVoir(z){z.vq=1;return nf22Eng().then(function(M){return M.langues(z.s.url).then(function(f){var A=f.audio.map(function(a){return {l:a.langue,n:a.nom,fr:M.estFr(a)};}),v=nf22VraiVf(z,A,M.choisirPiste(f,null,'fr'));if(v!==null)nf22LvMet(z,v);});}).catch(function(){}).then(function(){z.vq=2;});}
+function nf22VaVoir(z){z.vq=1;return nf22Eng().then(function(M){return nf22Lire(M,z.s.url,0,'langues').then(function(f){var A=f.audio.map(function(a){return {l:a.langue,n:a.nom,fr:M.estFr(a)};}),v=nf22VraiVf(z,A,M.choisirPiste(f,null,'fr'));if(v!==null)nf22LvMet(z,v);});}).catch(function(){}).then(function(){z.vq=2;});}
 /* Q={e:en cours,n:faites} ; n à la fois, m en tout ; va() : on continue ? ; fait() : après chacune */
 function nf22VaTous(L,Q,n,m,va,fait){while(Q.e<n&&Q.n<m&&va()){var z=nf22AVoir(L())[0];if(!z)return;Q.e++;Q.n++;nf22VaVoir(z).then(function(){Q.e--;fait();nf22VaTous(L,Q,n,m,va,fait);});}}
 /* pendant un film : une à la fois, et seulement quand il a de l'avance. Panneau « Sources » ouvert : trois à la fois */
@@ -32718,25 +32729,28 @@ function nf22Sauf(z){var b=z.bad,j;z.bad=1;j=nf22Elit();z.bad=b;return j>=0&&NF2
 /* ce que CET appareil sait afficher (certains ne lisent pas la 4K en HEVC ou AV1) */
 function nf22Cap(){if(NF22.cap)return NF22.cap;var M=window.ManagedMediaSource||window.MediaSource,v=document.createElement('video');function ok(c){c='video/mp4; codecs="'+c+'"';try{return !!(M&&M.isTypeSupported(c))||!!v.canPlayType(c);}catch(_){return false;}}
   return NF22.cap={hevc:ok('hvc1.2.4.L153.B0')||ok('hev1.2.4.L153.B0'),av1:ok('av01.0.12M.10')};}
-/* 🖥️ tout démarre en 1080p, sur tous les écrans (demandé le 24/12/2026). La 4K se choisit dans « Sources » : elle est alors retenue pour ce titre (ce film, ou toute la série), et le lecteur la remet tout seul la fois d'après.
-   nf22Grand(z) : a-t-il choisi la 4K pour le titre de cette version ? (sans z : le film en cours) */
-function nf22Grand(z){var c=(z&&z.C&&z.C.c)||NF22.cur,m=nf22MemDe(c);return !!(c&&c.tt&&((nf22J('nf22K4')||{})[c.tt]||(m&&m.k>=2160)));}
+/* 🖥️ tout démarre dans la plus belle version : la 4K quand elle existe (demandé le 26/12/2026 ; du 24 au 26, c'était la 1080p). Une version choisie dans « Sources » est retenue pour ce titre (ce film, ou toute la série) : nf22K4 > 0 = la 4K, < 0 = moins que la 4K.
+   nf22Voulu(z) : a-t-il choisi la 4K lui-même pour le titre de cette version (ou l'épisode d'avant y était) ? nf22Grand(z) : la 4K d'abord ? (sans z : le film en cours). Sur un téléphone, la 1080p suffit à l'écran : la 4K s'y choisit */
+function nf22K4(z){var c=(z&&z.C&&z.C.c)||NF22.cur,m=nf22MemDe(c);return c&&c.tt?{o:+(nf22J('nf22K4')||{})[c.tt]||0,m:m?m.k:0}:null;}
+function nf22Voulu(z){var x=nf22K4(z);return !!x&&(x.o>0||x.m>=2160);}
+function nf22Petit(){try{return matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<600;}catch(_){return false;}}
+function nf22Grand(z){var x=nf22K4(z);return !!x&&(x.o>0||(x.m?x.m>=2160:!(x.o<0)&&!nf22Petit()));}
 /* 📺 l'épisode d'après garde la version de celui-ci (demandé le 24/12/2026) : la même qualité, et la même famille de fichier (« bingeGroup » de l'add-on, sinon la fin du nom : « 1080p.WEB-DL.x264-GROUPE ») quand elle existe */
 function nf22Fam(z){var n=String(nf22DlNom(z)||'').toLowerCase().replace(/\.(?:mkv|mp4|avi|webm)$/,''),m=n.match(/(?:2160|1440|1080|720)p.*$/);return {k:nf22Q(z.s),g:(z.s.behaviorHints||{}).bingeGroup||'',f:m&&m[0].length>8?m[0]:''};}
 function nf22Mem(){var c=NF22.cur,z=NF22.list&&NF22.list[NF22.idx],f;if(!c||c.type!=='series'||!z)return;f=nf22Fam(z);f.tt=c.tt;NF22.mem=f;}
 function nf22MemDe(c){var m=NF22.mem;return m&&c&&c.tt===m.tt?m:null;}
 function nf22Meme(z){var m=nf22MemDe((z.C&&z.C.c)||NF22.cur),f;if(!m||z.file)return false;f=nf22Fam(z);return f.k===m.k&&((!!m.g&&f.g===m.g)||(!!m.f&&f.f===m.f));}
-function nf22Veut(z){var c=NF22.cur,o,T;if(!c||!c.tt||!z)return;if(nf22MemDe(c))NF22.mem=null;o=nf22J('nf22K4')||{};if(nf22Lab(z).k>=2160)o[c.tt]=Date.now();else if(o[c.tt])delete o[c.tt];else return;
-  T=Object.keys(o);if(T.length>80)T.sort(function(a,b){return o[a]-o[b];}).slice(0,20).forEach(function(k){delete o[k];});nf22JS('nf22K4',o);}
+function nf22Veut(z){var c=NF22.cur,o,T;if(!c||!c.tt||!z)return;if(nf22MemDe(c))NF22.mem=null;o=nf22J('nf22K4')||{};o[c.tt]=(nf22Lab(z).k>=2160?1:-1)*Date.now();
+  T=Object.keys(o);if(T.length>80)T.sort(function(a,b){return Math.abs(o[a])-Math.abs(o[b]);}).slice(0,20).forEach(function(k){delete o[k];});nf22JS('nf22K4',o);}
 /* ce que cet appareil a du mal à afficher : retenu par genre d'image (taille, format, HDR) après de vraies images sautées, deux semaines */
 function nf22Genre(z){var t=nf22Txt(z.s),q=z.h?(z.w>=3200||z.h>=1700?2160:z.w>=2200||z.h>=1300?1440:1080):nf22Q(z.s);return (q>=2160?'4K':q>=1440?'2K':'HD')+'|'+(/\bav1\b/i.test(t)?'av1':/\b(?:x|h\.?)265\b|\bhevc\b/i.test(t)||(q>=2160&&!/\b(?:x|h\.?)264\b|\bavc\b/i.test(t))?'hevc':'avc')+(/\bhdr|\b(?:dv|dovi|dolby[ .]?vision)\b/i.test(t)?'|hdr':'');}
 function nf22Saute(z){if(z.sac)return true;var k=nf22Genre(z),o=(nf22J('nf22Img')||{})[k];return !!(NF22.mcL&&NF22.mcL[k])||!!(o&&Date.now()-o.at<1209e6&&o.b>=4&&o.b>.15*(o.b+o.g));}
 /* le navigateur sait déjà si la carte graphique décode ces images elle-même : sinon c'est le processeur qui rame */
 (function(){var M=navigator.mediaCapabilities;NF22.mcL={};if(!M||!M.decodingInfo)return;[['4K|hevc','hvc1.2.4.L153.B0'],['4K|av1','av01.0.12M.10']].forEach(function(x){try{M.decodingInfo({type:'media-source',video:{contentType:'video/mp4; codecs="'+x[1]+'"',width:3840,height:2160,bitrate:2e7,framerate:24}}).then(function(r){if(r&&r.supported&&(!r.powerEfficient||!r.smooth))NF22.mcL[x[0]]=NF22.mcL[x[0]+'|hdr']=1;},function(){});}catch(_){}});})();
 function nf22Hdr(){try{return matchMedia('(dynamic-range: high)').matches;}catch(_){return true;}}
-/* le classement : 1080p d'abord (ou la 4K si elle a été choisie pour ce titre), puis la 4K, la 720p… Si tu écoutes en français, toute bonne version française (720p et plus, prête à partir) passe avant une VO, même en 4K */
+/* le classement : la 4K d'abord (sauf si une autre a été choisie pour ce titre, ou si cet appareil l'affiche mal), puis la 1080p, la 720p… Si tu écoutes en français, toute bonne version française (720p et plus, prête à partir) passe avant une VO, même en 4K */
 function nf22Rank(z){var t=nf22Txt(z.s),q=nf22Q(z.s),r=(q===2160&&nf22Mini(z,q)?1080:q)*10,c=nf22Cap(),g=nf22Grand(z),b;
-  if(q>=1440&&r>10800){if(!g)r=10700;else if(nf22Saute(z))r-=60;}else if(q===1080&&nf22Saute(z))r-=100;   /* pas choisie : juste derrière la 1080p. Choisie : la 4K que l'appareil affiche le mieux */
+  if(q>=1440&&r>10800){if(!g)r=10700;else if(nf22Saute(z))r=nf22Voulu(z)?r-60:10700;}else if(q===1080&&nf22Saute(z))r-=100;   /* pas choisie : juste derrière la 1080p. Choisie : la 4K que l'appareil affiche le mieux */
   if(!g&&q===1080){b=nf22Sec(z);if(b>5.5e5&&b<2.6e6)r+=2;}   /* une belle 1080p, pas la plus maigre */
   if((!c.hevc&&/\b(?:x|h\.?)265\b|\bhevc\b/i.test(t))||(!c.av1&&/\bav1\b/i.test(t)))r-=3e4;if(/\b3d\b|\bh?-?sbs\b/i.test(t))r-=1.5e4;
   if(/\b(?:dv|dovi|dolby[ .]?vision)\b/i.test(t)&&!/\bhdr/i.test(t))r-=6;   /* Dolby Vision seul : couleurs fausses dans un navigateur */
@@ -32806,12 +32820,12 @@ function nf22SrcMet(K,z,ch){var M=nf22J('nf22Src')||{},s=z.s,h=s.behaviorHints||
 function nf22SrcOte(K){var M=nf22J('nf22Src');if(M&&M[K]){delete M[K];nf22JS('nf22Src',M);}}
 /* 👉 la souris est sur « Lecture », ou le doigt vient de s'y poser : les sources se cherchent, et la bonne commence à s'ouvrir. Pas de clic : elle se referme au bout de 25 s */
 function nf22Vise(c0,fort){var c={},k,K;if(!c0||!str16On()||nf22Is()||navigator.onLine===false||(window.CineZeroSpoil&&window.CineZeroSpoil.hit(c0.name)))return;for(k in c0)c[k]=c0[k];nf22Eng().then(function(M){if(M.prepare)M.prepare();},function(){});
-  nf22Id(c).then(function(){K=c.type+'/'+c.vid;if(nf22Is()||nf22DlBy(c.vid,1)||(NF22.pre&&NF22.pre.K===K))return;var C=NF22.sc[K],m=C&&C.ok&&Date.now()-C.at<6e5?null:nf22SrcLit(K);
+  nf22Id(c).then(function(){K=c.type+'/'+c.vid;if(nf22Is()||nf22DlBy(c.vid,1)||(NF22.pre&&NF22.pre.K===K))return;var C=NF22.sc[K],m=C&&C.ok&&Date.now()-C.at<6e5?null:nf22SrcLit(K);if(m&&nf22Q(m.s)<1440&&!m.ch&&nf22Grand({C:{c:c}}))m=null;
     return (m?Promise.resolve(m):nf22Streams(c).then(function(R){var L=R.d.filter(function(z){return !z.bad&&!z.mute;}),x=nf22SrcLit(K);return (x&&L.filter(function(z){return nf22DlNom(z)===nf22DlNom(x);})[0])||L[nf22Elit(L)];})).then(function(z){if(z&&fort&&!nf22Is())nf22Pre(z,K);});}).catch(function(){});}
-function nf22Pre(z,K){var P=NF22.pre;if(P&&P.u===z.s.url)return;nf22PreOte();P=NF22.pre={u:z.s.url,K:K};P.f=nf22Eng().then(function(M){P.M=M;return M.ouvrir(P.u);});P.f.catch(function(){if(NF22.pre===P)NF22.pre=null;});P.t=setTimeout(nf22PreOte,25000);}
+function nf22Pre(z,K){var P=NF22.pre;if(P&&P.u===z.s.url)return;nf22PreOte();P=NF22.pre={u:z.s.url,K:K};P.f=nf22Eng().then(function(M){P.M=M;return nf22Lire(M,P.u);});P.f.catch(function(){if(NF22.pre===P)NF22.pre=null;});P.t=setTimeout(nf22PreOte,25000);}
 function nf22PreOte(){var P=NF22.pre;NF22.pre=null;if(P){clearTimeout(P.t);P.f.then(function(f){P.M.fermer(f);},function(){});}}
 /* le film à ouvrir : celui déjà commencé juste avant le clic, sinon on l'ouvre */
-function nf22OuvreF(M,z,d){var P=NF22.pre,u=z.file||z.s.url;if(P&&!z.file&&P.u===u){NF22.pre=null;clearTimeout(P.t);return P.f.catch(function(){return M.ouvrir(u);});}nf22PreOte();return M.ouvrir(u,d||(z.deja?7000:12000));}
+function nf22OuvreF(M,z,d){var P=NF22.pre,u=z.file||z.s.url;if(P&&!z.file&&P.u===u){NF22.pre=null;clearTimeout(P.t);return P.f.catch(function(){return nf22Lire(M,u);});}nf22PreOte();return nf22Lire(M,u,d||(z.deja?7000:12000));}
 /* un addon lent répond pendant le film : ses sources s'ajoutent à la liste, sans rien couper */
 function nf22Late(K,C){if(!NF22.cur||NF22.key!==K||NF22.idx<0)return;var c=NF22.list[NF22.idx],L=NF22.list.filter(function(z){return z.file;}),z=nf22Sort(C);NF22.list=z.d.concat(L);NF22.alt=z.x;NF22.idx=NF22.list.indexOf(c);nf22PanR();
   var y=z.d[0];if(c&&!c.file&&y&&y!==c&&nf22Pref()==='fr'&&nf22VfZ(y)&&!nf22VfZ(c)&&nf22Rank(y)>25000&&!NF22.choisi&&!nf22DCours()){if(!NF22.ok||nf22At()-(NF22.start||0)<40)nf22Change(NF22.list.indexOf(y),'La version française vient d\'arriver : je la mets');else nf22Hint('Une version française vient d\'arriver : touche ici pour la mettre',function(){nf22Pick(NF22.list.indexOf(y));NF22.choisi=0;});return;}
@@ -33355,7 +33369,7 @@ function nf22Play(c,src){if(!c||!/^tt\d+$/.test(c.tt||'')||!nf22Check()||nf22Blo
       function(e){if(ss!==NF22.sess)return;if(navigator.onLine!==false&&str16On()&&!(e&&e.name==='Disque')){c.net=1;nf22Play(c);return;}if(e&&e.name==='Disque')nf22Say('🔌 Ce film est sur ton disque dur : branche-le, puis réessaie.',[['again','🔄 C\'est branché'],['x','Fermer']]);else nf22Say('😕 Je ne retrouve plus ce film sur cet appareil.',[['x','Fermer']]);});return;}
   NF22.key=c.type+'/'+c.vid;
   /* déjà regardé ici : sa version repart tout de suite, les autres sources arrivent pendant ce temps */
-  var C0=NF22.sc[NF22.key],m0=!src&&!g&&!nf22DCours()&&!(C0&&C0.ok&&Date.now()-C0.at<6e5)?nf22SrcLit(NF22.key):null;if(m0&&(nf22Q(m0.s)>=1440&&!nf22Grand()||(nf22MemDe(c)&&nf22MemDe(c).k!==nf22Q(m0.s))))m0=null;if(m0){NF22.att=1;NF22.list=[m0];NF22.idx=0;NF22.choisi=m0.ch?1:0;nf22Load();}
+  var C0=NF22.sc[NF22.key],m0=!src&&!g&&!nf22DCours()&&!(C0&&C0.ok&&Date.now()-C0.at<6e5)?nf22SrcLit(NF22.key):null;if(m0&&(nf22Q(m0.s)>=1440&&!nf22Grand()||nf22Q(m0.s)<1440&&!m0.ch&&nf22Grand()||(nf22MemDe(c)&&nf22MemDe(c).k!==nf22Q(m0.s))))m0=null;if(m0){NF22.att=1;NF22.list=[m0];NF22.idx=0;NF22.choisi=m0.ch?1:0;nf22Load();}
   Promise.all([nf22Streams(c),g?nf22DlFile(g).catch(function(){}):null]).then(function(A){if(ss!==NF22.sess)return;var R=A[0],vite=NF22.att,y;NF22.att=0;
     if(R.net){if(!vite||m0.bad)nf22NoNet();return;}R.d.forEach(function(z){z.bad=0;});NF22.list=A[1]?R.d.concat(nf22LocZ(g,A[1])):R.d.slice();NF22.alt=R.x;
     if(vite){y=NF22.list.filter(function(z){return !z.file&&(z.s.url===m0.s.url||nf22DlNom(z)===nf22DlNom(m0));})[0];if(y&&!m0.bad){m0.a=y.a;m0.C=y.C;NF22.list[NF22.list.indexOf(y)]=m0;}else if(!m0.bad)NF22.list.unshift(m0);
@@ -33427,7 +33441,7 @@ function nf22Next(){NF22.tries=0;NF22.piste=null;clearTimeout(NF22.rtT);if(NF22.
 /* film muet sans pouvoir lire le fichier : on cherche une source avec du son, à la même seconde */
 function nf22Muet(){var z=NF22.list[NF22.idx];if(!z)return;z.mute=1;NF22.mn++;NF22.start=nf22At();
   if(NF22.mn<=4&&NF22.list.some(function(y){return !y.bad&&!y.mute;})){nf22Next();nf22Hint('🔇 Pas de son sur cette source, j\'en prends une autre');return;}
-  NF22.v.pause();nf22Say('🔇 Le site de cette source interdit de lire son film dans une autre page : pas de son possible ici.',[['src','Choisir une autre source'],['play','Continuer sans le son']]);}
+  NF22.v.pause();nf22Say(NF22.rlKo?'🔒 TorBox ne laisse plus les autres sites lire le son de ses films. Le relais de Streamly s\'en charge, mais il ne répond pas encore.':'🔇 Le site de cette source interdit de lire son film dans une autre page : pas de son possible ici.',[['src','Choisir une autre source'],['play','Continuer sans le son']]);}
 /* ---------- 📶 pendant un film en ligne, deux fois par seconde : l'avance se remplit-elle, la connexion suit-elle ? ---------- */
 function nf22Av(){return !!(NF22.br&&NF22.br.etat&&NF22.br.etat().avec);}
 /* ce que consomme la belle 4K de ce titre (0 : il n'y en a pas) */
@@ -33479,7 +33493,7 @@ function nf22Images(z,n){var v=NF22.v,q=v.getVideoPlaybackQuality&&v.getVideoPla
   if(NF22.dis4&&nf22Lab(z).k>=2160){I.b4=d/t<.01?(I.b4||0)+1:0;if(I.b4>2){NF22.dis4=0;if(nf22El('.nf22-hint').style.display==='none')nf22Hint('✅ 4K : toutes les images s\'affichent',null,3500);}}   /* dit une seule fois, et seulement si c'est mesuré */
   NF22.imT=(NF22.imT||0)+t;NF22.imD=(NF22.imD||0)+d;if(!k&&n-(NF22.imA||0)<6e4)return;NF22.imA=n;
   o=nf22J('nf22Img')||{};w=nf22Genre(z);y=o[w]||{b:0,g:0};if(k)y.b++;else y.g++;if(y.b+y.g>400){y.b/=2;y.g/=2;}y.at=n;o[w]=y;nf22JS('nf22Img',o);
-  if(I.n<2||(NF22.sacN||0)>1||NF22.choisi||nf22Grand()||!nf22Double())return;I.n=0;z.sac=1;NF22.sacN=(NF22.sacN||0)+1;w=nf22Elit();y=NF22.list[w];if(!y||y===z||y.sac||nf22Lab(y).k>nf22Lab(z).k||(nf22Lab(y).k===nf22Lab(z).k&&nf22Genre(y)===nf22Genre(z))||(nf22Pref()==='fr'&&nf22VfZ(z)&&!nf22VfZ(y)))return;
+  if(I.n<2||(NF22.sacN||0)>1||NF22.choisi||nf22Voulu()||!nf22Double())return;I.n=0;z.sac=1;NF22.sacN=(NF22.sacN||0)+1;w=nf22Elit();y=NF22.list[w];if(!y||y===z||y.sac||nf22Lab(y).k>nf22Lab(z).k||(nf22Lab(y).k===nf22Lab(z).k&&nf22Genre(y)===nf22Genre(z))||(nf22Pref()==='fr'&&nf22VfZ(z)&&!nf22VfZ(y)))return;
   nf22Change(w,'',1);}   /* sans un mot : rien ne doit s'afficher sur le film */
 /* changer de version sans que tu aies rien demandé : à la même seconde */
 function nf22Change(w,dit,muet){if(!NF22.list[w])return;if(nf22Double()){NF22.chg++;nf22Passe(w,{dit:dit,leger:dit||muet?1:0});return;}NF22.start=nf22At();NF22.idx=w;NF22.piste=null;NF22.tries=0;NF22.chg++;nf22Load();if(dit)nf22Hint(dit);else if(!muet)nf22Moins();}
@@ -33751,7 +33765,7 @@ function nf22Recos(){if(nf22P().id!=='moi')return [];var V={},W={};items.forEach
 (function(){var h=handleRecos,s=showNextReco;handleRecos=function(L){NF22.rc=L||[];return h.apply(this,arguments);};
   showNextReco=function(){var r=_recoQueue[0],n=_recoQueue.length,x=s.apply(this,arguments);if(r&&_recoQueue.length<n&&nf22RecoOk(r)&&window.CineNetflix){var l=document.querySelector('#soc-ov.soc-reco .soc-row');if(l){var b=document.createElement('button');b.className='soc-btn';b.dataset.rv='1';b.textContent='▶ Voir le titre';b.onclick=function(){var p=r.k.split('_'),q=document.querySelector('#soc-ov [data-ra="later"]');if(q)q.click();window.CineNetflix.fiche({type:p[0]==='tv'?'series':'movie',tmdb:+p[1],name:r.t,poster:r.p?(r.p.indexOf('http')===0?r.p:'https://image.tmdb.org/t/p/w500'+r.p):''});};l.insertBefore(b,l.firstChild);}}return x;};})();
 function nf22DlSur(L,n){var z=L[0];if(!z||n>3||nf22Pref()!=='fr'||!nf22VfZ(z)||nf22LvG()[nf22LvK(z)]===1)return Promise.resolve(z);
-  return Promise.race([nf22Eng().then(function(M){return M.ouvrir(z.s.url).then(function(f){var A=f.audio.map(function(a){return {l:a.langue,n:a.nom,fr:M.estFr(a)};}),v=nf22VraiVf(z,A,M.choisirPiste(f,null,'fr'));M.fermer(f);if(v!==null)nf22LvMet(z,v);return v;});}),nf22Wait(9000)]).then(function(v){return v===0||v===2?nf22DlSur(nf22DlTri(L),n+1):z;},function(){return z;});}
+  return Promise.race([nf22Eng().then(function(M){return nf22Lire(M,z.s.url).then(function(f){var A=f.audio.map(function(a){return {l:a.langue,n:a.nom,fr:M.estFr(a)};}),v=nf22VraiVf(z,A,M.choisirPiste(f,null,'fr'));M.fermer(f);if(v!==null)nf22LvMet(z,v);return v;});}),nf22Wait(9000)]).then(function(v){return v===0||v===2?nf22DlSur(nf22DlTri(L),n+1):z;},function(){return z;});}
 /* « Télécharger » sans rien demander : la version conseillée (4K en français quand elle existe) */
 function nf22DlAuto(c0,muet,vu){var c={},k;if(!c0||nf22Block(c0.name)||!nf22DlSait())return Promise.resolve(0);for(k in c0)c[k]=c0[k];
   if(!muet&&!vu)return nf22DkPret(c.name).then(function(r){return r?nf22DlAuto(c0,0,r):0;});if(vu==='site')c.ou='site';if(!muet)nf22Toast('⏳ Je prépare le téléchargement de « '+c.name+' »…');
@@ -33769,7 +33783,10 @@ function nf22DlPre(){if(navigator.onLine===false)return;['app.mjs','style.css','
 function nf22DlRun(){var D=NF22.dlc;if(D.id||!NF22.on||(!str16On()&&nf22Ferme())||(nf22Is()&&!NF22.loc)||navigator.onLine===false||!window.Worker||Date.now()<(D.att||0))return;
   var g=nf22Dls().filter(function(x){return !x.fini&&!x.pause&&!x.err&&(x.ou!=='disque'||nf22DkOk(x));}).sort(function(a,b){return a.at-b.at;})[0];if(!g)return;
   if(!D.w){try{D.w=new Worker(nf22Url('garde.js'));}catch(_){return;}D.w.onmessage=nf22DlMsg;D.w.onerror=function(){D.w=null;D.id='';nf22DlTard(3e4);nf22DlUi();};}
-  D.id=g.id;D.w.postMessage({op:'garde',id:g.id,url:g.url,neuf:g.neuf?1:0,dir:g.ou==='disque'?NF22.dk.d:null});nf22DlUi();}
+  /* 🔓 passerelle de TorBox fermée : le vrai lien est demandé au relais, juste avant de copier */
+  if(nf22Fermee()&&!nf22RlU(g.url)&&!(D.lu&&D.lu.o===g.url&&Date.now()-D.lu.at<3e5)){D.att=Date.now()+2e4;nf22Lien(g.url).catch(function(){return g.url;}).then(function(u){D.lu={o:g.url,u:u,at:Date.now()};D.att=0;nf22DlRun();});return;}
+  var u0=D.lu&&D.lu.o===g.url?D.lu.u:g.url;D.lu=null;
+  D.id=g.id;D.w.postMessage({op:'garde',id:g.id,url:u0,neuf:g.neuf?1:0,dir:g.ou==='disque'?NF22.dk.d:null});nf22DlUi();}
 function nf22DlTard(ms){var D=NF22.dlc;D.att=Date.now()+ms;clearTimeout(D.T);D.T=setTimeout(nf22DlRun,ms+200);}
 function nf22DlHalt(){var D=NF22.dlc;if(D.id&&D.w)D.w.postMessage({op:'stop'});}
 function nf22DlMsg(e){var m=e.data,D=NF22.dlc,g=nf22DlGet(m.id),s;
@@ -33788,7 +33805,8 @@ function nf22DlMsg(e){var m=e.data,D=NF22.dlc,g=nf22DlGet(m.id),s;
   if(m.t==='libre'){s=D.suite;D.id=D.suite='';if((NF22.dkq||[]).length){nf22DkSuite();return;}NF22.dkb='';if(D.del===m.id){D.del='';nf22DlNet().then(nf22DlRun);nf22DlUi();return;}if(s&&g)nf22DlLien(g,s);else setTimeout(nf22DlRun,400);}
   nf22DlUi();}
 /* lien expiré : on redemande le même fichier à tes addons ; site qui interdit la copie : on prend une autre version */
-function nf22DlLien(g,s){var D=NF22.dlc,n=(g.re||0)+1,no=(g.no||[]).concat(s==='refus'?[g.nom]:[]);
+function nf22DlLien(g,s){if(s==='refus'&&!nf22Fermee()&&!nf22RlU(g.url)&&!g.rl){g.rl=1;nf22DlSet(g.id,{rl:1});nf22Lien(g.url).then(function(){nf22Fermee(1);nf22DlRun();},function(){nf22DlLien(g,s);});return;}
+  var D=NF22.dlc,n=(g.re||0)+1,no=(g.no||[]).concat(s==='refus'?[g.nom]:[]);
   if(n>8){nf22DlSet(g.id,{err:'Aucune source ne se laisse télécharger pour l\'instant',re:0,no:[]});nf22DlUi();nf22DlRun();return;}
   nf22DlSet(g.id,{re:n,no:no});D.id=g.id;
   nf22Wait(s==='refus'?0:Math.min(60000,2000*n)).then(function(){delete NF22.sc[g.card.type+'/'+g.card.vid];return nf22Streams(g.card);}).then(function(R){if(R.net){nf22DlTard(6e4);return;}
