@@ -6,6 +6,7 @@ Cette page est faite par `node fluidite/garde.mjs`. Pour ajouter une ligne, c’
 
 ## 🎬 L’image du film
 
+- **Deux bases d’horaires pour les génériques** (26/12/2026). Le bouton existe sur plus d’épisodes. Le lecteur ne lit qu’un petit fichier par série (3 Ko), jamais la base entière, et n’attend jamais plus de 2,5 secondes.
 - **Les boutons « Passer » visent toujours la vidéo du moment** (26/12/2026). Avant, si la version changeait pendant que le bouton était là, le clic partait dans l’ancienne vidéo : rien ne bougeait.
 - **Les boutons « Passer » ont leur place à eux** (26/12/2026). Un message du lecteur ne les retarde plus et ne les cache plus.
 - **On tombe un peu avant la fin du générique, jamais après** (26/12/2026). Pas une seconde de l’épisode n’est ratée, et « Revenir » reste 8 secondes.
@@ -83,4 +84,4 @@ Ce qui peut ralentir une page est compté. Une nouveauté qui en ajoute est refu
 | écouteurs de la souris sur toute la page | 5 | 5 |
 | minuteurs de moins d’un dixième de seconde | 1 | 1 |
 | règles qui font recalculer toute la page (*+*, div+div) | 0 | 0 |
-| poids de la page, en Ko | 5139 | 5400 |
+| poids de la page, en Ko | 5141 | 5400 |

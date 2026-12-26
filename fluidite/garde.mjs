@@ -5,6 +5,7 @@ import fs from 'node:fs';
 const R = new URL('../', import.meta.url), lit = {}, I = 'index.html', S = 'nocta/son.mjs', A = 'nocta/app.mjs', C = 'nocta/style.css', W = 'sw.js', L = 'nocta/lisse.mjs';
 const LISTE = [
   ['🎬 L’image du film', [
+    ['26/12/2026', 'Deux bases d’horaires pour les génériques', 'Le bouton existe sur plus d’épisodes. Le lecteur ne lit qu’un petit fichier par série (3 Ko), jamais la base entière, et n’attend jamais plus de 2,5 secondes.', [[I, 'function nf22IntRob(tt,se)'], [I, 'function nf22IntUnis(T,I)']]],
     ['26/12/2026', 'Les boutons « Passer » visent toujours la vidéo du moment', 'Avant, si la version changeait pendant que le bouton était là, le clic partait dans l’ancienne vidéo : rien ne bougeait.', [[I, 'function nf22SautA(z){var v=NF22.v;']]],
     ['26/12/2026', 'Les boutons « Passer » ont leur place à eux', 'Un message du lecteur ne les retarde plus et ne les cache plus.', [[I, 'function nf22Saut(k,q,t,s,f,p)'], [I, 'class="nf22-saut"']]],
     ['26/12/2026', 'On tombe un peu avant la fin du générique, jamais après', 'Pas une seconde de l’épisode n’est ratée, et « Revenir » reste 8 secondes.', [[I, 'function nf22IntFin(x,P)'], [I, "'Revenir'"]]],

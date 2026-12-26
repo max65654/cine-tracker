@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <link rel="preconnect" href="https://image.tmdb.org" crossorigin><link rel="preconnect" href="https://api.themoviedb.org" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin><link rel="dns-prefetch" href="https://image.tmdb.org">
-<meta charset="UTF-8"><meta name="ct-version" content="9462cc7651ce">
+<meta charset="UTF-8"><meta name="ct-version" content="522b907d8dd4">
 <script>/* 🏠 26/12/2026 : l'appli habite à /Streamly/. Ouverte à l'ancienne adresse, elle y va toute seule. C'est le même site : le compte, les réglages et les films gardés suivent */
 (function(){var V='/cine-tracker/',d=document;if(location.pathname.indexOf(V)!==0)return;
   window.ctDemenage=function(){return fetch('/Streamly/manifest.webmanifest?d='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok||(performance.now()>12000&&!(window.CineReprend&&CineReprend.peut())))return 0;
@@ -33430,7 +33430,7 @@ function nf22Pan(k,keep){var p=nf22El('.nf22-pan'),v=NF22.v,h='';if(!k||(!keep&&
   if(k==='src'){var fr=nf22Pref()==='fr',O=keep&&NF22.pO||[],T=NF22.list,tri,cer,cours,seuls;tri=O.filter(function(z){return T.indexOf(z)>=0;});tri=tri.concat(T.filter(function(z){return tri.indexOf(z)<0&&(!fr||nf22Cer(z)||T.indexOf(z)===NF22.idx||(NF22.pa&&NF22.pa.z===z));}));NF22.pO=tri;
     cer=tri.some(nf22Cer);if(!keep)setTimeout(nf22VaFilm,0);cours=fr&&!!NF22.vq&&navigator.onLine!==false&&(NF22.vq.e>0||(NF22.vq.n<18&&nf22AVoir(T).length>0));seuls=fr&&(cer||cours);if(!seuls)tri=T.slice();
     h='<h5>'+(seuls?'Sources vraiment en français':'Sources')+'</h5>'+(nf22Par()?att(nf22Par()):'')+(fr&&!seuls&&T.length?att('Aucune source de ce titre n\'a de vrai son français pour l\'instant. Voici les autres.'):'')+tri.map(function(z){var i=T.indexOf(z),l=nf22Lab(z);return row('pick',i,i===NF22.idx,esc(l.t||'Source'),(fr&&!nf22Cer(z)&&seuls&&i===NF22.idx?'Celle que tu regardes · ':'')+esc(l.d)+(NF22.pa&&NF22.pa.z===z?' · ⏳ elle se prépare':z.bad?' · ne répond pas':z.mute?' · sans son ici':nf22Lourd(z)?' · trop lourd pour ta Wi-Fi':''),'<b class="nf22-b'+(l.k===2160?' nf22-4k':'')+'">'+l.q+'</b>');}).join('')+(seuls&&cours?att('⏳ Je vérifie la langue des autres sources…'):'')
-      +(!seuls&&NF22.alt.length?'<h5>Seulement avec le lecteur de Stremio</h5>'+NF22.alt.slice(0,40).map(function(z,i){var l=nf22Lab(z);return row('alt',i,false,esc(l.t||'Torrent'),esc(l.d),'<b class="nf22-b">'+l.q+'</b>');}).join(''):'');if(!NF22.list.length&&!NF22.alt.length)h+='<p>⏳ Je cherche…</p>';}
+      +(!seuls&&NF22.alt.length?'<h5>Seulement avec le lecteur de Stremio</h5>'+NF22.alt.slice(0,40).map(function(z,i){var l=nf22Lab(z);return row('alt',i,false,esc(l.t||'Torrent'),esc(l.d),'<b class="nf22-b">'+l.q+'</b>');}).join(''):'');if(!NF22.list.length&&!NF22.alt.length)h+='<p>⏳ Je cherche…</p>';if(NF22.cur&&NF22.cur.type==='series')h+=att('Horaires des génériques : IntroDB (introdb.app), données libres ODbL, et TheIntroDB.');}
   else if(k==='aud'){var I=NF22.inf;if(!keep)nf22SoAdd();h='<div><h5>Langue du son</h5>'+(I&&I.L.length?I.L.map(function(a,i){return row('pis',i,i===I.i,esc(I.L.length===1&&!a.fr&&nf22SoFr()?'Français':nf22Lng(a)),esc([I.L.length===1&&!a.fr&&nf22SoFr()?'d\'après son nom':'',{ac3:'Dolby Digital',eac3:'Dolby Digital+',dts:'DTS',aac:'AAC',opus:'Opus',flac:'FLAC',mp3:'MP3'}[a.codec]||a.codec||'Format non lisible ici',a.ch>7?'7.1':a.ch>5?'5.1':a.ch===2?'stéréo':'',a.n].filter(Boolean).join(' · ')));}).join(''):(NF22.plain?att('<b>Langues illisibles</b>Le site de cette source ne me laisse pas regarder dans son fichier : je ne peux pas te dire en quelle langue elle est.')+(NF22.list.length>1?row('src',0,false,nf22Pref()==='fr'?'Choisir une source vraiment en français':'Choisir une autre source','Les langues des autres sont vérifiées'):''):att('⏳ Je regarde les langues de ce film…')))+'</div><div>'+nf22SoPan(row)+'</div>';}
   else if(k==='spd')h='<h5>Vitesse de lecture</h5>'+[.5,.75,1,1.25,1.5,2].map(function(r){return row('vit',r,Math.abs(v.playbackRate-r)<.01,r===1?'1x (normale)':String(r).replace('.',',')+'x');}).join('');
   else if(k==='duo')h=nf22DPan(row);
@@ -34186,16 +34186,25 @@ function nf22IntDb(j,d,ep){var L=[],f;if(!j)return L;function s(k){return (j[k]|
 function nf22IntFin(x,P){var z=Math.max(x.a,x.z-(x.c?1.2:2)),b=null;if(!x.z)return 0;if(x.q==='g')(P||[]).forEach(function(L){var D=L.filter(function(t){return t>x.a+6&&t<x.z;}),i=D.length-1;if(i<0||x.z-D[i]>8)return;while(i>0&&D[i]-D[i-1]<8)i--;if(D[i]-(i?D[i-1]:x.a)>=8&&x.z-D[i]<=15&&(b===null||D[i]-1.5<b))b=D[i]-1.5;});return b!==null&&b<z?b:z;}
 function nf22IntV(x){return x.v>0?x.v:nf22IntFin(x);}
 function nf22IntD(s){s=Math.max(1,Math.round(s));return s<60?s+' s':Math.floor(s/60)+' min'+(s%60?' '+(s%60<10?'0':'')+s%60:'');}
-function nf22IntVa(c,d,X){var M0=nf22J('nf22Int2')||{},o=M0[c.vid],se=nf22SE(c.vid),f=NF22.so&&NF22.so.f,P=[];X=NF22.int=X||{vid:c.vid,d:d,L:[],n:0};X.rt=0;X.n++;if(o&&Math.abs(o.d-d)<3){X.L=o.L;return;}
+/* 📚 la 2e base (26/12/2026) : Contains data from IntroDB (introdb.app), available under the ODbL. Notre robot la range chaque jour, un petit fichier par série (scripts/generiques.mjs) : rien d'autre que ce fichier n'est demandé */
+var NF22_GEN='https://raw.githubusercontent.com/max65654/Streamly/generiques/';
+function nf22IntRob(tt,se){var k=+tt.slice(2)%256,B=NF22.ib||(NF22.ib={}),p=B[k];if(!p)p=B[k]=nf22GenJson(NF22_GEN+k+'.json').then(function(j){if(!j)delete B[k];return j;});
+  return Promise.race([p.then(function(j){return j&&j[tt]&&j[tt][se.s+':'+se.e]||null;}),new Promise(function(ok){setTimeout(ok,2500,null);})]);}
+/* ses temps, en dixièmes de seconde. Un épisode plus court que ce qu'elle annonce est une autre version : on n'en garde rien. La fin doit être dans le dernier cinquième */
+function nf22IntLit(R,d,ep){if(!R||R[5]/10>d+5||R[1]/10>d||R[3]/10>d)return [];function p(i){return R[i+1]?[{start_ms:R[i]*100,end_ms:R[i+1]*100}]:[];}return nf22IntDb({intro:p(0),recap:p(2),credits:R[4]/10>d*.8?p(4):[]},d,ep);}
+/* les deux bases ensemble : la première garde la main ; si l'autre parle du même passage et le finit plus tôt, on croit la plus prudente ; si la première ne sait pas, l'autre répond */
+function nf22IntUnis(T,I){T.forEach(function(x){var y=I.filter(function(o){return o.q===x.q;})[0];if(y&&x.q!=='f'&&y.z<x.z&&y.a<x.z&&y.z-x.a>=8)x.z=y.z;});return T.concat(I.filter(function(o){return !T.some(function(x){return x.q===o.q;});}));}
+function nf22IntVa(c,d,X){var M0=nf22J('nf22Int3')||{},o=M0[c.vid],se=nf22SE(c.vid),f=NF22.so&&NF22.so.f,P=[];X=NF22.int=X||{vid:c.vid,d:d,L:[],n:0};X.rt=0;X.n++;if(o&&Math.abs(o.d-d)<3){X.L=o.L;return;}
   function la(){return NF22.int===X&&NF22.cur===c;}
   (f?nf22Eng().then(function(M){var R=M.reperes&&M.reperes(f);P=R&&R.pistes||[];return se?M.chapitres(f):[];}):Promise.resolve([])).catch(function(){return [];}).then(function(C){var A=nf22IntCh(C||[],d);if(!la())return;A.forEach(function(x){x.c=1;});
     function a(q){return A.some(function(x){return x.q===q;});}
-    function pose(L){L.forEach(function(x){x.v=nf22IntFin(x,P);});X.L=L.sort(function(x,y){return x.a-y.a;});}
-    pose(A);   /* ce que dit le fichier sert tout de suite, sans attendre la réponse de la base */
-    return (a('g')&&a('f')||!/^tt\d+$/.test(c.tt||'')?Promise.resolve(0):nf22GenJson('https://api.theintrodb.org/v4/media?imdb_id='+c.tt+(se?'&season='+se.s+'&episode='+se.e:'')+'&duration_ms='+Math.round(d*1000))).then(function(j){if(!la())return;
+    function pose(L){L.forEach(function(x){x.v=nf22IntFin(x,P);});L.sort(function(x,y){return x.a-y.a;});if(JSON.stringify(L)!==JSON.stringify(X.L))X.L=L;}   /* rien de neuf : le bouton déjà affiché ne bouge pas */
+    if(X.n<2)pose(A);   /* ce que dit le fichier sert tout de suite, sans attendre la réponse de la base ; en redemandant, on garde ce qui est affiché */
+    var su=a('g')&&a('f')||!/^tt\d+$/.test(c.tt||'');
+    return Promise.all([su?0:nf22GenJson('https://api.theintrodb.org/v4/media?imdb_id='+c.tt+(se?'&season='+se.s+'&episode='+se.e:'')+'&duration_ms='+Math.round(d*1000)),su||!se?null:nf22IntRob(c.tt,se)]).then(function(J){var j=J[0];if(!la())return;
       if(j===null&&X.n<3)X.rt=Date.now()+25000;   /* pas de réponse : on redemande, deux fois au plus */
-      pose(A.concat(nf22IntDb(j||null,d,!!se).filter(function(x){return !a(x.q);})));if(!X.L.length||j===null)return;
-      var M=nf22J('nf22Int2')||{},T;M[c.vid]={d:d,L:X.L,at:Date.now()};T=Object.keys(M);if(T.length>80)T.sort(function(x,y){return M[x].at-M[y].at;}).slice(0,20).forEach(function(k){delete M[k];});nf22JS('nf22Int2',M);});}).catch(function(){});}
+      pose(A.concat(nf22IntUnis(nf22IntDb(j||null,d,!!se),nf22IntLit(J[1],d,!!se)).filter(function(x){return !a(x.q);})));if(!X.L.length||j===null&&X.rt)return;
+      var M=nf22J('nf22Int3')||{},T;M[c.vid]={d:d,L:X.L,at:Date.now()};T=Object.keys(M);if(T.length>80)T.sort(function(x,y){return M[x].at-M[y].at;}).slice(0,20).forEach(function(k){delete M[k];});nf22JS('nf22Int3',M);try{localStorage.removeItem('nf22Int');localStorage.removeItem('nf22Int2');}catch(_){}});}).catch(function(){});}
 /* ▶ « Épisode suivant » (demandé le 24/12/2026) : 5 secondes après le début du générique de fin, et il reste là jusqu'au bout. Un clic : le suivant part tout de suite. Sans clic : la carte de note arrive à la fin, comme avant.
    Une scène attend après le générique, ou personne ne sait où il commence : le bouton vient pour les 35 dernières secondes. À deux : rien, personne ne laisse l'autre derrière */
 function nf22IntNx(X,c,d,t,duo){var f,a;if(c.type!=='series'||duo||!nf22SE(c.vid)||t<d*.6)return null;
