@@ -1,0 +1,33 @@
+name: Horaires des génériques
+
+# Une fois par jour : les horaires des résumés et des génériques (base IntroDB, licence ODbL), rangés dans la branche « generiques », que le lecteur lit série par série.
+# Si la base ne répond pas ou paraît abîmée, le script s'arrête et la branche garde les horaires d'hier.
+on:
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generiques
+  cancel-in-progress: true
+
+jobs:
+  horaires:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Télécharger et trier
+        run: node scripts/generiques.mjs sortie
+      - name: Remplacer ceux d'hier
+        run: |
+          cd sortie; git init -q -b generiques; git config user.name 'streamly-bot'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A; git commit -qm "Génériques du $(date -u +'%d/%m')"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" generiques
