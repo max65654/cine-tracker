@@ -34,7 +34,7 @@ import android.widget.Toast;
 
 /** Le site Streamly en plein écran sur la télé. L'interface à la télécommande est dans le site (nocta/tele.mjs) : quand le site change, l'appli n'a pas à être refaite. */
 public class Ecran extends Activity {
-  static final String MAISON = "max65654.github.io", SITE = "https://" + MAISON + "/cine-tracker/";
+  static final String MAISON = "max65654.github.io", SITE = "https://" + MAISON + "/Streamly/";
   private final Handler plus = new Handler(Looper.getMainLooper());
   private FrameLayout fond;
   private WebView page;

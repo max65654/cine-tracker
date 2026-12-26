@@ -1,6 +1,6 @@
 // Regarde l'état de la page ouverte dans l'appli télé (version d'essai seulement).   node page.mjs <port> <dossier>
 const port = process.argv[2] || 9333, dort = ms => new Promise(r => setTimeout(r, ms));
-const L = await (await fetch(`http://127.0.0.1:${port}/json`)).json(), P = L.find(p => p.type === 'page' && /cine-tracker/.test(p.url)) || L[0];
+const L = await (await fetch(`http://127.0.0.1:${port}/json`)).json(), P = L.find(p => p.type === 'page' && /Streamly/.test(p.url)) || L[0];
 console.log('pages :', L.map(p => p.type + ' ' + p.url.slice(0, 80)).join(' | '));
 const w = new WebSocket(P.webSocketDebuggerUrl); await new Promise((r, x) => { w.onopen = r; w.onerror = x; });
 let n = 0; const att = new Map(); w.onmessage = m => { const d = JSON.parse(m.data); if (att.has(d.id)) { att.get(d.id)(d.result); att.delete(d.id); } };
