@@ -41,7 +41,7 @@ class Coffre {
 export class Avance {
   /* demande(adresse, options) → la réponse du site */
   constructor(url, demande) {
-    Object.assign(this, { url, demande, blocs: new Map(), sondes: [], petits: new Set(), taille: 0, pos: 0, lu: 0, max: 8 * MO, mem: 0, tour: 0, saut: 0, fini: false, panne: null, mes: [], vitesse: 0, fen: 0, chauffe: 0, saute: false, luA: 0, dernier: Date.now(), recu: 0, disque: !MOBILE, besoin: 0, depart: false, rates: 0, relance: 0, regA: 0, renforts: 0, actifs: 0, trous: false, pris: new Set(), aides: new Set(), doigt: null, rec: null, sur: 0, seul: /^https?:\/\/(127\.|localhost|\[::1\]|192\.168\.|10\.)/i.test(url) ? Infinity : 0, juger: 14000, file: Promise.resolve(), bride: 0, doux: 0, jeton: 0, jetA: 0, bouge: signal(), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
+    Object.assign(this, { url, demande, blocs: new Map(), sondes: [], petits: new Set(), taille: 0, pos: 0, lu: 0, max: 8 * MO, mem: 0, tour: 0, saut: 0, fini: false, panne: null, mes: [], vitesse: 0, fen: 0, chauffe: 0, saute: false, luA: 0, dernier: Date.now(), recu: 0, disque: !MOBILE, besoin: 0, depart: false, rates: 0, relance: 0, regA: 0, renforts: 0, actifs: 0, trous: false, pris: new Set(), aides: new Set(), doigt: null, rec: null, sur: 0, seul: /^https?:\/\/(127\.|localhost|\[::1\]|192\.168\.|10\.)/i.test(url) ? Infinity : 0, juger: 14000, juge: 0, file: Promise.resolve(), bride: 0, doux: 0, jeton: 0, jetA: 0, bouge: signal(), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
   }
   init(plage, sg) { return { headers: { Range: plage }, signal: sg, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }; }
   annonce() { const b = this.bouge; this.bouge = signal(); b.ok(); }
@@ -136,7 +136,7 @@ export class Avance {
     const v = this.vite(), R = MOBILE ? 2 : 3, juste = v < 1.15 * this.besoin; if (!v) return;
     if (this.relance) { this.renforts = this.relance; this.relance = 0; this.renT = t; if (this.renA) this.renA = t; this.remesure(); }   /* tu viens de sauter dans le film : on sait déjà qu'ils servent */
     if (!this.renforts) { if (this.fen < (this.depart && juste ? 1300 : 2200) || v > 1.8 * this.besoin || this.plein()) return; this.renforts = juste ? (this.depart ? R : 2) : 1; this.v0 = v; this.renA = this.renT = t; this.remesure(); }
-    else if (this.renA && t - this.renA > this.juger && this.fen > 2200) { this.renA = 0; if (v < 1.12 * this.v0 && !(this.marge && this.secondes() < 22 && juste)) { this.renforts = 0; this.seul = t + 180000; this.doux = t + 15000; this.remesure(); return; } }
+    else if (this.renA && t - this.renA > this.juger && this.fen > 2200) { this.renA = 0; if (v < 1.12 * this.v0 && !(this.marge && this.secondes() < 22 && juste)) { this.renforts = 0; this.juge = t; this.seul = t + 180000; this.doux = t + 15000; this.remesure(); return; } }
     else if (this.renforts < R && t - this.renT > (juste ? 1000 : 2500) && v < 2.5 * this.besoin) { this.renforts++; this.renT = t; this.remesure(); }   /* un de plus à la fois : la suite immédiate du film ne doit pas ralentir */
     while (this.actifs < this.renforts) this.renfort(this.tour);
   }
@@ -144,6 +144,8 @@ export class Avance {
   remesure() { this.mes = []; this.fen = 0; }
   /* la vitesse connue n'est pas encore la vraie : des renforts vont partir, ou viennent de partir. On ne juge pas le film là-dessus */
   essaie() { return !!this.besoin && !this.frein && (this.renforts || this.relance ? this.fen < 1300 : Date.now() >= this.seul && this.vitesse > 0 && this.vitesse <= 1.8 * this.besoin && this.secondes() <= 50 && !this.plein()); }
+  /* 📶 cette vitesse est-elle tout ce que la connexion donne ? (26/12/2026) 2 : oui, toutes les demandes sont parties, ou en ajouter ne changeait rien. 1 : ce site n'en accepte qu'une. 0 : non, un film léger n'a pas besoin de plus */
+  fond() { const t = Date.now(); return this.frein || this.fen < 1300 ? 0 : this.renforts >= (MOBILE ? 2 : 3) || t - this.juge < 180000 ? 2 : t < this.seul ? 1 : 0; }
   /* le premier octet qui manque devant la lecture et que personne ne va chercher */
   trou(sauf = -1) {
     const k = Math.floor(this.lu / BLOC);
@@ -954,7 +956,7 @@ export async function brancher(el, f, { piste = 0, depart = 0, vite = 0, exact =
     pointe(t) { if (!av || av.frein || !suite || !suite.C || !(t >= 0)) return; const b = el.buffered; for (let i = 0; i < b.length; i++) if (b.start(i) <= t && b.end(i) > t + 1) return; av.pointe(suite.C[suite.repere(t)].clusterPosition, Math.min(10 * MO, Math.max(MO, 2.5 * local(t)))); },
     /* le film d'avant arrive au bout de son avance : celui-ci part avec ce qu'il a, dès une seconde */
     presse() { hate = true; if (devant() >= 1) ouvre(tour); },
-    etat() { const v = av ? av.vite() : 0; return { sur: v > 0 && !av.essaie() && (av.fen > 2200 || debit > 1.5 * v || debit < .5 * v), vif: av && !av.plein() ? av.vif() : -1, faut: seuil(), attend: porte, part: porte ? Math.max(0, Math.min(.99, devant() / seuil())) : 1, vite: v, debit, avance: avance(), reserve: av ? av.devant() / debit : 0, dernier: av ? av.dernier : Date.now(), arrets: arrets.length, avec: !!av, faim: av && av.pos < av.taille && !av.plein() ? Date.now() - av.dernier : 0 }; },
+    etat() { const v = av ? av.vite() : 0; return { sur: v > 0 && !av.essaie() && (av.fen > 2200 || debit > 1.5 * v || debit < .5 * v), vif: av && !av.plein() ? av.vif() : -1, faut: seuil(), attend: porte, part: porte ? Math.max(0, Math.min(.99, devant() / seuil())) : 1, vite: v, fond: av ? av.fond() : 0, debit, avance: avance(), reserve: av ? av.devant() / debit : 0, dernier: av ? av.dernier : Date.now(), arrets: arrets.length, avec: !!av, faim: av && av.pos < av.taille && !av.plein() ? Date.now() - av.dernier : 0 }; },
     fin() { if (!vivant) return; if (/^e?ac3$/.test(sortie) && (el.error || !parti && Date.now() - t00 > 3e4)) sansDolby = true; vivant = false; tour++; clearTimeout(sk); clearInterval(freine); if (suite) suite.ferme(); if (reveil) reveil(); el.removeEventListener('timeupdate', vu); el.removeEventListener('seeking', cherche); el.removeEventListener('waiting', manque); el.removeEventListener('playing', part); if (courant) courant.cancel().catch(() => { }); URL.revokeObjectURL(url); fermer(f); }
   };
 }
